@@ -180,12 +180,12 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .dep-role.lead{color:var(--acc);border-color:rgba(0,127,134,.35);background:rgba(0,127,134,.08)}
 .dep-reg{margin-left:auto;font-size:10.5px;color:#fff;padding:1px 5px;border-radius:4px;font-weight:700;flex-shrink:0}
 
-.ubox{width:min(640px,100%)}
+.ubox{width:min(680px,100%)}
 .u-card{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--soft);margin-bottom:7px}
 .u-card.pending{border-color:#93c5fd;border-left:4px solid #0284c7;background:#f0f9ff}
 .u-card.rejected{opacity:.65}
 .u-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
-.u-top b{font-size:13px}
+.u-name-inp{width:170px;background:#fff;padding:3px 7px;font-size:12.5px;font-weight:700}
 .u-email{font-size:11.5px;color:var(--mut)}
 .u-ctrls{display:grid;grid-template-columns:1.3fr 1fr auto;gap:6px;align-items:center}
 .u-ctrls select{background:#fff;padding:5px 7px;font-size:12px}
@@ -237,7 +237,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .rep-grid .rv{color:var(--ink)}
 .rep-kom{background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:12px;white-space:pre-wrap}
 
-@media (max-width:480px){.two,.three,.ci-grid,.comp-row,.comp-row.vm-row,.ec-dates,.rep-grid,.u-ctrls,.spec-grid{grid-template-columns:1fr}.comp-col-hd{display:none}}
+@media (max-width:480px){.two,.three,.ci-grid,.comp-row,.comp-row.vm-row,.ec-dates,.rep-grid,.u-ctrls,.spec-grid{grid-template-columns:1fr}.comp-col-hd{display:none}.u-name-inp{width:100%}}
 @media (max-width:820px){.main{flex-direction:column}#side{width:auto;order:2;height:50%;border-right:0;border-top:1px solid var(--line)}#mapwrap{order:1}header .who{display:none}}
 </style>
 </head>
@@ -281,12 +281,15 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 </div>
 </div></section>
 
-<!-- PASSWORT SETZEN FÜR EINGELADENE FÜHRUNGSKRÄFTE (SUPABASE INVITE) -->
+<!-- INVITE-LINK: VORNAME, NACHNAME & PASSWORT FESTLEGEN -->
 <section id="setpw" hidden><div class="lbox">
 <div class="brand">SERVICE<span>MAP</span> Hamburg</div>
-<h3 style="margin:12px 0 4px;font-size:15px">Einladung annehmen &amp; Passwort festlegen</h3>
-<p>Willkommen! Bitte geben Sie Ihren Namen ein und wählen Sie Ihr Passwort.</p>
-<label for="spname">Vor- und Nachname *</label><input id="spname" placeholder="z. B. S. Hoffmann">
+<h3 style="margin:12px 0 4px;font-size:15px">Einladung annehmen</h3>
+<p>Bitte geben Sie Ihren Vor- und Nachnamen ein und legen Sie Ihr Passwort fest.</p>
+<div class="two">
+  <div><label for="spfname">Vorname *</label><input id="spfname" autocomplete="given-name" placeholder="z. B. Stefan"></div>
+  <div><label for="splname">Nachname *</label><input id="splname" autocomplete="family-name" placeholder="z. B. Hoffmann"></div>
+</div>
 <label for="sppw1">Neues Passwort (mind. 6 Zeichen) *</label><input id="sppw1" type="password" autocomplete="new-password">
 <label for="sppw2">Passwort bestätigen *</label><input id="sppw2" type="password" autocomplete="new-password">
 <div class="err" id="sperr"></div>
@@ -345,7 +348,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div id="usersmodal" class="ov" hidden><div class="lbox ubox">
 <button class="x" id="uxclose">×</button>
 <div class="brand" style="font-size:16px">Benutzer &amp; Freigaben (Leitstelle)</div>
-<div class="hint" style="border:0;margin:4px 0 8px;padding:0">Registrierte Techniker freigeben und Fachbereich (<b>BMA</b>, <b>EMA</b>, <b>Comfort</b>) oder <b>Chef</b>-Regionen verwalten.</div>
+<div class="hint" style="border:0;margin:4px 0 8px;padding:0">Registrierte Techniker freigeben und Fachbereich (<b>BMA</b>, <b>EMA</b>, <b>Comfort</b>) oder <b>Chef</b>-Regionen &amp; Namen verwalten.</div>
 <div id="usersBody"></div>
 <div class="btns"><button type="button" class="btn ghost" id="uclose">Schließen</button></div>
 </div></div>
@@ -489,21 +492,12 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <script>
 'use strict';
 
-/* =========================================================================
-   SUPABASE KONFIGURATION (Hier Ihre Daten aus Supabase -> Settings -> API eintragen)
-   ========================================================================= */
 const SUPABASE_URL = 'https://uwguawwvqkhptfaqkgnb.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_uf1cTmlIjwM5sZIvUGbLjw_0B-lZUlq';
 
-const USE_SUPABASE = Boolean(
-  window.supabase &&
-  SUPABASE_URL.startsWith('https://') &&
-  !SUPABASE_URL.includes('HIER_DEINE') &&
-  SUPABASE_ANON_KEY.length > 20 &&
-  !SUPABASE_ANON_KEY.includes('HIER_DEINEN')
-);
+const USE_SUPABASE = Boolean(window.supabase && SUPABASE_URL.startsWith('https://') && SUPABASE_ANON_KEY.length > 20);
 const sb = USE_SUPABASE ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-const HAS_INVITE_HASH = /type=(invite|recovery)/.test(location.hash + location.search);
+const HAS_INVITE_HASH = /type=(invite|recovery)/.test(location.hash + '&' + location.search);
 
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
@@ -1310,11 +1304,12 @@ function enterAppWithUser(userObj) {
 function showSetPwScreen(session) {
   $('#login').hidden = true; $('#pending').hidden = true; $('#app').hidden = true; $('#setpw').hidden = false;
   const meta = (session && session.user && session.user.user_metadata) || {};
-  $('#spname').value = meta.name || '';
+  $('#spfname').value = meta.first_name || '';
+  $('#splname').value = meta.last_name || '';
   $('#sppw1').value = ''; $('#sppw2').value = ''; $('#sperr').textContent = '';
 }
 
-async function checkSupabaseSessionAndEnter(forceSetPw = false) {
+async function checkSupabaseSessionAndEnter(fromPasswordLogin = false) {
   if (!USE_SUPABASE || !sb) return;
   const { data: { session } } = await sb.auth.getSession();
   if (!session || !session.user) {
@@ -1322,9 +1317,13 @@ async function checkSupabaseSessionAndEnter(forceSetPw = false) {
     return;
   }
   const meta = session.user.user_metadata || {};
-  if (forceSetPw || (HAS_INVITE_HASH && !meta.pw_set)) {
+  const needsInviteSetup = !fromPasswordLogin && !meta.pw_set && (HAS_INVITE_HASH || Boolean(session.user.invited_at));
+  if (needsInviteSetup) {
     showSetPwScreen(session);
     return;
+  }
+  if (fromPasswordLogin && !meta.pw_set) {
+    sb.auth.updateUser({ data: { pw_set: true } }).catch(() => {});
   }
 
   const uid = session.user.id;
@@ -1355,35 +1354,40 @@ async function checkSupabaseSessionAndEnter(forceSetPw = false) {
 
 $('#spsave').onclick = async () => {
   if (!USE_SUPABASE || !sb) return;
-  const nm = $('#spname').value.trim(), pw1 = $('#sppw1').value, pw2 = $('#sppw2').value, er = $('#sperr');
+  const fname = $('#spfname').value.trim(), lname = $('#splname').value.trim();
+  const pw1 = $('#sppw1').value, pw2 = $('#sppw2').value, er = $('#sperr');
   er.textContent = '';
-  if (!nm) { er.textContent = 'Bitte Vor- und Nachname eingeben.'; return; }
+  if (!fname || !lname) { er.textContent = 'Bitte Vor- und Nachname eingeben.'; return; }
   if (pw1.length < 6) { er.textContent = 'Passwort muss mind. 6 Zeichen lang sein.'; return; }
   if (pw1 !== pw2) { er.textContent = 'Passwörter stimmen nicht überein.'; return; }
+  const fullName = fname + ' ' + lname;
   $('#spsave').disabled = true;
-  const { error } = await sb.auth.updateUser({ password: pw1, data: { name: nm, pw_set: true } });
+  const { error } = await sb.auth.updateUser({
+    password: pw1,
+    data: { first_name: fname, last_name: lname, name: fullName, pw_set: true }
+  });
   if (error) { $('#spsave').disabled = false; er.textContent = 'Fehler: ' + error.message; return; }
-  await sb.rpc('set_my_profile_name', { p_name: nm });
+  await sb.rpc('set_my_profile_name', { p_name: fullName });
   $('#spsave').disabled = false;
   history.replaceState(null, '', location.pathname + location.search);
-  await checkSupabaseSessionAndEnter(false);
+  await checkSupabaseSessionAndEnter(true);
 };
 
 async function login() {
   const email = $('#lu').value.trim(), pw = $('#lp').value;
   $('#err').textContent = '';
-  if (!USE_SUPABASE || !sb) { $('#err').textContent = 'Bitte zuerst oben im HTML-Code SUPABASE_URL und SUPABASE_ANON_KEY eintragen.'; return; }
+  if (!USE_SUPABASE || !sb) { $('#err').textContent = 'Supabase ist nicht konfiguriert.'; return; }
   if (!email || !pw) { $('#err').textContent = 'Bitte E-Mail und Passwort eingeben.'; return; }
   $('#lgo').disabled = true;
   const { error } = await sb.auth.signInWithPassword({ email, password: pw });
   $('#lgo').disabled = false;
   if (error) { $('#err').textContent = 'Anmeldung fehlgeschlagen: ' + error.message; return; }
-  await checkSupabaseSessionAndEnter(false);
+  await checkSupabaseSessionAndEnter(true);
 }
 
 async function registerUser() {
   $('#rerr').textContent = ''; $('#rok').textContent = '';
-  if (!USE_SUPABASE || !sb) { $('#rerr').textContent = 'Bitte zuerst oben im HTML-Code SUPABASE_URL und SUPABASE_ANON_KEY eintragen.'; return; }
+  if (!USE_SUPABASE || !sb) { $('#rerr').textContent = 'Supabase ist nicht konfiguriert.'; return; }
   const fname = $('#rfname').value.trim(), lname = $('#rlname').value.trim();
   const email = $('#remail').value.trim(), pw = $('#rpw').value, region = $('#rreg').value || 'HHM';
   const specs = Array.from($$('.rspec:checked')).map(c => c.value);
@@ -1393,11 +1397,11 @@ async function registerUser() {
   $('#rgo').disabled = true;
   const { data, error } = await sb.auth.signUp({
     email, password: pw,
-    options: { data: { first_name: fname, last_name: lname, name: fname + ' ' + lname, spec: specs, region } }
+    options: { data: { first_name: fname, last_name: lname, name: fname + ' ' + lname, spec: specs, region, pw_set: true } }
   });
   $('#rgo').disabled = false;
   if (error) { $('#rerr').textContent = 'Registrierung fehlgeschlagen: ' + error.message; return; }
-  if (data.session) await checkSupabaseSessionAndEnter(false);
+  if (data.session) await checkSupabaseSessionAndEnter(true);
   else $('#rok').textContent = 'Registrierung gesendet! Bitte E-Mail bestätigen und anschließend anmelden.';
 }
 
@@ -1435,7 +1439,10 @@ $('#reset').onclick = async () => {
 
 if (USE_SUPABASE && sb) {
   sb.auth.onAuthStateChange((ev, session) => {
-    if (ev === 'PASSWORD_RECOVERY' && session) showSetPwScreen(session);
+    if ((ev === 'PASSWORD_RECOVERY' || (ev === 'SIGNED_IN' && HAS_INVITE_HASH)) && session) {
+      const meta = (session.user && session.user.user_metadata) || {};
+      if (!meta.pw_set) showSetPwScreen(session);
+    }
   });
   checkSupabaseSessionAndEnter(false);
 }
@@ -1466,7 +1473,7 @@ function userCardHTML(p) {
   const isPend = p.status === 'pending', isRej = p.status === 'rejected';
   const stBadge = isPend ? '<span class="badge-wip">Wartet auf Freigabe</span>' : (isRej ? '<span class="badge-over">Abgelehnt</span>' : '<span class="badge-done">Freigegeben ✓</span>');
   return `<div class="u-card ${esc(p.status)}" data-uid="${esc(p.id)}">
-    <div class="u-top"><b>${esc(p.name)}</b><span class="u-email">${esc(p.email)}</span><span style="margin-left:auto">${stBadge}</span></div>
+    <div class="u-top"><input type="text" class="u-name-inp" value="${esc(p.name)}"><span class="u-email">${esc(p.email)}</span><span style="margin-left:auto">${stBadge}</span></div>
     <div class="u-ctrls">
       <select class="u-role-sel">
         <option value="bma"${preset==='bma'?' selected':''}>Techniker – BMA</option>
@@ -1500,10 +1507,11 @@ $('#usersBody').addEventListener('click', async e => {
   const btn = e.target.closest('[data-uact]');
   if (!btn || !USE_SUPABASE || !sb || !me || me.role !== 'admin') return;
   const card = btn.closest('.u-card'), uid = card.dataset.uid, act = btn.dataset.uact;
+  const nameVal = card.querySelector('.u-name-inp').value.trim();
   const { role, spec } = presetToRoleSpec(card.querySelector('.u-role-sel').value);
   const regionVal = card.querySelector('.u-reg-sel').value;
   btn.disabled = true;
-  const patch = act === 'reject' ? { status:'rejected' } : { status:'approved', role, spec, region:regionVal };
+  const patch = act === 'reject' ? { status:'rejected' } : Object.assign({ status:'approved', role, spec, region:regionVal }, nameVal ? { name:nameVal } : {});
   const { error } = await sb.from('profiles').update(patch).eq('id', uid);
   btn.disabled = false;
   if (error) { toast('Fehler beim Speichern: ' + error.message); return; }
