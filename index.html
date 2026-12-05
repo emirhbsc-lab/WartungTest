@@ -1,0 +1,2104 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ServiceMap Hamburg – Wartung</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#eef2f4;--panel:#fff;--ink:#13222b;--mut:#587080;--line:#d9e1e6;--land:#e9eee6;--acc:#007f86;--accink:#fff;--red:#d5303c;--amb:#d98e00;--grn:#2a9a5b;--soft:#f3f6f8}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.35 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{background:var(--acc);color:var(--accink);border:0;border-radius:7px;padding:6px 11px;font-weight:600;font-size:12.5px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btn.xs{padding:2px 7px;font-size:11.5px}
+.btn.ok{background:var(--grn);color:#fff}
+.btn.danger{background:transparent;color:var(--red);border:1px solid #fecaca}
+input,select,textarea{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:12.5px}
+input[readonly]{background:#e8ecef;color:var(--mut);cursor:not-allowed}
+select:disabled{background:#e8ecef;color:var(--mut);cursor:not-allowed}
+label{display:block;font-size:12px;color:var(--mut);margin:9px 0 3px}
+#login,#pending,#setpw{height:100%;display:grid;place-items:center;padding:14px}
+.lbox{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+.brand{font-weight:800;font-size:17px;letter-spacing:.2px}.brand span{color:var(--acc)}
+.lbox p{color:var(--mut);margin:5px 0 4px;font-size:12.5px}
+.err{color:var(--red);min-height:18px;font-size:12px;margin-top:6px}
+.okmsg{color:var(--grn);min-height:18px;font-size:12px;margin-top:6px;font-weight:600}
+.warn-box{background:#fff7ed;border:1px solid #fdba74;border-left:4px solid var(--red);color:#9a3412;border-radius:7px;padding:7px 9px;font-size:11.5px;margin-top:7px;font-weight:600;line-height:1.35}
+.hint{font-size:11.5px;color:var(--mut);border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.auth-tabs{display:flex;background:var(--soft);border-radius:8px;padding:3px;margin:10px 0 6px}
+.auth-tabs button{flex:1;border:0;border-radius:6px;padding:6px;font-weight:600;font-size:12.5px;background:none;color:var(--mut)}
+.auth-tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.spec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:3px}
+.spec-chk{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:7px 6px;border:1px solid var(--line);border-radius:7px;background:var(--soft);cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink)}
+.spec-chk input{width:auto;margin:0}
+
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
+.tag{font-size:11px;border:1px solid var(--amb);color:var(--amb);border-radius:99px;padding:1px 7px}
+.pill-cnt{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:0 5px;font-size:10.5px;margin-left:4px}
+.main{flex:1;min-height:0;display:flex}
+#side{width:345px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;border-bottom:2.5px solid transparent;padding:7px 2px;font-size:11.5px;color:var(--mut);font-weight:600;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+#searchbox{padding:6px 8px 0}
+#list{flex:1;min-height:0;overflow:auto;padding:7px;display:flex;flex-direction:column;gap:5px;background:var(--bg)}
+#list > *{flex-shrink:0}
+
+.region-hd{display:flex;align-items:center;gap:6px;padding:6px 8px;margin-top:4px;border-radius:5px;background:var(--soft);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ink);border-left:4px solid var(--mut)}
+.user-node{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden;margin-bottom:2px;flex-shrink:0}
+.user-node.mine{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.user-node.locked{opacity:.5}
+.user-hd{display:flex;align-items:center;gap:5px;padding:7px 10px;cursor:pointer;border-left:4px solid var(--mut);background:var(--panel);flex-wrap:wrap}
+.user-hd:hover{background:var(--soft)}
+.caret{display:inline-block;width:12px;text-align:center;color:var(--mut);font-size:9px;flex-shrink:0}
+.uname{font-weight:700;font-size:12.5px;color:var(--ink)}
+.urole{font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;background:var(--soft);color:var(--mut);padding:1px 5px;border-radius:4px;border:1px solid var(--line);font-weight:700;flex-shrink:0}
+.ustat{font-size:11px;font-weight:normal;color:var(--mut);flex-shrink:0;margin-left:auto}
+.dep-badge{width:100%;font-size:11px;color:var(--acc);font-weight:600;padding-left:17px;margin-top:1px}
+.opt-btn{padding:2px 7px!important;font-size:11px!important;flex-shrink:0;margin-left:4px}
+.user-items{border-top:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:5px;background:var(--soft)}
+
+.subcat-node{border:1px solid var(--line);border-radius:7px;background:var(--panel);overflow:hidden}
+.subcat-hd{display:flex;align-items:center;gap:5px;padding:6px 8px;cursor:pointer;background:#f8fafb;font-size:12px}
+.subcat-hd:hover{background:var(--soft)}
+.subcat-title{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subcat-items{border-top:1px solid var(--line);padding:5px;display:flex;flex-direction:column;gap:5px;background:var(--soft)}
+.cat-node{border:1px solid var(--line);border-radius:8px;background:var(--soft);margin-bottom:6px;overflow:hidden}
+.cat-hd{display:flex;align-items:center;gap:5px;padding:6px 8px;cursor:pointer;background:#edf2f5;font-size:12px}
+.cat-hd:hover{background:#e3eaee}
+.cat-meta{margin-left:auto;font-size:11px;color:var(--mut);font-weight:600}
+.cat-body{padding:5px 5px 1px;border-top:1px solid var(--line)}
+
+.ent-tree{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.ent-list{display:flex;flex-direction:column;gap:4px;padding-left:6px;border-left:2px solid #0284c7}
+.ent-sub{border:1px solid #bae6fd;border-left:3px solid #0284c7;border-radius:6px;padding:5px 7px;background:#f0f9ff;font-size:11.5px}
+.ent-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ent-meta{color:var(--mut);font-size:11px;margin-top:2px;line-height:1.3}
+.ent-note{color:var(--ink);margin-top:2px;font-size:11.5px}
+.ent-btns{display:flex;gap:5px;margin-top:6px;align-items:center;flex-wrap:wrap}
+
+.acc-item{border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:7px;background:var(--panel);margin-bottom:4px;overflow:hidden}
+.acc-item.st-over{border-left-color:#ff6a00}
+.acc-item.st-soon{border-left-color:var(--amb)}
+.acc-item.st-ok{border-left-color:var(--grn)}
+.acc-item.st-normal{border-left-color:#94a3b8;opacity:.9}
+.acc-item.st-overbooked{border-left-color:var(--red)}
+.acc-item.wip{border-left-color:#0284c7}
+.acc-hd{display:flex;align-items:center;gap:5px;padding:6px 8px;cursor:pointer;font-size:12px;background:var(--panel)}
+.acc-hd:hover{background:var(--soft)}
+.acc-hd .htitle{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.acc-hd .hmeta{font-size:11px;color:var(--mut);font-weight:600;flex-shrink:0}
+.acc-hd .htm{font-size:11px;color:var(--mut);flex-shrink:0}
+.acc-body{border-top:1px solid var(--line);padding:7px 9px;background:#fafbfc;font-size:11.5px}
+.hist-card{border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:7px;background:var(--panel);padding:7px 9px;margin-bottom:5px;cursor:pointer;transition:background .12s}
+.hist-card:hover{background:var(--soft)}
+.hist-card.wip{border-left-color:#0284c7;background:#f7fbff}
+.hist-card.wip:hover{background:#eef7ff}
+.hist-top{display:flex;align-items:center;gap:5px;font-size:12px}
+.hist-top .htitle{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.hist-top .htm{font-size:11px;color:var(--mut);flex-shrink:0}
+.hist-sub{font-size:11px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.heu-card{border:1px solid #bae6fd;border-left:4px solid #0284c7;border-radius:7px;padding:7px 8px;background:#f0f9ff;font-size:11.5px}
+.heu-top{display:flex;align-items:center;gap:5px;cursor:pointer}
+.heu-top:hover b{text-decoration:underline}
+.heu-sub{color:var(--mut);font-size:11px;margin-top:2px}
+.heu-note{color:var(--ink);font-size:11.5px;margin-top:2px}
+
+.item-sub{border:1px solid var(--line);border-left:4px solid var(--mut);border-radius:6px;padding:6px 8px;font-size:11.5px;cursor:pointer;background:var(--panel)}
+.item-sub:hover{background:#fafbfc}
+.item-sub.wv-over{border-left-color:#ff6a00}
+.item-sub.wv-soon{border-left-color:var(--amb)}
+.item-sub.wv-ok{border-left-color:var(--grn)}
+.item-sub.wv-overbooked{border-left-color:var(--red)}
+.item-sub .row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin-bottom:2px}
+.item-sub .row .tm{margin-left:auto}
+.item-sub .sub{font-size:11px;color:var(--mut);margin-top:1px}
+.bar{height:4px;border-radius:99px;background:var(--soft);overflow:hidden;margin:4px 0 2px}
+.bar i{display:block;height:100%}
+.empty{color:var(--mut);text-align:center;padding:16px 8px;font-size:12px}
+.pr{font-weight:700;font-size:10.5px;border-radius:4px;padding:0 5px;background:var(--soft);color:var(--ink);border:1px solid var(--line);flex-shrink:0}
+.badge-wip{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;flex-shrink:0}
+.badge-done{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#dcfce7;color:#15803d;border:1px solid #bbf7d0;flex-shrink:0}
+.badge-repl{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#fef3c7;color:#b45309;border:1px solid #fde68a;flex-shrink:0}
+.badge-over{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#fee2e2;color:var(--red);border:1px solid #fecaca;flex-shrink:0}
+
+#mapwrap{flex:1;position:relative;min-width:0;background:var(--land)}
+#map{position:absolute;inset:0;overflow:hidden;z-index:0}
+#lmap{position:absolute;inset:0}.leaflet-container{font:inherit;background:var(--land)}
+.dot{width:21px;height:21px;border-radius:50%;border:2px solid #fff;color:#fff;font-weight:700;font-size:10px;display:grid;place-items:center;position:relative;box-shadow:0 1px 3px rgba(0,0,0,.45);cursor:pointer}
+.dot.sel{outline:2.5px solid #13222b;outline-offset:1px}
+.dot .pl{position:absolute;inset:-4px;border-radius:50%;background:#ff6a00;z-index:-1;opacity:.75}
+.dot.blink{animation:blink 1s ease-in-out infinite}
+@keyframes blink{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.12);opacity:.45}}
+.lbl{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:11px;padding:1px 5px;box-shadow:none}
+.nolbl .lbl{display:none}
+.reg-lbl{background:rgba(255,255,255,.78);border:1px solid rgba(19,34,43,.2);border-radius:4px;padding:1px 5px;font-size:10px;font-weight:800;letter-spacing:.3px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.1);opacity:.85;pointer-events:none}
+.hiderlbl .reg-lbl{display:none}
+#ctl{position:absolute;right:10px;bottom:34px;display:flex;flex-direction:column;gap:4px;z-index:5}
+#ctl button{width:32px;height:32px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:15px}
+#legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:11px;display:flex;gap:10px;flex-wrap:wrap;max-width:calc(100% - 60px);z-index:5}
+#legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+
+#detail{position:absolute;left:10px;top:10px;width:min(365px,calc(100% - 20px));max-height:calc(100% - 58px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 22px rgba(0,0,0,.18);z-index:6}
+#detail h3{margin:0;font-size:14.5px;padding-right:24px}
+#detail .ad{color:var(--mut);font-size:11.5px;margin:2px 0 7px;line-height:1.4}
+.x{position:absolute;right:6px;top:6px;border:0;background:none;font-size:18px;color:var(--mut)}
+.kv{font-size:11.5px;margin:2px 0}.kv span{color:var(--mut)}
+.tech-inline{display:flex;align-items:center;gap:6px;margin:5px 0;font-size:11.5px}
+.tech-inline span{color:var(--mut);white-space:nowrap}
+.tech-inline select{padding:3px 6px;font-size:11.5px;border-radius:5px;flex:1}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px}
+.stat{background:var(--soft);border-radius:7px;padding:5px 8px}
+.stat b{display:block;font-size:15px}
+.stat span{font-size:10.5px;color:var(--mut)}
+#toast{position:fixed;left:50%;top:56px;transform:translateX(-50%);background:var(--red);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;font-size:12.5px;z-index:40;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:90%}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:20;padding:14px}
+.ov .lbox{padding:18px;max-height:94%;overflow:auto;position:relative}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btns{display:flex;gap:8px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap}
+.lnk{color:var(--acc);font-weight:600;text-decoration:none;cursor:pointer}.lnk:hover{text-decoration:underline}
+
+.settings-box{width:min(460px,100%)}
+.search-input{margin-bottom:8px}
+.dep-list{max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:7px;background:var(--soft)}
+.dep-group-hd{padding:5px 10px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);background:#e8eef2;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+.dep-item{display:flex;align-items:center;gap:7px;margin:0;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;background:var(--panel);font-size:12.5px;color:var(--ink)}
+.dep-item:last-child{border-bottom:0}
+.dep-item:hover{background:var(--soft)}
+.dep-item input{width:auto;margin:0;flex-shrink:0}
+.dep-name{font-weight:600;color:var(--ink)}
+.dep-role{font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;background:var(--soft);color:var(--mut);padding:1px 5px;border-radius:4px;border:1px solid var(--line);font-weight:700;flex-shrink:0}
+.dep-role.lead{color:var(--acc);border-color:rgba(0,127,134,.35);background:rgba(0,127,134,.08)}
+.dep-reg{margin-left:auto;font-size:10.5px;color:#fff;padding:1px 5px;border-radius:4px;font-weight:700;flex-shrink:0}
+
+.ubox{width:min(640px,100%)}
+.u-card{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--soft);margin-bottom:7px}
+.u-card.pending{border-color:#93c5fd;border-left:4px solid #0284c7;background:#f0f9ff}
+.u-card.rejected{opacity:.65}
+.u-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.u-top b{font-size:13px}
+.u-email{font-size:11.5px;color:var(--mut)}
+.u-ctrls{display:grid;grid-template-columns:1.3fr 1fr auto;gap:6px;align-items:center}
+.u-ctrls select{background:#fff;padding:5px 7px;font-size:12px}
+.u-acts{display:flex;gap:5px;justify-content:flex-end}
+
+.cbox{width:min(640px,100%)}
+.ebox{width:min(560px,100%)}
+.vbox{width:min(580px,100%)}
+.wdbox{width:min(540px,100%)}
+.addr-row{display:flex;gap:6px;align-items:stretch}
+.addr-row input{flex:1}
+.addr-row .btn{white-space:nowrap}
+.ci-wrap{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.ci-card{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--soft);position:relative}
+.ci-card label{margin:5px 0 2px;font-size:11.5px}
+.ci-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ci-rm{position:absolute;right:8px;top:5px;border:0;background:none;color:var(--mut);font-size:17px;line-height:1}
+.ci-rm:hover{color:var(--red)}
+.ci-ist{font-size:11px;color:var(--mut);margin-top:4px}
+.add-bar{display:flex;gap:5px;flex-wrap:wrap}
+.comp-sec{margin-top:8px;padding-top:7px;border-top:1px dashed var(--line)}
+.comp-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}
+.comp-sec-hd span{font-size:11.5px;font-weight:700;color:var(--ink)}
+.comp-plus{width:24px;height:24px;padding:0;display:grid;place-items:center;font-size:15px;font-weight:700;line-height:1;border-radius:6px}
+.comp-col-hd{display:grid;grid-template-columns:1.4fr 1fr 1fr 24px;gap:5px;font-size:10.5px;color:var(--mut);padding:0 1px 3px}
+.comp-col-hd.vm-hd{grid-template-columns:1.35fr 1fr 1fr 56px}
+.comp-list{display:flex;flex-direction:column;gap:4px}
+.comp-row{display:grid;grid-template-columns:1.4fr 1fr 1fr 24px;gap:5px;align-items:center}
+.comp-row.vm-row{grid-template-columns:1.35fr 1fr 1fr 56px}
+.comp-row input{background:#fff;padding:4px 6px;font-size:11.5px}
+.comp-row.soon input.cp-next,.comp-row.soon input.vm-next{border-color:var(--amb);background:#fffbeb}
+.comp-row.over input.cp-next,.comp-row.over input.vm-next{border-color:#ff6a00;background:#fff7ed}
+.vm-acts{display:flex;align-items:center;gap:3px;justify-content:flex-end}
+.comp-del{border:0;background:none;color:var(--mut);font-size:16px;padding:0;width:24px;text-align:center}
+.comp-del:hover{color:var(--red)}
+
+.ec-card{border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:var(--soft);margin-bottom:5px}
+.ec-chk{display:flex;align-items:center;gap:7px;margin:0;cursor:pointer;font-size:12px;color:var(--ink);font-weight:600}
+.ec-chk input{width:auto;margin:0}
+.ec-meta{font-size:11px;color:var(--mut);font-weight:400;margin-left:auto}
+.ec-dates{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.ec-dates label{margin:0 0 2px;font-size:11px}
+.ec-dates input{background:#fff;padding:4px 6px;font-size:11.5px}
+
+.rep-sec{margin-top:10px;padding-top:6px;border-top:1px solid var(--line)}
+.rep-sec-t{font-size:11.5px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.3px;margin-bottom:5px}
+.rep-grid{display:grid;grid-template-columns:150px 1fr;gap:3px 10px;font-size:12px}
+.rep-grid .rl{color:var(--mut);font-weight:600}
+.rep-grid .rv{color:var(--ink)}
+.rep-kom{background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:12px;white-space:pre-wrap}
+
+@media (max-width:480px){.two,.three,.ci-grid,.comp-row,.comp-row.vm-row,.ec-dates,.rep-grid,.u-ctrls,.spec-grid{grid-template-columns:1fr}.comp-col-hd{display:none}}
+@media (max-width:820px){.main{flex-direction:column}#side{width:auto;order:2;height:50%;border-right:0;border-top:1px solid var(--line)}#mapwrap{order:1}header .who{display:none}}
+</style>
+</head>
+<body>
+
+<section id="login"><div class="lbox">
+<div class="brand">SERVICE<span>MAP</span> Hamburg</div>
+<p>Wartungskarte für Servicetechniker und Führungskräfte.</p>
+
+<div class="auth-tabs">
+  <button type="button" id="tabSignIn" class="on">Anmelden</button>
+  <button type="button" id="tabSignUp">Registrieren</button>
+</div>
+
+<div id="signinPane">
+  <label for="lu">E-Mail</label><input id="lu" type="email" autocomplete="email" placeholder="name@firma.de">
+  <label for="lp">Passwort</label><input id="lp" type="password" autocomplete="current-password">
+  <div class="err" id="err"></div>
+  <button class="btn" id="lgo" style="width:100%">Anmelden</button>
+  <div class="hint">Führungskräfte erhalten ihre Einladung direkt per E-Mail. Servicetechniker können sich über <b>Registrieren</b> anmelden.</div>
+</div>
+
+<div id="signupPane" hidden>
+  <div class="two">
+    <div><label for="rfname">Vorname *</label><input id="rfname" autocomplete="given-name" placeholder="z. B. Lukas"></div>
+    <div><label for="rlname">Nachname *</label><input id="rlname" autocomplete="family-name" placeholder="z. B. Meyer"></div>
+  </div>
+  <label for="remail">E-Mail *</label><input id="remail" type="email" autocomplete="email" placeholder="name@firma.de">
+  <label for="rpw">Passwort (mind. 6 Zeichen) *</label><input id="rpw" type="password" autocomplete="new-password">
+  <label>Tätigkeit / Fachbereich (nur für Techniker) *</label>
+  <div class="spec-grid">
+    <label class="spec-chk"><input type="checkbox" class="rspec" value="BMA" checked> BMA</label>
+    <label class="spec-chk"><input type="checkbox" class="rspec" value="EMA"> EMA</label>
+    <label class="spec-chk"><input type="checkbox" class="rspec" value="Comfort"> Comfort</label>
+  </div>
+  <label for="rreg">Region *</label><select id="rreg"></select>
+  <div class="err" id="rerr"></div>
+  <div class="okmsg" id="rok"></div>
+  <button class="btn ok" id="rgo" style="width:100%">Als Techniker registrieren</button>
+  <div class="hint">Nach der Registrierung prüft die <b>Leitstelle</b> Ihr Konto und schaltet Sie frei.</div>
+</div>
+</div></section>
+
+<!-- PASSWORT SETZEN FÜR EINGELADENE FÜHRUNGSKRÄFTE (SUPABASE INVITE) -->
+<section id="setpw" hidden><div class="lbox">
+<div class="brand">SERVICE<span>MAP</span> Hamburg</div>
+<h3 style="margin:12px 0 4px;font-size:15px">Einladung annehmen &amp; Passwort festlegen</h3>
+<p>Willkommen! Bitte geben Sie Ihren Namen ein und wählen Sie Ihr Passwort.</p>
+<label for="spname">Vor- und Nachname *</label><input id="spname" placeholder="z. B. S. Hoffmann">
+<label for="sppw1">Neues Passwort (mind. 6 Zeichen) *</label><input id="sppw1" type="password" autocomplete="new-password">
+<label for="sppw2">Passwort bestätigen *</label><input id="sppw2" type="password" autocomplete="new-password">
+<div class="err" id="sperr"></div>
+<button type="button" class="btn ok" id="spsave" style="width:100%">Speichern &amp; Anmelden</button>
+</div></section>
+
+<!-- WARTESCREEN NACH REGISTRIERUNG -->
+<section id="pending" hidden><div class="lbox">
+<div class="brand">SERVICE<span>MAP</span> Hamburg</div>
+<h3 id="pendTitle" style="margin:12px 0 6px;font-size:15px">Warten auf Freigabe</h3>
+<p id="pendMsg" style="color:var(--ink);font-size:12.5px;line-height:1.45"></p>
+<div class="hint" style="margin-top:10px">Sobald die <b>Leitstelle</b> Ihr Konto freigegeben hat, klicken Sie auf „Status prüfen“.</div>
+<div class="btns" style="margin-top:14px">
+  <button type="button" class="btn ghost" id="pendOut">Abmelden</button>
+  <button type="button" class="btn" id="pendCheck">↻ Status prüfen</button>
+</div>
+</div></section>
+
+<section id="app" hidden>
+<header>
+<div class="brand">SERVICE<span>MAP</span></div><span class="tag">Wartung</span>
+<div class="sp"></div>
+<span class="who" id="who"></span>
+<button class="btn sm" id="newcusbtn" hidden>+ Neuer Kunde</button>
+<button class="btn ghost sm" id="usersbtn" hidden>Benutzer</button>
+<button class="btn ghost sm" id="settingsbtn" hidden>Einstellungen</button>
+<button class="btn ghost sm" id="syncbtn" hidden title="Daten neu laden">↻ Sync</button>
+<button class="btn ghost sm" id="reset" hidden>Demo zurücksetzen</button>
+<button class="btn ghost sm" id="out">Abmelden</button>
+</header>
+<div class="main">
+<aside id="side">
+<div class="tabs">
+<button id="tWar">Suche</button>
+<button id="tCus" class="on">Kunden</button>
+<button id="tHeu">Heute</button>
+<button id="tRep">Bericht</button>
+</div>
+<div id="searchbox"><input id="q" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"></div>
+<div id="list"></div>
+</aside>
+<div id="mapwrap">
+<div id="map"><div id="lmap"></div></div>
+<div id="detail" hidden></div>
+<div id="legend"></div>
+<div id="ctl">
+<button data-act="zin">+</button>
+<button data-act="zout">−</button>
+<button data-act="home">⌂</button>
+</div>
+</div>
+</div>
+</section>
+
+<!-- BENUTZERVERWALTUNG / FREIGABE MODAL (LEITSTELLE) -->
+<div id="usersmodal" class="ov" hidden><div class="lbox ubox">
+<button class="x" id="uxclose">×</button>
+<div class="brand" style="font-size:16px">Benutzer &amp; Freigaben (Leitstelle)</div>
+<div class="hint" style="border:0;margin:4px 0 8px;padding:0">Registrierte Techniker freigeben und Fachbereich (<b>BMA</b>, <b>EMA</b>, <b>Comfort</b>) oder <b>Chef</b>-Regionen verwalten.</div>
+<div id="usersBody"></div>
+<div class="btns"><button type="button" class="btn ghost" id="uclose">Schließen</button></div>
+</div></div>
+
+<!-- SCHNELLES STUNDEN-BUCHEN MODAL -->
+<div id="hmodal" class="ov" hidden><div class="lbox" style="width:min(440px,100%)">
+<div class="brand" id="htitle" style="font-size:16px">Stunden buchen</div>
+<div class="hint" id="hinfo" style="border:0;margin:4px 0 0;padding:0"></div>
+<label for="hwho">Techniker</label>
+<select id="hwho"></select>
+<div class="two"><div><label for="hf0">Fahrtbeginn</label><input type="datetime-local" id="hf0"></div><div><label for="hw0">Beginn *</label><input type="datetime-local" id="hw0"></div></div>
+<div class="two"><div><label for="hw1">Ende *</label><input type="datetime-local" id="hw1"></div><div><label for="hf1">Fahrtende</label><input type="datetime-local" id="hf1"></div></div>
+<label for="hpause">Pause (Minuten)</label>
+<input type="number" id="hpause" min="0" max="480" step="5" value="0">
+<div class="hint" id="hsum" style="border:0;margin:5px 0 0;padding:0"></div>
+<div class="warn-box" id="hwarn" hidden></div>
+<label for="hnote">Kommentar *</label><textarea id="hnote" rows="2"></textarea>
+<div class="err" id="herr"></div>
+<div class="btns"><button class="btn ghost" id="hcancel">Abbrechen</button><button class="btn ok" id="hgo">Stunden buchen</button></div>
+</div></div>
+
+<!-- ERWEITERTES BEARBEITEN MODAL -->
+<div id="emodal" class="ov" hidden><div class="lbox ebox">
+<button class="x" id="exclose">×</button>
+<div class="brand" style="font-size:16px">Wartung bearbeiten</div>
+<div class="hint" id="einfo" style="border:0;margin:4px 0 6px;padding:0"></div>
+<label for="ewho">Techniker</label>
+<select id="ewho"></select>
+<div class="two"><div><label for="ef0">Fahrtbeginn</label><input type="datetime-local" id="ef0"></div><div><label for="ew0">Beginn *</label><input type="datetime-local" id="ew0"></div></div>
+<div class="two"><div><label for="ew1">Ende *</label><input type="datetime-local" id="ew1"></div><div><label for="ef1">Fahrtende</label><input type="datetime-local" id="ef1"></div></div>
+<label for="epause">Pause (Minuten)</label>
+<input type="number" id="epause" min="0" max="480" step="5" value="0">
+<div class="hint" id="esum" style="border:0;margin:5px 0 0;padding:0"></div>
+<div class="warn-box" id="ewarn" hidden></div>
+<label for="enote">Kommentar *</label>
+<textarea id="enote" rows="3" placeholder="Durchgeführte Arbeiten, Messwerte, Hinweise …"></textarea>
+<div class="comp-sec">
+  <div class="comp-sec-hd">
+    <span>Komponenten-Tausch (bei diesem Einsatz getauscht)</span>
+    <button type="button" class="btn ghost comp-plus" id="eaddcomp" title="Weitere getauschte Komponente hinzufügen">+</button>
+  </div>
+  <div id="ecExisting"></div>
+  <div class="comp-col-hd" id="ecManHd" hidden>
+    <span>Neue Komponente</span><span>Getauscht am</span><span>Nächster Tausch (opt.)</span><span></span>
+  </div>
+  <div class="comp-list" id="ecManual"></div>
+</div>
+<div class="err" id="eerr"></div>
+<div class="btns">
+  <button class="btn ghost" id="ecancel">Abbrechen</button>
+  <button class="btn" id="esave">Speichern</button>
+  <button class="btn ok" id="esavefinish" hidden>✓ Speichern &amp; Abschließen</button>
+</div>
+</div></div>
+
+<!-- BESTÄTIGUNG VOR ABSCHLIESSEN -->
+<div id="cfinishmodal" class="ov" style="z-index:30" hidden><div class="lbox" style="width:min(410px,100%)">
+<div class="brand" style="font-size:16px">Wartung abschließen?</div>
+<p style="margin:8px 0 6px;color:var(--ink);font-size:13px">Haben Sie alle Zeiten, Kommentare und getauschten Komponenten vollständig eingetragen?</p>
+<div class="hint" style="border:0;margin:0;padding:0">Nach dem Abschließen wird der Einsatz in die <b>Historie</b> verschoben und kann von Technikern nicht mehr bearbeitet werden.</div>
+<div class="btns" style="margin-top:14px">
+  <button type="button" class="btn ghost" id="cfno">Nein</button>
+  <button type="button" class="btn ok" id="cfyes">Ja</button>
+</div>
+</div></div>
+
+<!-- WARTUNGSVERTRAG & KOMPONENTEN MODAL -->
+<div id="vmodal" class="ov" hidden><div class="lbox vbox">
+<button class="x" id="vxclose">×</button>
+<div class="brand" style="font-size:16px">Wartungsvertrag &amp; Komponenten</div>
+<div id="vinfo" class="rep-sec" style="margin-top:8px"></div>
+<div class="comp-sec" style="margin-top:10px">
+  <div class="comp-sec-hd">
+    <span>Komponenten-Tausch (manuell hinzufügen &amp; verwalten)</span>
+    <button type="button" class="btn ghost comp-plus" id="vaddcomp" title="Komponente hinzufügen">+</button>
+  </div>
+  <div class="comp-col-hd vm-hd" id="vmHd" hidden>
+    <span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span>
+  </div>
+  <div class="comp-list" id="vcomplist"></div>
+  <div id="vempty" class="empty" style="padding:10px" hidden>Noch keine Komponenten hinterlegt. Über „+“ hinzufügen.</div>
+</div>
+<div class="err" id="verr"></div>
+<div class="btns">
+  <button class="btn ghost" id="vcancel">Schließen</button>
+  <button class="btn ok" id="vsave">Änderungen speichern</button>
+</div>
+</div></div>
+
+<!-- HISTORIE WARTUNG DETAIL + PDF -->
+<div id="wdetailmodal" class="ov" hidden><div class="lbox wdbox">
+<button class="x" id="wdclose">×</button>
+<div id="wdbody"></div>
+</div></div>
+
+<!-- EINSTELLUNGEN MODAL -->
+<div id="depmodal" class="ov" hidden><div class="lbox settings-box">
+<div class="brand" style="font-size:16px; margin-bottom:6px;">Einstellungen</div>
+<div class="hint" id="depinfo" style="border:0;margin:0 0 6px;padding:0"></div>
+<div id="depCurrent" style="font-size:12px;font-weight:600;color:var(--acc);margin-bottom:10px"></div>
+<label for="depSearch">Vertreter suchen</label>
+<input type="text" id="depSearch" class="search-input" placeholder="Name, Rolle oder Region eingeben...">
+<label>Vertreter auswählen</label>
+<div class="dep-list" id="depList"></div>
+<div class="btns"><button class="btn ghost" id="depCancel">Abbrechen</button><button class="btn" id="depSave">Speichern</button></div>
+</div></div>
+
+<!-- KUNDE ERSTELLEN / BEARBEITEN -->
+<div id="cmodal" class="ov" hidden><div class="lbox cbox">
+<div class="brand" id="ctitle" style="font-size:16px">Neuer Kunde mit Wartung</div>
+<div class="hint" id="csub" style="border:0;margin:4px 0 6px;padding:0">Kunde anlegen und Wartungsverträge inkl. Prüfintervall &amp; Komponenten-Tausch hinzufügen.</div>
+<div class="two">
+  <div><label for="cn">Kunde / Objektname *</label><input id="cn" placeholder="z. B. Musterfirma GmbH"></div>
+  <div><label for="creg">Region *</label><select id="creg"></select></div>
+</div>
+<label for="ca">Adresse (Straße, PLZ, Ort) *</label>
+<div class="addr-row">
+  <input id="ca" placeholder="z. B. Musterstraße 10, 20095 Hamburg">
+  <button type="button" class="btn ghost sm" id="cgeo">Auf Karte suchen</button>
+</div>
+<div class="two">
+  <div><label for="cla">Breitengrad (Lat)</label><input id="cla" type="number" step="0.0001"></div>
+  <div><label for="clo">Längengrad (Lon)</label><input id="clo" type="number" step="0.0001"></div>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap">
+  <label style="margin:0;font-weight:700;color:var(--ink)">Wartungsverträge / Anlagen *</label>
+  <div class="add-bar">
+    <button type="button" class="btn ghost sm" data-addcat="BMA">+ BMA</button>
+    <button type="button" class="btn ghost sm" data-addcat="EMA">+ EMA</button>
+    <button type="button" class="btn ghost sm" data-addcat="Comfort">+ Comfort</button>
+  </div>
+</div>
+<div class="ci-wrap" id="citems"></div>
+<div class="err" id="cerr"></div>
+<div class="btns"><button class="btn ghost" id="ccancel">Abbrechen</button><button class="btn ok" id="csave">Speichern</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+
+/* =========================================================================
+   SUPABASE KONFIGURATION (Hier Ihre Daten aus Supabase -> Settings -> API eintragen)
+   ========================================================================= */
+const SUPABASE_URL = 'https://uwguawwvqkhptfaqkgnb.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_uf1cTmlIjwM5sZIvUGbLjw_0B-lZUlq';
+
+const USE_SUPABASE = Boolean(
+  window.supabase &&
+  SUPABASE_URL.startsWith('https://') &&
+  !SUPABASE_URL.includes('HIER_DEINE') &&
+  SUPABASE_ANON_KEY.length > 20 &&
+  !SUPABASE_ANON_KEY.includes('HIER_DEINEN')
+);
+const sb = USE_SUPABASE ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const HAS_INVITE_HASH = /type=(invite|recovery)/.test(location.hash + location.search);
+
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY = 'servicemap_wartung_v15';
+const DAY = 86400000, SOON = 7, REPL_SOON = 30;
+const WCOL = { over:'#ff6a00', soon:'#f2a31b', ok:'var(--grn)', normal:'#94a3b8' };
+const CAT_ORDER = ['BMA', 'EMA', 'Comfort'];
+const randAsset = () => String(Math.floor(10000000 + Math.random() * 90000000));
+const randContract = () => 'WV-' + String(Math.floor(100000 + Math.random() * 900000));
+const addMonths = (t, m) => { const d = new Date(t); d.setMonth(d.getMonth() + m); return d.getTime(); };
+const addYears  = (t, y) => { const d = new Date(t); d.setFullYear(d.getFullYear() + y); return d.getTime(); };
+const intervalLabel = m => m === 12 ? 'Jährlich (12 Mon.)' : (m || 3) + ' Monate';
+
+const REGIONS = {
+  SHN:{ name:'Schleswig-Holstein Nord', short:'SH-N', color:'#0d9488', center:[54.60, 9.28], coords:[[[54.91,8.65],[54.85,9.10],[54.83,9.43],[54.86,9.66],[54.78,9.95],[54.68,10.03],[54.52,10.02],[54.45,9.98],[54.37,9.82],[54.30,9.65],[54.22,9.35],[54.16,9.05],[54.18,8.84],[54.28,8.86],[54.31,8.60],[54.42,8.65],[54.51,8.95],[54.72,8.76]],[[55.05,8.41],[54.96,8.42],[54.76,8.29],[54.88,8.32]],[[54.74,8.42],[54.73,8.58],[54.68,8.55],[54.69,8.40]],[[54.69,8.33],[54.66,8.38],[54.61,8.37],[54.63,8.31]],[[54.55,8.61],[54.54,8.70],[54.49,8.69],[54.50,8.60]]] },
+  SHM:{ name:'Schleswig-Holstein Mitte', short:'SH-M', color:'#374151', center:[54.02, 9.95], coords:[[[54.45,9.98],[54.43,10.17],[54.37,10.45],[54.32,10.65],[54.38,10.98],[54.24,11.08],[54.11,10.83],[54.00,10.78],[53.95,10.64],[53.88,10.55],[53.80,10.40],[53.72,10.25],[53.68,10.14],[53.71,10.00],[53.75,9.84],[53.79,9.65],[53.76,9.43],[53.88,9.14],[53.97,8.91],[54.18,8.84],[54.16,9.05],[54.22,9.35],[54.30,9.65],[54.37,9.82]],[[54.52,11.02],[54.51,11.25],[54.41,11.27],[54.40,11.04]]] },
+  HHW:{ name:'Hamburg West', short:'HH-W', color:'#db2777', center:[53.63, 9.78], coords:[[[53.76,9.43],[53.79,9.65],[53.75,9.84],[53.71,10.00],[53.65,9.99],[53.59,9.98],[53.54,9.96],[53.49,9.92],[53.46,9.86],[53.52,9.73],[53.60,9.57]]] },
+  HHM:{ name:'Hamburg Mitte', short:'HH-M', color:'#2563eb', center:[53.56, 10.11], coords:[[[53.71,10.00],[53.68,10.14],[53.60,10.22],[53.51,10.25],[53.43,10.18],[53.41,10.05],[53.42,9.93],[53.46,9.86],[53.49,9.92],[53.54,9.96],[53.59,9.98],[53.65,9.99]]] },
+  HB: { name:'Bremen / Elbe-Weser', short:'HB', color:'#6b7280', center:[53.43, 9.35], coords:[[[53.83,8.95],[53.83,9.24],[53.76,9.43],[53.60,9.57],[53.52,9.73],[53.46,9.86],[53.42,9.93],[53.32,9.92],[53.20,9.82],[53.10,9.60],[53.13,9.30],[53.20,9.05],[53.35,8.92],[53.55,8.78],[53.72,8.82]]] },
+  NDSS:{ name:'Niedersachsen Süd / MV-West', short:'NDS-S', color:'#ef4444', center:[53.58, 11.15], coords:[[[54.00,10.78],[53.98,10.95],[53.98,11.22],[54.02,11.46],[54.13,11.74],[54.02,11.78],[53.88,11.86],[53.73,11.96],[53.57,12.10],[53.43,12.24],[53.30,12.22],[53.22,11.82],[53.13,11.35],[53.16,10.95],[53.08,10.45],[53.00,10.02],[52.97,9.72],[53.10,9.60],[53.20,9.82],[53.32,9.92],[53.42,9.93],[53.41,10.05],[53.43,10.18],[53.51,10.25],[53.60,10.22],[53.68,10.14],[53.72,10.25],[53.80,10.40],[53.88,10.55],[53.95,10.64]]] },
+  MVO:{ name:'Mecklenburg-Vorpommern Ost', short:'MV-O', color:'#ea580c', center:[53.80, 13.05], coords:[[[54.13,11.74],[54.18,12.08],[54.34,12.38],[54.45,12.56],[54.44,12.90],[54.32,13.08],[54.14,13.38],[54.08,13.78],[53.86,14.23],[53.70,14.28],[53.44,14.34],[53.30,14.12],[53.28,13.70],[53.21,13.42],[53.16,13.02],[53.23,12.60],[53.30,12.22],[53.43,12.24],[53.57,12.10],[53.73,11.96],[53.88,11.86],[54.02,11.78]],[[54.68,13.35],[54.58,13.68],[54.33,13.70],[54.27,13.45],[54.30,13.20],[54.48,13.12],[54.60,13.18]]] }
+};
+const RC = r => (REGIONS[r]||{color:'#8d9aa5'}).color;
+
+const BASE_USERS = {
+  admin:{role:'admin',name:'Leitstelle (Administrator)'},
+  fk_shn:{role:'lead',name:'K. Fischer',region:'SHN'}, tech_shn:{role:'tech',name:'M. Petersen',region:'SHN',spec:['BMA','EMA','Comfort']},
+  fk_shm:{role:'lead',name:'H. Hansen',region:'SHM'}, tech_shm:{role:'tech',name:'T. Schröder',region:'SHM',spec:['BMA','EMA','Comfort']},
+  fk_hhw:{role:'lead',name:'A. Wagner',region:'HHW'}, tech_hhw:{role:'tech',name:'J. Becker',region:'HHW',spec:['BMA']}, tech_hhw_ema:{role:'tech',name:'N. Brandt',region:'HHW',spec:['EMA']}, tech_hhw_com:{role:'tech',name:'E. Richter',region:'HHW',spec:['Comfort']},
+  fk_hhm:{role:'lead',name:'S. Hoffmann',region:'HHM'}, tech_hhm:{role:'tech',name:'L. Meyer',region:'HHM',spec:['BMA']}, tech_hhm_ema:{role:'tech',name:'M. Weber',region:'HHM',spec:['EMA']}, tech_hhm_com:{role:'tech',name:'T. Klein',region:'HHM',spec:['Comfort']},
+  fk_hb:{role:'lead',name:'P. Krüger',region:'HB'}, tech_hb:{role:'tech',name:'F. Schulz',region:'HB',spec:['BMA','EMA','Comfort']},
+  fk_mvo:{role:'lead',name:'R. Berg',region:'MVO'}, tech_mvo:{role:'tech',name:'S. Kaya',region:'MVO',spec:['BMA','EMA','Comfort']},
+  fk_nds:{role:'lead',name:'U. Lindner',region:'NDSS'}, tech_nds:{role:'tech',name:'A. Zimmermann',region:'NDSS',spec:['BMA','EMA','Comfort']}
+};
+let USERS = {};
+let ALL_PROFILES = [];
+
+const ZN = { BMA:'Brandmelderzentrale', EMA:'Einbruchmeldezentrale', Comfort:'Comfort-Leittechnik' };
+const BASE = [
+[1,'Siemens AG, Niederlassung Hamburg','Lindenplatz 2, 20099 Hamburg',53.5557,10.0143,'1000101','BMA EMA Comfort','HHM'],
+[2,'Bürogebäude HafenCity','Musterweg 5, 20457 Hamburg',53.541,9.99,'1000102','BMA Comfort','HHM'],
+[3,'Logistikzentrum Billbrook','Musterstraße 12, 22113 Hamburg',53.53,10.09,'1000103','BMA EMA','HHM'],
+[4,'Klinik Harburg','Musterallee 8, 21073 Hamburg',53.46,9.98,'1000104','BMA Comfort','HHW'],
+[5,'Rechenzentrum Norderstedt','Musterring 3, 22846 Norderstedt',53.7,10.01,'1000105','BMA Comfort','SHM'],
+[6,'Kraftwerk Wedel','Musterkai 1, 22880 Wedel',53.58,9.7,'1000106','BMA EMA Comfort','SHM'],
+[7,'Pumpwerk Stade','Musterweg 20, 21682 Stade',53.6,9.48,'1000107','EMA Comfort','HB'],
+[8,'Umspannwerk Itzehoe','Musterstraße 7, 25524 Itzehoe',53.92,9.52,'1000108','BMA EMA','SHM'],
+[9,'Hafenverwaltung Kiel','Musterkai 14, 24103 Kiel',54.32,10.14,'1000109','EMA Comfort','SHM'],
+[10,'Werk Lübeck','Musterweg 9, 23552 Lübeck',53.87,10.69,'1000110','BMA EMA Comfort','NDSS'],
+[11,'Schule Lüneburg','Musterplatz 2, 21335 Lüneburg',53.25,10.41,'1000111','BMA Comfort','NDSS'],
+[12,'Parkhaus Neumünster','Musterstraße 31, 24534 Neumünster',54.07,9.98,'1000112','BMA EMA','SHM'],
+[13,'Einkaufszentrum Wandsbek','Musterstraße 44, 22041 Hamburg',53.572,10.082,'1000113','BMA EMA Comfort','HHM'],
+[14,'Hotel Altona','Musterweg 18, 22767 Hamburg',53.549,9.935,'1000114','BMA Comfort','HHW'],
+[15,'Seniorenresidenz Bergedorf','Musterallee 3, 21029 Hamburg',53.49,10.21,'1000115','BMA EMA','HHM'],
+[16,'Autohaus Rahlstedt','Musterring 9, 22143 Hamburg',53.6,10.15,'1000116','EMA','HHM'],
+[17,'Bürokomplex Hammerbrook','Musterkai 22, 20097 Hamburg',53.548,10.03,'1000117','BMA EMA Comfort','HHM'],
+[18,'Universität Campus Bahrenfeld','Musterplatz 6, 22761 Hamburg',53.565,9.9,'1000118','BMA Comfort','HHW'],
+[19,'Logistikpark Buxtehude','Musterstraße 15, 21614 Buxtehude',53.47,9.7,'1000119','BMA EMA','HB'],
+[20,'Gewerbepark Ahrensburg','Musterweg 7, 22926 Ahrensburg',53.67,10.24,'1000120','EMA Comfort','NDSS'],
+[21,'Krankenhaus Pinneberg','Musterallee 12, 25421 Pinneberg',53.66,9.8,'1000121','BMA EMA Comfort','HHW'],
+[22,'Rathaus Flensburg','Musterplatz 1, 24937 Flensburg',54.78,9.43,'1000122','BMA Comfort','SHN'],
+[23,'Werk Rostock','Musterkai 5, 18055 Rostock',54.09,12.10,'1000123','BMA EMA Comfort','MVO'],
+[24,'Klinikum Schwerin','Musterallee 1, 19053 Schwerin',53.63,11.41,'1000124','BMA Comfort','NDSS']
+].map(([id,n,a,la,lo,eq,c,region]) => ({ id, n, a, la, lo, eq, region, cs: c.split(' ') }));
+
+const N0_SEED = Date.now();
+const mkRepl = (id, name, years, next) => ({ id, name, years, installed: addYears(next, -years), next });
+function mkItem(o, seq, cat, bldg, name, soll, interval = 3, repl = []) {
+  const id = o.id * 100 + seq;
+  return {
+    id, o: o.id, cat, bldg, name, soll, interval, repl,
+    contractNo: 'WV-' + (200000 + ((id * 7919 + 1357) % 799999)),
+    eq: o.eq + '-' + seq,
+    asset: String(10000000 + ((id * 73856093 + 19349663) % 89999999)),
+    email: `${cat.toLowerCase()}.${o.id}@objekt-service.de`,
+    tel: `+49 40 ${300000 + ((id * 97 + o.id * 13) % 699999)}`
+  };
+}
+const BASEI = BASE.flatMap(o => {
+  const list = []; let seq = 0;
+  const soonRepl = N0_SEED + (10 + (o.id % 15)) * DAY;
+  const later3 = addYears(N0_SEED, 2) + (o.id * 11 * DAY);
+  const later5 = addYears(N0_SEED, 4) + (o.id * 17 * DAY);
+  o.cs.forEach(cat => {
+    if (cat === 'BMA') {
+      list.push(mkItem(o, ++seq, 'BMA', 'Gebäude A', 'Brandmelderzentrale 1', [8,12,16][(o.id)%3], 3, [
+        mkRepl(1, 'Rauchmelder', 5, (o.id === 13 || o.id === 3) ? soonRepl : later5),
+        mkRepl(2, 'Batterien / Akkus', 5, (o.id === 1) ? soonRepl : later5)
+      ]));
+      list.push(mkItem(o, ++seq, 'BMA', 'Gebäude B', 'Brandmelderzentrale 2 (Klein)', [4,6][(o.id)%2], 6, [mkRepl(1, 'Batterien / Akkus', 5, later5)]));
+      list.push(mkItem(o, ++seq, 'BMA', 'Technik / Lager', 'RAS-System 1', [2,3][(o.id)%2], 3, [mkRepl(1, 'Ansaug-Filter / Sensor', 3, (o.id === 13) ? soonRepl : later3)]));
+      if (o.id % 2 === 1) list.push(mkItem(o, ++seq, 'BMA', 'Gebäude C', 'RAS-System 2', 2.5, 9, [mkRepl(1, 'Filtereinheit', 3, later3)]));
+    } else if (cat === 'EMA') {
+      list.push(mkItem(o, ++seq, 'EMA', 'Gebäude A', 'Einbruchmeldezentrale 1', [6,8,10][(o.id)%3], 12, [mkRepl(1, 'Batterien / Akkus', 5, (o.id === 16) ? soonRepl : later5)]));
+      if (o.id === 16 || o.id % 3 === 0) list.push(mkItem(o, ++seq, 'EMA', 'Außenbereich', 'RAS-Perimeterschutz', 3, 6, [mkRepl(1, 'Sensormodul', 3, later3)]));
+    } else {
+      list.push(mkItem(o, ++seq, 'Comfort', 'Gebäude A', 'Comfort-Leittechnik 1', [6,8,12][(o.id)%3], 12, [mkRepl(1, 'Stützbatterie', 5, later5)]));
+    }
+  });
+  return list;
+});
+
+function defaultTechForBase(o, cat) {
+  const regTechs = Object.keys(BASE_USERS).filter(u => BASE_USERS[u].role === 'tech' && BASE_USERS[u].region === o.region);
+  const spec = regTechs.find(u => Array.isArray(BASE_USERS[u].spec) && BASE_USERS[u].spec.includes(cat));
+  return spec || regTechs[0] || 'tech_hhm';
+}
+
+function seed() {
+  const n0 = Date.now(), W = {}; let eseq = 0;
+  BASEI.forEach((x, idx) => {
+    const o = BASE.find(b => b.id === x.o), own = defaultTechForBase(o, x.cat), iv = x.interval || 3;
+    let dd;
+    if (x.o === 1 && x.cat === 'EMA') dd = -4;
+    else if (x.o === 1 && x.name === 'Brandmelderzentrale 1') dd = 24;
+    else if (x.o === 3 && x.name === 'Brandmelderzentrale 1') dd = -5;
+    else if (x.o === 13 && x.name === 'Brandmelderzentrale 1') dd = 3;
+    else if (x.o === 13 && x.name === 'RAS-System 1') dd = 6;
+    else if (x.o === 16 && x.cat === 'EMA') dd = -6;
+    else if (idx % 15 === 1) dd = -2 - (idx % 6);
+    else if (idx % 10 === 2) dd = 2 + (idx % 5);
+    else dd = 12 + ((x.o*37 + x.id*13) % 75);
+
+    const due = n0 + dd*DAY, ps = addMonths(due, -iv);
+    const ent = [
+      { id:++eseq, who:own, d:ps-25*DAY, h:Math.round(x.soll/2*2)/2, note:'Planmäßige Wartung', pd:ps, status:'done' },
+      { id:++eseq, who:own, d:ps-5*DAY, h:Math.max(0.5, x.soll-Math.round(x.soll/2*2)/2), note:'Restarbeiten, Protokoll', pd:ps, status:'done' }
+    ];
+    let fr = [0,.25,.5,.75,1][(x.o*3 + x.id) % 5];
+    if (x.o === 1 && x.cat === 'BMA') fr = 0.5;
+    if (dd <= 7 && fr >= 1) fr = 0.5;
+    const ist = Math.round(x.soll*fr*2)/2;
+    if (ist > 0) {
+      const h1 = ist >= 2 ? Math.floor(ist/2) : ist, h2 = ist - h1;
+      ent.push({ id:++eseq, who:own, d:ps+(n0-ps)*0.3, h:h1, pause:0, note:'Wartung begonnen', pd:due, status:'done' });
+      if (h2 > 0) ent.push({ id:++eseq, who:own, d:ps+(n0-ps)*0.8, h:h2, pause:15, note:'Zwischenprüfung dokumentiert', pd:due, status:'done' });
+    }
+    W[x.id] = { due, tech: '', ent };
+  });
+  return { oseq:0, iseq:10000, eseq, obj:[], objEdits:{}, items:[], itemEdits:{}, delItems:[], deps:{}, wart:W };
+}
+
+function loadLocalState() {
+  try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch(e){}
+  return seed();
+}
+let S = loadLocalState();
+let OBJ = [], ALLI = [], me = null, tab = 'cus', sel = null, mode = 'war';
+let hCtx = 0, editCtx = null, pendingEditPayload = null, wdCtx = null, vCtx = 0, editCustId = null;
+let rtChannels = [];
+const expandedU = new Set(), expandedCat = new Set(), detailClosedCats = new Set(), expandedDetailItems = new Set(), closedHeuteCats = new Set();
+
+function applyDepsFromState() {
+  const deps = S.deps || {};
+  Object.keys(USERS).forEach(u => { USERS[u].deputy = deps[u] || null; });
+}
+
+async function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
+  if (USE_SUPABASE && sb && me) {
+    const { error } = await sb.from('app_state').upsert({ id: 'main', data: S, updated_at: new Date().toISOString() });
+    if (error) toast('Sync-Fehler: ' + error.message);
+  }
+}
+
+async function loadProfilesFromSupabase() {
+  if (!USE_SUPABASE || !sb) return;
+  const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: true });
+  if (error) { console.error(error); return; }
+  ALL_PROFILES = data || [];
+  const nextUsers = {};
+  ALL_PROFILES.filter(p => p.status === 'approved').forEach(p => {
+    nextUsers[p.id] = {
+      role: p.role, name: p.name, email: p.email, region: p.region || 'HHM',
+      spec: Array.isArray(p.spec) && p.spec.length ? p.spec : ['BMA'], deputy: null
+    };
+  });
+  USERS = nextUsers;
+  applyDepsFromState();
+  updateUsersBtnBadge();
+}
+
+async function loadAppStateFromSupabase() {
+  if (!USE_SUPABASE || !sb) return;
+  const { data, error } = await sb.from('app_state').select('data').eq('id', 'main').maybeSingle();
+  if (error) { console.error(error); return; }
+  if (data && data.data) {
+    S = data.data;
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
+  } else {
+    S = seed();
+    await sb.from('app_state').upsert({ id: 'main', data: S, updated_at: new Date().toISOString() });
+  }
+  applyDepsFromState();
+}
+
+function updateUsersBtnBadge() {
+  const btn = $('#usersbtn');
+  if (!btn) return;
+  if (!USE_SUPABASE || !me || me.role !== 'admin') { btn.hidden = true; return; }
+  btn.hidden = false;
+  const pend = ALL_PROFILES.filter(p => p.status === 'pending').length;
+  btn.innerHTML = pend ? `Benutzer <span class="pill-cnt">${pend}</span>` : 'Benutzer';
+}
+
+function setupRealtime() {
+  if (!USE_SUPABASE || !sb) return;
+  rtChannels.forEach(c => sb.removeChannel(c));
+  rtChannels = [];
+  const chState = sb.channel('rt-app-state')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'app_state', filter: 'id=eq.main' }, payload => {
+      if (payload.new && payload.new.data) { S = payload.new.data; applyDepsFromState(); refresh(); }
+    }).subscribe();
+  const chProf = sb.channel('rt-profiles')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
+      await loadProfilesFromSupabase();
+      if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u });
+      refresh();
+      if (!$('#usersmodal').hidden) renderUsersModal();
+    }).subscribe();
+  rtChannels.push(chState, chProf);
+}
+
+/* ---------- HELPERS & DATENSCHUTZ ---------- */
+const byId     = id => OBJ.find(o => o.id === id);
+const techList = () => Object.keys(USERS).filter(u => USERS[u].role === 'tech');
+const leadList = () => Object.keys(USERS).filter(u => USERS[u].role === 'lead');
+const tnm      = u  => USERS[u] ? USERS[u].name : (BASE_USERS[u] ? BASE_USERS[u].name : (u || '–'));
+const wOf      = x  => (S.wart||{})[x.id] || {};
+const isoll    = x  => wOf(x).soll != null ? wOf(x).soll : x.soll;
+const idue     = x  => wOf(x).due || 0;
+const iiv      = x  => x.interval || 3;
+const irepls   = x  => (wOf(x).repl != null ? wOf(x).repl : x.repl) || [];
+
+const canSeeEntry = e => e.status !== 'wip' || (me && e.who === me.u);
+const curEnt   = x  => (wOf(x).ent||[]).filter(e => e.pd === idue(x) && canSeeEntry(e));
+const iist     = x  => curEnt(x).reduce((a,e) => a+e.h, 0);
+const irest    = x  => Math.max(0, isoll(x) - iist(x));
+const isOverbooked = x => iist(x) > isoll(x) + 0.001;
+const itemsOf  = o  => ALLI.filter(x => x.o === o.id);
+const fdate    = t  => new Date(t).toLocaleDateString('de-DE');
+const ftime    = t  => new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+const fdate2   = t  => new Date(t).toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
+const fh       = h  => (Math.round(h*100)/100).toLocaleString('de-DE') + ' h';
+const loc      = t  => new Date(t - new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16);
+const tv       = id => { const v = $(id).value; return v ? new Date(v).getTime() : 0; };
+const pctOf    = x  => Math.min(100, isoll(x) ? Math.round(iist(x)/isoll(x)*100) : 0);
+const rawHasWip = x => (wOf(x).ent||[]).some(e => e.pd === idue(x) && e.status === 'wip');
+const rawIst    = x => (wOf(x).ent||[]).filter(e => e.pd === idue(x)).reduce((a,e) => a+e.h, 0);
+
+function nextCidFor(list) {
+  let maxId = Date.now();
+  (list || []).forEach(c => { const id = Number(c.id) || 0; if (id >= maxId) maxId = id + 1; });
+  return maxId + 1;
+}
+function fmtDateInput(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function replState(c) {
+  if (!c || !c.next) return 'ok';
+  const days = (c.next - Date.now()) / DAY;
+  return days < 0 ? 'over' : days <= REPL_SOON ? 'soon' : 'ok';
+}
+function hasUrgentRepl(x) { return irepls(x).some(c => replState(c) !== 'ok'); }
+function techSpecLabel(u) {
+  const usr = USERS[u];
+  if (!usr || usr.role !== 'tech') return '';
+  if (!Array.isArray(usr.spec) || usr.spec.length >= 3) return 'Techniker';
+  return 'Techniker · ' + usr.spec.join('/');
+}
+function techOf(o, cat) {
+  if (!o) return '';
+  const regTechs = techList().filter(u => USERS[u].region === o.region);
+  if (!regTechs.length) return '';
+  if (cat) {
+    const specMatch = regTechs.find(u => Array.isArray(USERS[u].spec) && USERS[u].spec.includes(cat));
+    if (specMatch) return specMatch;
+  }
+  return regTechs[0];
+}
+function itemTech(x) {
+  const w = wOf(x);
+  if (w.tech && USERS[w.tech]) return w.tech;
+  return techOf(byId(x.o), x.cat);
+}
+const wipEntriesCount = x => curEnt(x).filter(e => e.status === 'wip').length;
+const isMyTodo = x => (!me || me.role !== 'tech') ? true : itemTech(x) === me.u;
+const istate = x => {
+  if (wipEntriesCount(x) === 0 && iist(x) >= isoll(x)) return 'ok';
+  const d = idue(x);
+  if (!d) return 'ok';
+  const t = (d - Date.now()) / DAY;
+  return t < 0 ? 'over' : t <= SOON ? 'soon' : 'ok';
+};
+function wstateForViewer(o) {
+  const it = itemsOf(o);
+  if (!it.length) return null;
+  if (me && me.role === 'tech') {
+    const mine = it.filter(x => itemTech(x) === me.u);
+    if (!mine.length) return 'normal';
+    const sts = mine.map(istate);
+    return sts.indexOf('over') >= 0 ? 'over' : sts.indexOf('soon') >= 0 ? 'soon' : 'ok';
+  }
+  const sts = it.map(istate);
+  return sts.indexOf('over') >= 0 ? 'over' : sts.indexOf('soon') >= 0 ? 'soon' : 'ok';
+}
+function earliestDueForViewer(o) {
+  const allIt = itemsOf(o);
+  const it = (me && me.role === 'tech') ? allIt.filter(x => itemTech(x) === me.u) : allIt;
+  if (!it.length) return Infinity;
+  const open = it.filter(x => wipEntriesCount(x) > 0 || iist(x) < isoll(x));
+  const pool = open.length ? open : it;
+  return Math.min(...pool.map(idue));
+}
+function visibleWipEntries() {
+  if (!me) return [];
+  const res = [];
+  ALLI.forEach(x => {
+    const o = byId(x.o);
+    if (!o) return;
+    (wOf(x).ent || []).forEach(e => { if (e.status === 'wip' && e.who === me.u) res.push({ x, o, e }); });
+  });
+  return res.sort((a,b) => b.e.d - a.e.d);
+}
+
+/* ---------- VISIBILITY ---------- */
+function leadForDeputy(u) { return Object.keys(USERS).find(k => USERS[k].role === 'lead' && USERS[k].deputy === u); }
+function myRegions() {
+  if (!me) return [];
+  const set = new Set();
+  if (me.region) set.add(me.region);
+  if (me.role === 'lead' && me.deputy && USERS[me.deputy]) set.add(USERS[me.deputy].region);
+  const lead = leadForDeputy(me.u);
+  if (lead && USERS[lead].region) set.add(USERS[lead].region);
+  return Array.from(set);
+}
+function isOwnRegion(o) {
+  if (!o) return false;
+  if (!me || me.role === 'admin') return true;
+  if (myRegions().indexOf(o.region) >= 0) return true;
+  if (me.role === 'tech' && itemsOf(o).some(x => itemTech(x) === me.u)) return true;
+  return false;
+}
+function objStyle(o) {
+  const own = isOwnRegion(o);
+  if (!me || me.role === 'admin') return { color:RC(o.region), opacity:1, interactive:true };
+  if (me.role === 'tech') return own ? { color:RC(o.region), opacity:1, interactive:true } : { color:'#9ca3af', opacity:0.6, interactive:true };
+  return own ? { color:RC(o.region), opacity:1, interactive:true } : { color:RC(o.region), opacity:0.55, interactive:true };
+}
+function canExpandUser() { return !!me; }
+function isOwnUserNode(u) {
+  if (!me || me.role === 'admin') return false;
+  if (u === me.u) return true;
+  const reg = USERS[u] && USERS[u].region;
+  return reg && myRegions().indexOf(reg) >= 0;
+}
+
+/* ---------- MAP ---------- */
+const HQ = [53.55, 10.0];
+const lmap = L.map('lmap', { zoomControl:false, minZoom:6, maxZoom:19 }).setView(HQ, 8);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom:19, attribution:'Esri, HERE, Garmin, OpenStreetMap-Mitwirkende'
+}).addTo(lmap);
+
+const regLayer = L.layerGroup().addTo(lmap);
+Object.keys(REGIONS).forEach(key => {
+  const r = REGIONS[key];
+  r.coords.forEach(poly => {
+    L.polygon(poly, { color:'#475569', weight:1.5, opacity:0.45, lineJoin:'round', fillColor:r.color, fillOpacity:0.10, interactive:false }).addTo(regLayer);
+  });
+  L.marker(r.center, {
+    interactive:false, keyboard:false,
+    icon: L.divIcon({ className:'', iconSize:[0,0], html:`<div class="reg-lbl" style="color:${r.color};transform:translate(-50%,-50%)">${esc(r.short)}</div>` })
+  }).addTo(regLayer);
+});
+const layer = L.layerGroup().addTo(lmap);
+const home = () => lmap.fitBounds([[52.95, 8.35], [55.05, 14.30]]);
+
+function iconFor(o) {
+  const st = objStyle(o), wst = wstateForViewer(o), blink = isOwnRegion(o) && wst === 'over';
+  const ring = wst === 'over' ? '#ff6a00' : wst === 'soon' ? 'var(--amb)' : wst === 'ok' ? 'var(--grn)' : '#cbd5e1';
+  return L.divIcon({
+    className:'', iconSize:[21,21], iconAnchor:[10.5,10.5],
+    html:`<div class="dot${sel===o.id?' sel':''}${blink?' blink':''}" style="background:${st.color};opacity:${st.opacity};box-shadow:0 0 0 2.5px ${ring},0 1px 3px rgba(0,0,0,.45)">${blink?'<i class="pl"></i>':''}</div>`
+  });
+}
+function drawMap() {
+  layer.clearLayers();
+  OBJ.forEach(o => {
+    const st = objStyle(o);
+    L.marker([o.la, o.lo], { icon: iconFor(o), keyboard:false })
+      .on('click', () => { if (st.interactive) focus(o.id); })
+      .bindTooltip(esc(o.n.replace('Siemens AG, ','Siemens ')), { permanent:true, direction:'right', offset:[12,0], className:'lbl' })
+      .addTo(layer);
+  });
+  updateZoomClasses();
+}
+function updateZoomClasses() {
+  const z = lmap.getZoom();
+  $('#lmap').classList.toggle('nolbl', z < 10);
+  $('#lmap').classList.toggle('hiderlbl', z >= 10);
+}
+lmap.on('zoomend', updateZoomClasses);
+new ResizeObserver(() => { if (me) lmap.invalidateSize(); }).observe($('#map'));
+function focus(id, openItemId = null) {
+  syncObj();
+  const o = byId(id);
+  if (!o) return;
+  sel = id; mode = 'war';
+  if (openItemId) {
+    const it = ALLI.find(v => v.id === openItemId);
+    if (it) { detailClosedCats.delete(o.id + ':' + it.cat); expandedDetailItems.add(String(it.id)); }
+  }
+  lmap.setView([o.la, o.lo], Math.max(lmap.getZoom(), 13));
+  refresh();
+}
+
+function renderLegend() {
+  const regs = Object.keys(REGIONS).map(k => `<span><i style="background:${REGIONS[k].color}"></i>${REGIONS[k].short}</span>`).join('');
+  const status = '<span><i style="background:#ff6a00"></i>überfällig (blinkt)</span><span><i style="background:var(--amb)"></i>bald</span><span><i style="background:var(--grn)"></i>ok</span><span><i style="background:var(--red)"></i>überbucht</span><span><i style="background:#cbd5e1"></i>anderer Bereich</span>';
+  $('#legend').innerHTML = regs + '<span style="width:1px;background:var(--line)"></span>' + status;
+}
+
+function itemSearchStr(x, o) {
+  const replNames = irepls(x).map(c => c.name).join(' ');
+  return [o.n, o.a, o.eq, x.name, x.bldg, x.cat, x.contractNo, x.eq, x.asset, x.email, x.tel, replNames].filter(Boolean).join(' ').toLowerCase();
+}
+
+/* ---------- SIDEBAR TREE ---------- */
+function itemsOwnedBy(u) {
+  const usr = USERS[u];
+  if (!usr) return [];
+  if (usr.role === 'lead') {
+    return ALLI.filter(x => {
+      const o = byId(x.o), t = itemTech(x);
+      return (o && o.region === usr.region) || (t && USERS[t] && USERS[t].region === usr.region);
+    });
+  }
+  return ALLI.filter(x => itemTech(x) === u);
+}
+function statBadge(items) {
+  const sts = items.map(istate), over = sts.filter(s => s === 'over').length, soon = sts.filter(s => s === 'soon').length;
+  const wipCount = items.reduce((a,x) => a + wipEntriesCount(x), 0);
+  if (over) return `<b style="color:#ff6a00">${over} überf.</b>` + (wipCount ? ` · <span style="color:#0369a1">${wipCount} i.B.</span>` : '');
+  if (soon) return `<b style="color:var(--amb)">${soon} bald</b>` + (wipCount ? ` · <span style="color:#0369a1">${wipCount} i.B.</span>` : '');
+  if (wipCount) return `<b style="color:#0369a1">${wipCount} i.B.</b>`;
+  return items.length ? '<span style="color:var(--grn)">✓</span>' : '<span style="color:var(--mut)">–</span>';
+}
+
+function userNodeHTML(u, q) {
+  const usr = USERS[u], reg = REGIONS[usr.region] || REGIONS.HHM, canEx = canExpandUser(u);
+  let exp = expandedU.has(u); if (q) exp = true;
+  const own = isOwnUserNode(u); let items = itemsOwnedBy(u);
+  if (q) {
+    const depName = (usr.deputy && USERS[usr.deputy]) ? USERS[usr.deputy].name.toLowerCase() : '';
+    const userMatch = usr.name.toLowerCase().includes(q) || (reg.name || '').toLowerCase().includes(q) || depName.includes(q);
+    if (!userMatch) items = items.filter(x => itemSearchStr(x, byId(x.o) || {}).includes(q));
+  }
+  const roleName = usr.role === 'lead' ? 'Führungskraft' : techSpecLabel(u);
+  const cls = 'user-node' + (own ? ' mine' : '') + (!canEx ? ' locked' : '');
+  const depHtml = (usr.role === 'lead' && usr.deputy && USERS[usr.deputy])
+    ? `<div class="dep-badge">Vertreter: ${esc(USERS[usr.deputy].name)} (${(REGIONS[USERS[usr.deputy].region]||{}).short||''})</div>` : '';
+
+  let html = `<div class="${cls}">
+    <div class="user-hd" data-act="utoggle" data-u="${u}" style="border-left-color:${reg.color}">
+      <span class="caret">${canEx ? (exp ? '▼' : '▶') : '•'}</span>
+      <span class="uname">${esc(usr.name)}</span>
+      <span class="urole">${esc(roleName)}</span>
+      <span class="ustat">${statBadge(items)}</span>
+      ${depHtml}
+    </div>`;
+
+  if (exp && canEx) {
+    html += '<div class="user-items">';
+    if (!items.length) {
+      html += '<div class="empty" style="padding:8px">Keine zugewiesenen Wartungen.</div>';
+    } else {
+      const extraCats = items.map(x => x.cat).filter(c => !CAT_ORDER.includes(c));
+      CAT_ORDER.concat(Array.from(new Set(extraCats))).forEach(cat => {
+        const catItems = items.filter(x => x.cat === cat).sort((a,b) => idue(a) - idue(b));
+        if (!catItems.length) return;
+        const ck = u + ':' + cat, catExp = q ? true : expandedCat.has(ck);
+        html += `<div class="subcat-node">
+          <div class="subcat-hd" data-act="cattoggle" data-ck="${ck}">
+            <span class="caret">${catExp ? '▼' : '▶'}</span>
+            <span class="pr">${esc(cat)}</span>
+            <span class="subcat-title">${esc(ZN[cat] || cat)} (${catItems.length})</span>
+            <span class="ustat">${statBadge(catItems)}</span>
+          </div>`;
+        if (catExp) {
+          html += '<div class="subcat-items">';
+          catItems.forEach(x => {
+            const st = istate(x), o = byId(x.o), overb = isOverbooked(x), wc = wipEntriesCount(x);
+            const wipBadge = wc ? `<span class="badge-wip">${wc}× i.B.</span>` : '';
+            const obBadge = overb ? `<span class="badge-over">überbucht</span>` : '';
+            const barCol = overb ? 'var(--red)' : WCOL[st];
+            html += `<div class="item-sub wv-${overb ? 'overbooked' : st}" data-act="fitem" data-it="${x.id}">
+              <div class="row"><b>${esc(o.n)}</b>${wipBadge}${obBadge}<span class="tm">${fdate(idue(x))}</span></div>
+              <div class="sub">${esc(x.bldg)} · ${esc(x.name)} · ${esc(intervalLabel(iiv(x)))}</div>
+              <div class="bar"><i style="width:${overb ? 100 : pctOf(x)}%;background:${barCol}"></i></div>
+              <div class="sub">Soll ${fh(isoll(x))} · <span style="${overb ? 'color:var(--red);font-weight:700' : ''}">Ist ${fh(iist(x))}</span> · <b>Rest ${fh(irest(x))}</b></div>
+            </div>`;
+          });
+          html += '</div>';
+        }
+        html += '</div>';
+      });
+    }
+    html += '</div>';
+  }
+  return html + '</div>';
+}
+
+function renderTree(q) {
+  if (!q) {
+    $('#list').innerHTML = `<div class="empty" style="padding:24px 12px"><b style="display:block;color:var(--ink);margin-bottom:5px">Benutzersuche</b>Geben Sie oben einen Namen, Kunden, Vertrag-Nr., Asset-Nr. oder Anlage ein, um Benutzer und Wartungen anzuzeigen.</div>`;
+    return;
+  }
+  const users = Object.keys(USERS).filter(u => USERS[u].role === 'tech' || USERS[u].role === 'lead');
+  const filtered = users.filter(u => {
+    const usr = USERS[u], depName = (usr.deputy && USERS[usr.deputy]) ? USERS[usr.deputy].name.toLowerCase() : '';
+    if (usr.name.toLowerCase().includes(q) || depName.includes(q)) return true;
+    if ((REGIONS[usr.region] && REGIONS[usr.region].name || '').toLowerCase().includes(q)) return true;
+    return itemsOwnedBy(u).some(x => itemSearchStr(x, byId(x.o) || {}).includes(q));
+  }).sort((a,b) => Math.min(Infinity, ...itemsOwnedBy(a).map(idue)) - Math.min(Infinity, ...itemsOwnedBy(b).map(idue)) || USERS[a].name.localeCompare(USERS[b].name));
+
+  if (!filtered.length) { $('#list').innerHTML = '<div class="empty">Keine Treffer.</div>'; return; }
+  let html = '', lastReg = '';
+  filtered.forEach(u => {
+    const regKey = USERS[u].region || 'HHM';
+    if (regKey !== lastReg) { html += `<div class="region-hd" style="border-left-color:${RC(regKey)}"><i style="background:${RC(regKey)}"></i>${(REGIONS[regKey]||{}).name||regKey}</div>`; lastReg = regKey; }
+    html += userNodeHTML(u, q);
+  });
+  $('#list').innerHTML = html;
+}
+
+function renderCusList(q) {
+  const pool = q ? OBJ : OBJ.filter(o => isOwnRegion(o));
+  const list = pool.filter(o => !q || (o.n + ' ' + o.a + ' ' + (o.eq||'')).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q)))
+    .sort((a,b) => {
+      const ownDiff = (isOwnRegion(b) ? 1 : 0) - (isOwnRegion(a) ? 1 : 0);
+      if (q && ownDiff !== 0) return ownDiff;
+      return earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de');
+    });
+
+  if (!list.length) { $('#list').innerHTML = '<div class="empty">Keine Treffer.</div>'; return; }
+  const isAdmin = me && me.role === 'admin';
+  $('#list').innerHTML = list.map(o => {
+    const st = wstateForViewer(o) || 'normal', allIt = itemsOf(o);
+    const it = (me && me.role === 'tech') ? allIt.filter(x => itemTech(x) === me.u) : allIt;
+    const ist = it.reduce((a,x) => a + iist(x), 0), soll = Math.max(1, it.reduce((a,x) => a + isoll(x), 0));
+    const hasOverb = it.some(isOverbooked) || ist > soll + 0.001, barCol = hasOverb ? 'var(--red)' : WCOL[st];
+    const stTxt = st==='over' ? 'überf.' : st==='soon' ? 'bald' : st==='ok' ? 'ok' : 'normal';
+    const nextDue = earliestDueForViewer(o), dueTxt = Number.isFinite(nextDue) ? ' · fällig ' + fdate(nextDue) : '';
+    const wipTotal = allIt.reduce((a,x) => a + wipEntriesCount(x), 0);
+    const wipPill = wipTotal ? `<span class="badge-wip">${wipTotal}× i.B.</span>` : '';
+    return `<div class="user-node" style="margin-bottom:4px">
+      <div class="user-hd" data-act="fitemobj" data-o="${o.id}" style="border-left-color:${RC(o.region)}">
+        <span class="caret">›</span><span class="uname">${esc(o.n)}</span>${wipPill}
+        <span class="ustat" style="color:${WCOL[st]};font-weight:700">${stTxt}</span>
+        ${isAdmin ? `<button type="button" class="btn ghost sm opt-btn" data-act="editcus" data-o="${o.id}">Optionen</button>` : ''}
+      </div>
+      <div style="padding:0 10px 7px;font-size:11px;color:var(--mut)">
+        ${esc(o.a)}<br>${it.length} eigene / ${allIt.length} Verträge${dueTxt}
+        <div class="bar"><i style="width:${hasOverb ? 100 : (it.length ? Math.min(100, Math.round(ist/soll*100)) : 0)}%;background:${barCol}"></i></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderHeute(q) {
+  let wips = visibleWipEntries();
+  if (q) wips = wips.filter(w => itemSearchStr(w.x, w.o).includes(q) || (w.e.note||'').toLowerCase().includes(q) || tnm(w.e.who).toLowerCase().includes(q));
+  if (!wips.length) {
+    $('#list').innerHTML = `<div class="empty" style="padding:24px 12px"><b style="display:block;color:var(--ink);margin-bottom:5px">Keine eigenen laufenden Buchungen</b>${me && (me.role === 'admin' || me.role === 'lead') ? 'Aus Datenschutzgründen werden laufende „In Bearbeitung“-Buchungen von Technikern hier nicht angezeigt.' : 'Gebuchte Stunden erscheinen hier zum Bearbeiten und Abschließen.'}</div>`;
+    return;
+  }
+  const extraCats = wips.map(w => w.x.cat).filter(c => !CAT_ORDER.includes(c));
+  let html = '';
+  CAT_ORDER.concat(Array.from(new Set(extraCats))).forEach(cat => {
+    const list = wips.filter(w => w.x.cat === cat);
+    if (!list.length) return;
+    const closed = closedHeuteCats.has(cat);
+    html += `<div class="subcat-node"><div class="subcat-hd" data-act="heucat" data-cat="${esc(cat)}"><span class="caret">${closed ? '▶' : '▼'}</span><span class="pr">${esc(cat)}</span><span class="subcat-title">${esc(ZN[cat] || cat)}</span><span class="badge-wip" style="margin-left:auto">${list.length} In Bearbeitung</span></div>`;
+    if (!closed) {
+      html += '<div class="subcat-items">';
+      list.forEach(({ x, o, e }) => {
+        const tStart = e.tw0 || e.d, tEnd = e.tw1 || (tStart + Math.round((e.h * 3600000) + (e.pause || 0) * 60000));
+        html += `<div class="heu-card"><div class="heu-top" data-act="heufocus" data-o="${o.id}" data-it="${x.id}"><b>${esc(o.n)}</b><span class="badge-wip" style="margin-left:auto">${fh(e.h)}</span></div>
+          <div class="heu-sub">${esc(x.name)} · ${esc(x.contractNo||'')} · ${fdate(e.d)} (${ftime(tStart)}–${ftime(tEnd)})</div>
+          ${e.note ? `<div class="heu-note">${esc(e.note)}</div>` : ''}
+          <div class="ent-btns"><button type="button" class="btn ghost xs" data-act="edite" data-it="${x.id}" data-eid="${e.id}">✎ Bearbeiten</button><button type="button" class="btn ghost xs" data-act="heufocus" data-o="${o.id}" data-it="${x.id}">Auf Karte zeigen</button></div></div>`;
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+  });
+  $('#list').innerHTML = html;
+}
+
+function renderReport() {
+  const V = (me && me.role === 'tech') ? ALLI.filter(x => itemTech(x) === me.u) : ALLI.filter(x => isOwnRegion(byId(x.o)));
+  const hs = V.reduce((a,x) => a + isoll(x), 0), hi = V.reduce((a,x) => a + Math.min(iist(x), isoll(x)), 0);
+  const ov = V.filter(x => istate(x) === 'over').length, soon = V.filter(x => istate(x) === 'soon').length;
+  const wips = visibleWipEntries();
+  const rows = techList().filter(u => !me || me.role === 'admin' ? true : (me.role === 'tech' ? u === me.u : myRegions().includes(USERS[u].region)))
+    .map(u => {
+      const its = itemsOwnedBy(u), s0 = its.reduce((a,x) => a + isoll(x), 0), i0 = its.reduce((a,x) => a + iist(x), 0);
+      return `<div class="kv"><span>${esc(USERS[u].name)} (${esc(techSpecLabel(u))}, ${(REGIONS[USERS[u].region]||{}).short||''}):</span> ${fh(i0)} / ${fh(s0)} · Rest ${fh(Math.max(0, s0-i0))}</div>`;
+    }).join('');
+  const wipBanner = wips.length ? `<div class="heu-card" style="margin-bottom:8px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><b>Meine laufenden Buchungen (${wips.length})</b><button type="button" class="btn xs" data-act="goheute">Zu Heute wechseln →</button></div><div class="heu-sub">${wips.slice(0,3).map(w => esc(w.o.n) + ' (' + esc(w.x.cat) + ' · ' + fh(w.e.h) + ')').join(' · ')}</div></div>` : '';
+  $('#list').innerHTML = `${wipBanner}<div class="stats"><div class="stat"><b style="font-size:14px">${fh(hi)} / ${fh(hs)}</b><span>Wartung</span></div><div class="stat"><b>${ov}</b><span>überfällig</span></div><div class="stat"><b>${soon}</b><span>bald fällig</span></div><div class="stat"><b>${V.length}</b><span>Anlagen</span></div></div><h4 style="margin:6px 0 4px;font-size:12px">Pro Techniker</h4>${rows || '<div class="empty">Noch keine freigegebenen Techniker.</div>'}`;
+}
+
+function renderSide() {
+  $('#tWar').className = tab === 'war' ? 'on' : '';
+  $('#tCus').className = tab === 'cus' ? 'on' : '';
+  $('#tHeu').className = tab === 'heu' ? 'on' : '';
+  $('#tRep').className = tab === 'rep' ? 'on' : '';
+  $('#tWar').textContent = 'Suche';
+  $('#tCus').textContent = 'Kunden (' + OBJ.filter(o => isOwnRegion(o)).length + ')';
+  $('#tHeu').textContent = 'Heute (' + visibleWipEntries().length + ')';
+  $('#tRep').textContent = 'Bericht';
+  const q = $('#q').value.trim().toLowerCase();
+  if (tab === 'rep') renderReport();
+  else if (tab === 'heu') renderHeute(q);
+  else if (tab === 'cus') renderCusList(q);
+  else renderTree(q);
+}
+
+/* ---------- DETAIL ---------- */
+function wipEntryHTML(x, e) {
+  const tStart = e.tw0 || e.d, tEnd = e.tw1 || (tStart + Math.round((e.h * 3600000) + (e.pause || 0) * 60000));
+  const driveParts = [];
+  if (e.tf0 != null && e.tf0 > 0) driveParts.push('Anfahrt ' + Math.max(0, Math.round((tStart - e.tf0) / 60000)) + ' Min.');
+  if (e.pause) driveParts.push('Pause ' + e.pause + ' Min.');
+  if (e.tf1 != null && e.tf1 > 0) driveParts.push('Rückfahrt ' + Math.max(0, Math.round((e.tf1 - tEnd) / 60000)) + ' Min.');
+  const replCnt = (e.replacedComps || []).length;
+  return `<div class="ent-sub">
+    <div class="ent-top"><span>${fdate(e.d)} · ${esc(tnm(e.who))} · <b>${fh(e.h)}</b></span>${replCnt ? `<span class="badge-repl">${replCnt}× Tausch</span>` : ''}<span class="badge-wip">In Bearbeitung</span></div>
+    <div class="ent-meta">Arbeitszeit: ${ftime(tStart)}–${ftime(tEnd)}${driveParts.length ? ' · ' + driveParts.join(' · ') : ''}</div>
+    ${e.note ? `<div class="ent-note">${esc(e.note)}</div>` : ''}
+    <div class="ent-btns"><button type="button" class="btn ghost xs" data-act="edite" data-it="${x.id}" data-eid="${e.id}">✎ Bearbeiten</button></div>
+  </div>`;
+}
+
+function itemAccordionHTML(x) {
+  const o = byId(x.o), w = wOf(x), d = idue(x);
+  const wipEnt = curEnt(x).filter(e => e.status === 'wip').sort((a,b) => b.d - a.d);
+  const canEdit = me && (me.role === 'admin' || me.role === 'lead');
+  const assigned = itemTech(x), autoTech = techOf(o, x.cat);
+  const ist = iist(x), soll = isoll(x), overb = isOverbooked(x), mine = isMyTodo(x);
+  const st = mine ? istate(x) : 'normal', open = expandedDetailItems.has(String(x.id));
+
+  let statusText = 'im Plan';
+  if (!mine) statusText = assigned ? ('fester Auftrag von ' + tnm(assigned)) : 'nicht zugewiesen';
+  else if (st === 'over') statusText = 'überfällig seit ' + Math.max(1, Math.ceil((Date.now()-d)/DAY)) + ' Tg.';
+  else if (st === 'soon') statusText = 'fällig in ' + Math.max(0, Math.ceil((d-Date.now())/DAY)) + ' Tg.';
+
+  let techControl = canEdit
+    ? `<div class="tech-inline"><span>Fest zugewiesen:</span><select data-act="settech" data-it="${x.id}"><option value=""${!w.tech ? ' selected' : ''}>Automatisch (${esc(tnm(autoTech)||'keiner')})</option>${techList().map(u => `<option value="${u}"${w.tech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techSpecLabel(u))}, ${(REGIONS[USERS[u].region]||{}).short||''})</option>`).join('')}</select></div>`
+    : `<div class="kv"><span>Fest zugewiesen:</span> <b>${esc(tnm(assigned)||'–')}</b>${assigned ? ' (' + esc(techSpecLabel(assigned)) + ')' : ''}</div>`;
+
+  const wipPill = wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : '';
+  const replPill = hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : '';
+  const obPill = overb ? `<span class="badge-over">überbucht</span>` : '';
+  const barCol = overb ? 'var(--red)' : WCOL[st], itemCls = overb ? 'st-overbooked' : 'st-' + st;
+  const contactLinks = [x.tel ? `<a class="lnk" href="tel:${esc(x.tel)}">${esc(x.tel)}</a>` : '', x.email ? `<a class="lnk" href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ''].filter(Boolean).join(' · ');
+  const wipHTML = wipEnt.length ? `<div class="ent-tree"><div class="ent-list">${wipEnt.map(e => wipEntryHTML(x, e)).join('')}</div></div>` : '';
+  const bookBtnLabel = (me && me.role === 'tech' && !mine) ? 'Stunden auf mich buchen' : 'Stunden buchen';
+
+  return `<div class="acc-item ${itemCls}">
+    <div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${wipPill}${replPill}${obPill}<span class="hmeta" style="${overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>
+    ${open ? `<div class="acc-body">
+      <div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${mine ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div>
+      <div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartungsvertrag &amp; Komponenten öffnen">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div>
+      ${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}
+      <div class="bar"><i style="width:${overb ? 100 : pctOf(x)}%;background:${barCol}"></i></div>
+      <div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>
+      ${techControl}${wipHTML}
+      <div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button></div>
+    </div>` : ''}
+  </div>`;
+}
+
+function wartBody(o) {
+  const allIts = itemsOf(o);
+  if (!allIts.length) return '<div class="empty">Kein Wartungsvertrag.</div>';
+  const myIts = (me && me.role === 'tech') ? allIts.filter(x => itemTech(x) === me.u) : allIts;
+  const useOwnStats = me && me.role === 'tech' && myIts.length > 0, statIts = useOwnStats ? myIts : allIts;
+  const S0 = statIts.reduce((a,x) => a + isoll(x), 0), I0 = statIts.reduce((a,x) => a + iist(x), 0);
+  const extraCats = allIts.map(x => x.cat).filter(c => !CAT_ORDER.includes(c));
+  let body = `<div class="stats"><div class="stat"><b>${fh(S0)}</b><span>${useOwnStats ? 'Mein Soll' : 'Soll'}</span></div><div class="stat"><b style="${I0 > S0 + 0.001 ? 'color:var(--red)' : ''}">${fh(I0)}</b><span>${useOwnStats ? 'Mein Ist' : 'Ist'}</span></div><div class="stat"><b>${fh(Math.max(0, S0-I0))}</b><span>Rest</span></div><div class="stat"><b style="font-size:14px">${esc(REGIONS[o.region] ? REGIONS[o.region].short : '–')}</b><span>Region</span></div></div>`;
+  CAT_ORDER.concat(Array.from(new Set(extraCats))).forEach(cat => {
+    const list = allIts.filter(x => x.cat === cat).sort((a,b) => idue(a) - idue(b));
+    if (!list.length) return;
+    const cSoll = list.reduce((a,x) => a + isoll(x), 0), cIst = list.reduce((a,x) => a + iist(x), 0);
+    const closed = detailClosedCats.has(o.id + ':' + cat);
+    body += `<div class="cat-node"><div class="cat-hd" data-act="dcat" data-o="${o.id}" data-cat="${esc(cat)}"><span class="caret">${closed ? '▶' : '▼'}</span><span class="pr">${esc(cat)}</span><b>${esc(ZN[cat] || cat)}</b><span class="cat-meta">${list.length} Vertr. · ${fh(cIst)}/${fh(cSoll)}</span></div>${closed ? '' : `<div class="cat-body">${list.map(itemAccordionHTML).join('')}</div>`}</div>`;
+  });
+  return body;
+}
+
+function visibleHistEvents(o) {
+  return itemsOf(o).reduce((acc,x) => acc.concat((wOf(x).ent||[]).filter(canSeeEntry).map(e => ({t:e.d, w:e, x}))), []).sort((a,b) => b.t - a.t);
+}
+function histBody(o) {
+  const ev = visibleHistEvents(o);
+  if (!ev.length) return '<div class="empty">Noch keine Wartungen.</div>';
+  return ev.map(e => {
+    const isWip = e.w.status === 'wip', isRepl = e.w.type === 'repl', rc = (e.w.replacedComps || []).length;
+    return `<div class="hist-card${isWip ? ' wip' : ''}" data-act="openhist" data-it="${e.x.id}" data-eid="${e.w.id}">
+      <div class="hist-top"><span class="pr">${esc(e.x.cat)}</span><span class="htitle">${esc(e.x.name)} · ${isRepl ? 'Tausch' : fh(e.w.h)}</span>${isWip ? '<span class="badge-wip">In Bearb.</span>' : ''}${rc ? `<span class="badge-repl">${rc}× Tausch</span>` : ''}${isRepl ? '<span class="badge-repl">Tausch</span>' : ''}<span class="htm">${fdate(e.w.d)} ›</span></div>
+      <div class="hist-sub">${esc(tnm(e.w.who))} · ${esc(e.w.note || '–')}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderDetail() {
+  const d = $('#detail');
+  if (!sel || !byId(sel)) { d.hidden = true; return; }
+  const o = byId(sel);
+  d.hidden = false;
+  const totalHist = visibleHistEvents(o).length;
+  const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
+  d.innerHTML = `<button class="x" data-act="close">×</button><h3>${esc(o.n)}</h3><div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span> · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}
+    <div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='his'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="his">Historie (${totalHist})</button></div>
+    ${mode === 'war' ? wartBody(o) : histBody(o)}`;
+}
+
+function updateHeaderWho() {
+  if (!me) return;
+  const regName = me.region && REGIONS[me.region] ? REGIONS[me.region].name : 'Alle Regionen';
+  const specTxt = me.role === 'tech' ? ' · ' + techSpecLabel(me.u) : (me.role === 'lead' ? ' · Führungskraft' : ' · Leitstelle');
+  const depTxt = (me.role === 'lead' && me.deputy && USERS[me.deputy]) ? ' · Vertreter: ' + USERS[me.deputy].name + ' (' + (REGIONS[USERS[me.deputy].region]||{}).short + ')' : '';
+  $('#who').textContent = me.name + specTxt + ' · ' + regName + depTxt;
+}
+
+function syncObj() {
+  const objEdits = S.objEdits || {}, itemEdits = S.itemEdits || {}, delItems = new Set(S.delItems || []);
+  OBJ = BASE.map(o => objEdits[o.id] ? Object.assign({}, o, objEdits[o.id]) : o).concat((S.obj || []).map(o => objEdits[o.id] ? Object.assign({}, o, objEdits[o.id]) : o));
+  ALLI = BASEI.concat(S.items || []).filter(x => !delItems.has(x.id)).map(x => itemEdits[x.id] ? Object.assign({}, x, itemEdits[x.id]) : x);
+  S.wart = S.wart || {};
+  ALLI.forEach(x => {
+    const w = S.wart[x.id] = S.wart[x.id] || { due:addMonths(Date.now(), iiv(x)), tech:'', ent:[] };
+    w.ent = w.ent || [];
+    let g = 0;
+    while (w.due < Date.now() && !rawHasWip(x) && rawIst(x) >= isoll(x) && g++ < 8) w.due = addMonths(w.due, iiv(x));
+  });
+  OBJ.forEach(o => { const cats = Array.from(new Set(ALLI.filter(x => x.o === o.id).map(x => x.cat))); if (cats.length) o.cs = cats; });
+}
+
+function refresh() {
+  syncObj();
+  updateHeaderWho();
+  updateUsersBtnBadge();
+  if (sel && !byId(sel)) sel = null;
+  drawMap();
+  renderLegend();
+  renderSide();
+  renderDetail();
+  if (wdCtx && !$('#wdetailmodal').hidden) renderWartDetailModal(wdCtx.it, wdCtx.eid);
+}
+
+function toast(t, ok) {
+  const e = document.createElement('div');
+  e.id = 'toast'; e.textContent = t;
+  if (ok) e.style.background = 'var(--grn)';
+  document.body.appendChild(e);
+  setTimeout(() => e.remove(), 5500);
+}
+
+/* ---------- AUTH & SUPABASE INVITE / REGISTRIERUNG ---------- */
+$('#rreg').innerHTML = Object.keys(REGIONS).map(k => `<option value="${k}">${esc(REGIONS[k].name)} (${esc(REGIONS[k].short)})</option>`).join('');
+$('#rreg').value = 'HHM';
+
+function setAuthTab(which) {
+  const isIn = which === 'in';
+  $('#tabSignIn').className = isIn ? 'on' : '';
+  $('#tabSignUp').className = !isIn ? 'on' : '';
+  $('#signinPane').hidden = !isIn;
+  $('#signupPane').hidden = isIn;
+  $('#err').textContent = ''; $('#rerr').textContent = ''; $('#rok').textContent = '';
+}
+$('#tabSignIn').onclick = () => setAuthTab('in');
+$('#tabSignUp').onclick = () => setAuthTab('up');
+
+function enterAppWithUser(userObj) {
+  me = userObj;
+  $('#login').hidden = true; $('#pending').hidden = true; $('#setpw').hidden = true; $('#app').hidden = false;
+  updateHeaderWho(); updateUsersBtnBadge();
+  $('#newcusbtn').hidden = me.role !== 'admin';
+  $('#reset').hidden = me.role !== 'admin';
+  $('#settingsbtn').hidden = me.role !== 'lead';
+  $('#syncbtn').hidden = !USE_SUPABASE;
+  expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear();
+  if (me.u) expandedU.add(me.u);
+  requestAnimationFrame(() => { lmap.invalidateSize(); home(); refresh(); });
+}
+
+function showSetPwScreen(session) {
+  $('#login').hidden = true; $('#pending').hidden = true; $('#app').hidden = true; $('#setpw').hidden = false;
+  const meta = (session && session.user && session.user.user_metadata) || {};
+  $('#spname').value = meta.name || '';
+  $('#sppw1').value = ''; $('#sppw2').value = ''; $('#sperr').textContent = '';
+}
+
+async function checkSupabaseSessionAndEnter(forceSetPw = false) {
+  if (!USE_SUPABASE || !sb) return;
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session || !session.user) {
+    $('#app').hidden = true; $('#pending').hidden = true; $('#setpw').hidden = true; $('#login').hidden = false;
+    return;
+  }
+  const meta = session.user.user_metadata || {};
+  if (forceSetPw || (HAS_INVITE_HASH && !meta.pw_set)) {
+    showSetPwScreen(session);
+    return;
+  }
+
+  const uid = session.user.id;
+  const { data: prof, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+  if (error || !prof) {
+    $('#login').hidden = true; $('#app').hidden = true; $('#setpw').hidden = true; $('#pending').hidden = false;
+    $('#pendTitle').textContent = 'Profil wird eingerichtet …';
+    $('#pendMsg').textContent = 'Bitte kurz warten und erneut auf „Status prüfen“ klicken.';
+    return;
+  }
+  if (prof.status !== 'approved') {
+    $('#login').hidden = true; $('#app').hidden = true; $('#setpw').hidden = true; $('#pending').hidden = false;
+    if (prof.status === 'rejected') {
+      $('#pendTitle').textContent = 'Zugang abgelehnt';
+      $('#pendMsg').innerHTML = `Ihr Konto (<b>${esc(prof.email)}</b>) wurde von der Leitstelle nicht freigegeben.`;
+    } else {
+      $('#pendTitle').textContent = 'Warten auf Freigabe';
+      $('#pendMsg').innerHTML = `Hallo <b>${esc(prof.name)}</b>,<br>Ihre Techniker-Registrierung (<b>${esc(prof.email)}</b>) wartet auf die Freigabe durch die Leitstelle.`;
+    }
+    return;
+  }
+
+  await loadProfilesFromSupabase();
+  await loadAppStateFromSupabase();
+  setupRealtime();
+  enterAppWithUser(Object.assign({}, USERS[uid] || { role:prof.role, name:prof.name, email:prof.email, region:prof.region, spec:prof.spec }, { u:uid }));
+}
+
+$('#spsave').onclick = async () => {
+  if (!USE_SUPABASE || !sb) return;
+  const nm = $('#spname').value.trim(), pw1 = $('#sppw1').value, pw2 = $('#sppw2').value, er = $('#sperr');
+  er.textContent = '';
+  if (!nm) { er.textContent = 'Bitte Vor- und Nachname eingeben.'; return; }
+  if (pw1.length < 6) { er.textContent = 'Passwort muss mind. 6 Zeichen lang sein.'; return; }
+  if (pw1 !== pw2) { er.textContent = 'Passwörter stimmen nicht überein.'; return; }
+  $('#spsave').disabled = true;
+  const { error } = await sb.auth.updateUser({ password: pw1, data: { name: nm, pw_set: true } });
+  if (error) { $('#spsave').disabled = false; er.textContent = 'Fehler: ' + error.message; return; }
+  await sb.rpc('set_my_profile_name', { p_name: nm });
+  $('#spsave').disabled = false;
+  history.replaceState(null, '', location.pathname + location.search);
+  await checkSupabaseSessionAndEnter(false);
+};
+
+async function login() {
+  const email = $('#lu').value.trim(), pw = $('#lp').value;
+  $('#err').textContent = '';
+  if (!USE_SUPABASE || !sb) { $('#err').textContent = 'Bitte zuerst oben im HTML-Code SUPABASE_URL und SUPABASE_ANON_KEY eintragen.'; return; }
+  if (!email || !pw) { $('#err').textContent = 'Bitte E-Mail und Passwort eingeben.'; return; }
+  $('#lgo').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+  $('#lgo').disabled = false;
+  if (error) { $('#err').textContent = 'Anmeldung fehlgeschlagen: ' + error.message; return; }
+  await checkSupabaseSessionAndEnter(false);
+}
+
+async function registerUser() {
+  $('#rerr').textContent = ''; $('#rok').textContent = '';
+  if (!USE_SUPABASE || !sb) { $('#rerr').textContent = 'Bitte zuerst oben im HTML-Code SUPABASE_URL und SUPABASE_ANON_KEY eintragen.'; return; }
+  const fname = $('#rfname').value.trim(), lname = $('#rlname').value.trim();
+  const email = $('#remail').value.trim(), pw = $('#rpw').value, region = $('#rreg').value || 'HHM';
+  const specs = Array.from($$('.rspec:checked')).map(c => c.value);
+  if (!fname || !lname || !email || pw.length < 6) { $('#rerr').textContent = 'Bitte Vorname, Nachname, E-Mail und Passwort (mind. 6 Zeichen) ausfüllen.'; return; }
+  if (!specs.length) { $('#rerr').textContent = 'Bitte mindestens eine Tätigkeit (BMA, EMA oder Comfort) auswählen.'; return; }
+
+  $('#rgo').disabled = true;
+  const { data, error } = await sb.auth.signUp({
+    email, password: pw,
+    options: { data: { first_name: fname, last_name: lname, name: fname + ' ' + lname, spec: specs, region } }
+  });
+  $('#rgo').disabled = false;
+  if (error) { $('#rerr').textContent = 'Registrierung fehlgeschlagen: ' + error.message; return; }
+  if (data.session) await checkSupabaseSessionAndEnter(false);
+  else $('#rok').textContent = 'Registrierung gesendet! Bitte E-Mail bestätigen und anschließend anmelden.';
+}
+
+$('#lgo').onclick = login;
+$('#lp').onkeydown = e => { if (e.key === 'Enter') login(); };
+$('#rgo').onclick = registerUser;
+$('#pendCheck').onclick = () => checkSupabaseSessionAndEnter(false);
+$('#pendOut').onclick = async () => { if (USE_SUPABASE && sb) await sb.auth.signOut(); $('#pending').hidden = true; $('#login').hidden = false; };
+
+$('#out').onclick = async () => {
+  if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; await sb.auth.signOut(); }
+  me = null; sel = null; wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0;
+  expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear();
+  ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#app','#pending','#setpw'].forEach(s => $(s).hidden = true);
+  $('#login').hidden = false; $('#lp').value = '';
+};
+
+$('#syncbtn').onclick = async () => {
+  if (!USE_SUPABASE || !sb) return;
+  await loadProfilesFromSupabase();
+  await loadAppStateFromSupabase();
+  if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u });
+  refresh();
+  toast('Daten synchronisiert.', true);
+};
+
+$('#reset').onclick = async () => {
+  if (!confirm('Demo-Aufträge zurücksetzen? (Registrierte Benutzer bleiben erhalten)')) return;
+  S = seed(); await save(); applyDepsFromState();
+  sel = null; wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0;
+  expandedU.clear(); expandedCat.clear(); detailClosedCats.clear(); expandedDetailItems.clear(); closedHeuteCats.clear();
+  ['#wdetailmodal','#cfinishmodal','#vmodal'].forEach(s => $(s).hidden = true);
+  refresh();
+};
+
+if (USE_SUPABASE && sb) {
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'PASSWORD_RECOVERY' && session) showSetPwScreen(session);
+  });
+  checkSupabaseSessionAndEnter(false);
+}
+
+/* ---------- LEITSTELLE: BENUTZER & FREIGABEN ---------- */
+function profilePresetValue(p) {
+  if (p.role === 'admin') return 'admin';
+  if (p.role === 'lead') return 'lead';
+  const sp = Array.isArray(p.spec) ? p.spec : ['BMA'];
+  if (sp.includes('BMA') && sp.includes('EMA') && sp.includes('Comfort')) return 'all';
+  if (sp.includes('BMA') && sp.includes('EMA')) return 'bma_ema';
+  if (sp.includes('EMA')) return 'ema';
+  if (sp.includes('Comfort')) return 'comfort';
+  return 'bma';
+}
+function presetToRoleSpec(val) {
+  if (val === 'admin') return { role:'admin', spec:['BMA','EMA','Comfort'] };
+  if (val === 'lead')  return { role:'lead',  spec:['BMA','EMA','Comfort'] };
+  if (val === 'all')   return { role:'tech',  spec:['BMA','EMA','Comfort'] };
+  if (val === 'bma_ema') return { role:'tech', spec:['BMA','EMA'] };
+  if (val === 'ema')   return { role:'tech',  spec:['EMA'] };
+  if (val === 'comfort') return { role:'tech', spec:['Comfort'] };
+  return { role:'tech', spec:['BMA'] };
+}
+function userCardHTML(p) {
+  const preset = profilePresetValue(p);
+  const regOpts = Object.keys(REGIONS).map(k => `<option value="${k}"${(p.region||'HHM')===k?' selected':''}>${esc(REGIONS[k].short)} – ${esc(REGIONS[k].name)}</option>`).join('');
+  const isPend = p.status === 'pending', isRej = p.status === 'rejected';
+  const stBadge = isPend ? '<span class="badge-wip">Wartet auf Freigabe</span>' : (isRej ? '<span class="badge-over">Abgelehnt</span>' : '<span class="badge-done">Freigegeben ✓</span>');
+  return `<div class="u-card ${esc(p.status)}" data-uid="${esc(p.id)}">
+    <div class="u-top"><b>${esc(p.name)}</b><span class="u-email">${esc(p.email)}</span><span style="margin-left:auto">${stBadge}</span></div>
+    <div class="u-ctrls">
+      <select class="u-role-sel">
+        <option value="bma"${preset==='bma'?' selected':''}>Techniker – BMA</option>
+        <option value="ema"${preset==='ema'?' selected':''}>Techniker – EMA</option>
+        <option value="comfort"${preset==='comfort'?' selected':''}>Techniker – Comfort</option>
+        <option value="bma_ema"${preset==='bma_ema'?' selected':''}>Techniker – BMA &amp; EMA</option>
+        <option value="all"${preset==='all'?' selected':''}>Techniker – Alle (BMA/EMA/Comfort)</option>
+        <option value="lead"${preset==='lead'?' selected':''}>Chef / Führungskraft</option>
+        <option value="admin"${preset==='admin'?' selected':''}>Leitstelle (Admin)</option>
+      </select>
+      <select class="u-reg-sel">${regOpts}</select>
+      <div class="u-acts">${isPend ? `<button type="button" class="btn xs ok" data-uact="approve">✓ Freigeben</button><button type="button" class="btn xs danger" data-uact="reject">✕ Ablehnen</button>` : `<button type="button" class="btn xs" data-uact="approve">Speichern</button>${p.id !== me.u && !isRej ? `<button type="button" class="btn xs danger" data-uact="reject">Sperren</button>` : ''}`}</div>
+    </div>
+  </div>`;
+}
+function renderUsersModal() {
+  const pending = ALL_PROFILES.filter(p => p.status === 'pending'), others = ALL_PROFILES.filter(p => p.status !== 'pending');
+  let html = `<h4 style="margin:6px 0;font-size:12px;color:#0369a1">Wartende Registrierungen (${pending.length})</h4>`;
+  html += pending.length ? pending.map(userCardHTML).join('') : '<div class="empty" style="padding:10px">Aktuell keine offenen Registrierungen.</div>';
+  html += `<h4 style="margin:12px 0 6px;font-size:12px;color:var(--mut)">Alle Benutzer (${others.length})</h4>`;
+  html += others.length ? others.map(userCardHTML).join('') : '<div class="empty" style="padding:10px">Noch keine weiteren Benutzer.</div>';
+  $('#usersBody').innerHTML = html;
+}
+$('#usersbtn').onclick = async () => {
+  if (!USE_SUPABASE || !me || me.role !== 'admin') return;
+  await loadProfilesFromSupabase(); renderUsersModal(); $('#usersmodal').hidden = false;
+};
+$('#uclose').onclick = () => { $('#usersmodal').hidden = true; };
+$('#uxclose').onclick = () => { $('#usersmodal').hidden = true; };
+$('#usersBody').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-uact]');
+  if (!btn || !USE_SUPABASE || !sb || !me || me.role !== 'admin') return;
+  const card = btn.closest('.u-card'), uid = card.dataset.uid, act = btn.dataset.uact;
+  const { role, spec } = presetToRoleSpec(card.querySelector('.u-role-sel').value);
+  const regionVal = card.querySelector('.u-reg-sel').value;
+  btn.disabled = true;
+  const patch = act === 'reject' ? { status:'rejected' } : { status:'approved', role, spec, region:regionVal };
+  const { error } = await sb.from('profiles').update(patch).eq('id', uid);
+  btn.disabled = false;
+  if (error) { toast('Fehler beim Speichern: ' + error.message); return; }
+  await loadProfilesFromSupabase();
+  if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u });
+  renderUsersModal(); refresh();
+  toast(act === 'reject' ? 'Benutzer abgelehnt / gesperrt.' : 'Benutzer freigegeben & gespeichert.', true);
+});
+
+/* ---------- EVENT HANDLERS ---------- */
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-act="settech"]');
+  if (!el || !me || (me.role !== 'admin' && me.role !== 'lead')) return;
+  const it = +el.dataset.it, w = S.wart[it];
+  if (!w) return;
+  if (el.value) w.tech = el.value; else delete w.tech;
+  save(); refresh();
+  toast(el.value ? 'Wartung fest zugewiesen an ' + tnm(el.value) + '.' : 'Wartung auf automatische Zuweisung gestellt.', true);
+});
+
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]');
+  if (!a) return;
+  const t = a.dataset.act;
+  if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
+  else if (t === 'cattoggle') { const ck = a.dataset.ck; if (expandedCat.has(ck)) expandedCat.delete(ck); else expandedCat.add(ck); renderSide(); }
+  else if (t === 'heucat') { const cat = a.dataset.cat; if (closedHeuteCats.has(cat)) closedHeuteCats.delete(cat); else closedHeuteCats.add(cat); renderSide(); }
+  else if (t === 'heufocus') focus(+a.dataset.o, +a.dataset.it);
+  else if (t === 'goheute') { tab = 'heu'; renderSide(); }
+  else if (t === 'dcat') { const k = a.dataset.o + ':' + a.dataset.cat; if (detailClosedCats.has(k)) detailClosedCats.delete(k); else detailClosedCats.add(k); renderDetail(); }
+  else if (t === 'itoggle') { const id = String(a.dataset.it); if (expandedDetailItems.has(id)) expandedDetailItems.delete(id); else expandedDetailItems.add(id); renderDetail(); }
+  else if (t === 'openvertrag') { e.preventDefault(); openVertragModal(+a.dataset.it); }
+  else if (t === 'openhist') openWartDetailModal(+a.dataset.it, +a.dataset.eid);
+  else if (t === 'fitem') { const x = ALLI.find(v => v.id === +a.dataset.it); if (x) focus(x.o, x.id); }
+  else if (t === 'fitemobj') focus(+a.dataset.o);
+  else if (t === 'editcus') openCustomerModal(+a.dataset.o, false);
+  else if (t === 'addwar') openCustomerModal(+a.dataset.o, true);
+  else if (t === 'close') { sel = null; refresh(); }
+  else if (t === 'mode') { mode = a.dataset.m; renderDetail(); }
+  else if (t === 'wh') openHoursModal(+a.dataset.it);
+  else if (t === 'edite') openEditModal(+a.dataset.it, +a.dataset.eid);
+  else if (t === 'pdfreport') {
+    const x = ALLI.find(v => v.id === +a.dataset.it), o = x && byId(x.o), ent = x && (wOf(x).ent || []).find(en => en.id === +a.dataset.eid);
+    if (x && o && ent) generateArbeitsberichtPDF(x, o, ent);
+  }
+  else if (t === 'dele') {
+    if (!me || (me.role !== 'admin' && me.role !== 'lead')) return;
+    const it = +a.dataset.it, eid = +a.dataset.eid, w = S.wart[it];
+    if (!w || !w.ent) return;
+    const target = w.ent.find(en => en.id === eid);
+    if (!target || !canSeeEntry(target) || !confirm('Diesen Eintrag wirklich löschen?')) return;
+    w.ent = w.ent.filter(en => en.id !== eid);
+    if (wdCtx && wdCtx.it === it && wdCtx.eid === eid) { wdCtx = null; $('#wdetailmodal').hidden = true; }
+    save(); refresh(); toast('Eintrag gelöscht.', true);
+  }
+  else if (t === 'zin') lmap.zoomIn();
+  else if (t === 'zout') lmap.zoomOut();
+  else if (t === 'home') home();
+});
+
+$('#tWar').onclick = () => { tab = 'war'; renderSide(); };
+$('#tCus').onclick = () => { tab = 'cus'; renderSide(); };
+$('#tHeu').onclick = () => { tab = 'heu'; renderSide(); };
+$('#tRep').onclick = () => { tab = 'rep'; renderSide(); };
+$('#q').oninput = () => renderSide();
+
+/* ---------- ZEITEN & STUNDEN BUCHEN ---------- */
+function validateTimes(f0, w0, w1, f1, pMin) {
+  if (!w0 || !w1) return 'Bitte Beginn und Ende eingeben.';
+  if (f0 && f0 > w0) return 'Fahrtbeginn darf nicht nach Arbeitsbeginn liegen.';
+  if (w1 <= w0) return 'Arbeitsende muss nach Arbeitsbeginn liegen.';
+  if (w1 - w0 > 24 * 3600000) return 'Max. 24 Stunden.';
+  if (f1 && (f1 < w0 || f1 < w1)) return 'Fahrtende darf nicht vor Arbeitsbeginn oder Arbeitsende liegen.';
+  if ((w1 - w0) - pMin * 60000 <= 0) return 'Pause darf nicht größer/gleich der Arbeitszeit sein.';
+  return '';
+}
+function calcTimeSummaryText(f0, w0, w1, f1, pMin) {
+  const anf = !f0 ? '–' : (f0 > w0 ? 'ungültig!' : Math.round((w0 - f0) / 60000) + ' Min.');
+  const rck = !f1 ? '–' : ((f1 < w0 || f1 < w1) ? 'ungültig!' : Math.round((f1 - w1) / 60000) + ' Min.');
+  let net = '–';
+  if (w0 && w1) {
+    if (w1 <= w0) net = 'ungültig (Ende ≤ Beginn)';
+    else {
+      const nm = Math.round((w1 - w0) / 60000) - pMin;
+      net = nm > 0 ? nm + ' Min.' + (pMin ? ` (Pause: ${pMin} Min.)` : '') : 'ungültig (Pause ≥ Zeit)';
+    }
+  }
+  return 'Anfahrt: ' + anf + '  ·  Arbeitszeit (netto): ' + net + '  ·  Rückfahrt: ' + rck;
+}
+function updateOverbookWarning(boxEl, x, newHours, subtractHours = 0) {
+  if (!boxEl || !x) return;
+  const soll = isoll(x), projected = Math.max(0, iist(x) - subtractHours) + Math.max(0, newHours || 0);
+  if (projected > soll + 0.001) {
+    boxEl.hidden = false;
+    boxEl.innerHTML = `⚠ Warnung: Soll-Stunden werden überschritten! (Soll: ${fh(soll)} · Danach Ist: <b>${fh(projected)}</b> · +${fh(projected - soll)} überbucht). Buchung bleibt weiterhin möglich.`;
+  } else { boxEl.hidden = true; boxEl.textContent = ''; }
+}
+
+function openHoursModal(it) {
+  const x = ALLI.find(v => v.id === it);
+  if (!x) return;
+  hCtx = it;
+  const canPickWho = me && (me.role === 'admin' || me.role === 'lead');
+  const defaultWho = me.role === 'tech' ? me.u : (itemTech(x) || me.u);
+  const uniqUsers = Array.from(new Set(techList().concat(leadList()).concat(me.role === 'admin' ? [me.u] : []))).filter(u => USERS[u]);
+  if (canPickWho && uniqUsers.length) {
+    $('#hwho').innerHTML = uniqUsers.map(u => `<option value="${u}">${esc(USERS[u].name)} (${(REGIONS[USERS[u].region]||{}).short||''})</option>`).join('');
+    $('#hwho').disabled = false;
+  } else {
+    $('#hwho').innerHTML = `<option value="${me.u}">${esc(me.name)}</option>`;
+    $('#hwho').disabled = true;
+  }
+  $('#herr').textContent = '';
+  const assigned = itemTech(x), extraNote = (me.role === 'tech' && assigned && assigned !== me.u) ? ' · Fest zugewiesen: ' + tnm(assigned) + ' (Buchung auf Sie)' : '';
+  $('#hinfo').textContent = byId(x.o).n + ' · ' + x.bldg + ' · ' + x.name + ' · Soll ' + fh(isoll(x)) + ' · Ist ' + fh(iist(x)) + extraNote;
+  $('#hwho').value = USERS[defaultWho] ? defaultWho : me.u;
+  const n = Date.now();
+  $('#hf0').value = ''; $('#hw0').value = loc(n - 3600000); $('#hw1').value = loc(n); $('#hf1').value = ''; $('#hpause').value = 0; $('#hnote').value = '';
+  hsum(); $('#hmodal').hidden = false;
+}
+function hsum() {
+  const f0 = tv('#hf0'), w0 = tv('#hw0'), w1 = tv('#hw1'), f1 = tv('#hf1'), pMin = Math.max(0, parseInt($('#hpause').value || '0', 10) || 0);
+  $('#hsum').textContent = calcTimeSummaryText(f0, w0, w1, f1, pMin);
+  const x = ALLI.find(v => v.id === hCtx), netMs = (w0 && w1 && w1 > w0) ? Math.max(0, (w1 - w0) - pMin * 60000) : 0;
+  updateOverbookWarning($('#hwarn'), x, Math.round((netMs / 3600000) * 100) / 100, 0);
+}
+['#hf0','#hw0','#hw1','#hf1','#hpause'].forEach(q => { const el = $(q); if (el) el.oninput = hsum; });
+$('#hcancel').onclick = () => { $('#hmodal').hidden = true; };
+$('#hgo').onclick = () => {
+  const x = ALLI.find(v => v.id === hCtx); if (!x) return;
+  const u = (me.role === 'tech') ? me.u : ($('#hwho').value || me.u);
+  const f0 = tv('#hf0'), w0 = tv('#hw0'), w1 = tv('#hw1'), f1 = tv('#hf1'), pMin = Math.max(0, parseInt($('#hpause').value || '0', 10) || 0), nt = $('#hnote').value.trim();
+  const timeErr = validateTimes(f0, w0, w1, f1, pMin);
+  if (timeErr) { $('#herr').textContent = timeErr; return; }
+  if (!nt) { $('#herr').textContent = 'Bitte Kommentar eingeben.'; return; }
+  const h = Math.round(((w1 - w0 - pMin * 60000) / 3600000) * 100) / 100;
+  const fz = Math.round(((f0 ? w0-f0 : 0) + (f1 ? f1-w1 : 0)) / 3600000 * 100) / 100;
+  const w = S.wart[x.id], isSelf = (u === me.u);
+  w.ent.push({ id:(S.eseq = (S.eseq||0)+1), who:u, d:w0, h, pause:pMin, fz, tf0:f0, tw0:w0, tw1:w1, tf1:f1, note:nt, pd:w.due, status:isSelf ? 'wip' : 'done' });
+  expandedDetailItems.add(String(x.id));
+  save(); $('#hmodal').hidden = true; refresh();
+  const overDiff = iist(x) - isoll(x);
+  if (overDiff > 0.001) toast(`${fh(h)} gebucht – Warnung: Soll-Stunden um +${fh(overDiff)} überschritten!`, false);
+  else toast(isSelf ? fh(h) + ' gebucht (In Bearbeitung · unter „Bearbeiten“ vervollständigen & abschließen).' : fh(h) + ' gebucht für ' + tnm(u) + '.', true);
+};
+
+/* ---------- ERWEITERTES BEARBEITEN MODAL ---------- */
+function syncEditManHeader() { $('#ecManHd').hidden = $('#ecManual').children.length === 0; }
+function addEditManualCompRow(c = {}, focusNew = false) {
+  const row = document.createElement('div'); row.className = 'comp-row';
+  row.innerHTML = `<input class="ec-m-name" value="${esc(c.name || '')}" placeholder="Komponente (z. B. Melder)"><input class="ec-m-inst" type="date" value="${esc(fmtDateInput(c.installed || Date.now()))}" title="Getauscht am"><input class="ec-m-next" type="date" value="${esc(c.next ? fmtDateInput(c.next) : '')}" title="Nächster Tausch (optional)"><button type="button" class="comp-del" title="Entfernen">×</button>`;
+  row.querySelector('.comp-del').onclick = () => { row.remove(); syncEditManHeader(); };
+  $('#ecManual').appendChild(row); syncEditManHeader();
+  if (focusNew) row.querySelector('.ec-m-name').focus();
+}
+function openEditModal(it, eid) {
+  const x = ALLI.find(v => v.id === it), w = x && wOf(x), ent = w && (w.ent || []).find(e => e.id === eid);
+  if (!x || !ent || !canSeeEntry(ent)) return;
+  if (ent.type === 'repl') { toast('Reine Komponenten-Tausch-Einträge können nur gelöscht werden.'); return; }
+  if (me.role === 'tech' && ent.status !== 'wip') { toast('Abgeschlossene Buchungen können nur von der Führungskraft oder Leitstelle bearbeitet werden.'); return; }
+  editCtx = { it, eid }; pendingEditPayload = null;
+  const canPickWho = me && (me.role === 'admin' || me.role === 'lead');
+  const allUsers = Array.from(new Set(techList().concat(leadList()).concat(ent.who ? [ent.who] : []))).filter(u => USERS[u]);
+  if (canPickWho && allUsers.length) {
+    $('#ewho').innerHTML = allUsers.map(u => `<option value="${u}">${esc(USERS[u].name)} (${(REGIONS[USERS[u].region]||{}).short||''})</option>`).join('');
+    $('#ewho').disabled = false;
+  } else {
+    $('#ewho').innerHTML = `<option value="${me.u}">${esc(me.name)}</option>`;
+    $('#ewho').disabled = true;
+  }
+  $('#einfo').textContent = byId(x.o).n + ' · ' + x.bldg + ' · ' + x.name + ' (' + (x.contractNo || '–') + ')';
+  $('#ewho').value = USERS[ent.who] ? ent.who : me.u;
+  const startMs = ent.tw0 || ent.d, pauseMin = ent.pause || 0, endMs = ent.tw1 || (startMs + Math.round((ent.h * 3600000) + pauseMin * 60000));
+  $('#ef0').value = ent.tf0 ? loc(ent.tf0) : ''; $('#ew0').value = loc(startMs); $('#ew1').value = loc(endMs); $('#ef1').value = ent.tf1 ? loc(ent.tf1) : '';
+  $('#epause').value = pauseMin; $('#enote').value = ent.note || ''; $('#eerr').textContent = '';
+
+  const existingRepls = irepls(x), prevReplaced = ent.replacedComps || [], exWrap = $('#ecExisting');
+  exWrap.innerHTML = '';
+  if (!existingRepls.length) {
+    exWrap.innerHTML = '<div style="font-size:11px;color:var(--mut);margin-bottom:5px">Keine hinterlegten Tausch-Komponenten – über „+“ manuell hinzufügen.</div>';
+  } else {
+    existingRepls.forEach(c => {
+      const match = prevReplaced.find(rc => (rc.cid && rc.cid === c.id) || rc.name === c.name);
+      const yrs = Number(c.years) || (c.installed && c.next ? Math.max(1, Math.round((c.next - c.installed)/(365.25*DAY))) : 5);
+      const instVal = match ? match.installed : startMs, nextVal = match ? (match.next || 0) : (c.next ? addYears(startMs, yrs) : 0);
+      const card = document.createElement('div'); card.className = 'ec-card'; card.dataset.cid = String(c.id); card.dataset.years = String(yrs);
+      card.innerHTML = `<label class="ec-chk"><input type="checkbox" class="ec-cb"${match ? ' checked' : ''}><span>${esc(c.name)}</span><span class="ec-meta">${c.next ? 'aktuell fällig: ' + fdate(c.next) : 'kein Termin'}</span></label>
+        <div class="ec-dates"${match ? '' : ' hidden'}><div><label>Getauscht am *</label><input type="date" class="ec-inst" value="${esc(fmtDateInput(instVal))}"></div><div><label>Nächster Tausch (optional)</label><input type="date" class="ec-next" value="${esc(nextVal ? fmtDateInput(nextVal) : '')}"></div></div>`;
+      const cb = card.querySelector('.ec-cb'), datesBox = card.querySelector('.ec-dates'), instInp = card.querySelector('.ec-inst'), nextInp = card.querySelector('.ec-next');
+      cb.onchange = () => { datesBox.hidden = !cb.checked; };
+      instInp.onchange = () => { if (!match && instInp.value && c.next) { const ts = new Date(instInp.value + 'T12:00:00').getTime(); if (ts) nextInp.value = fmtDateInput(addYears(ts, yrs)); } };
+      exWrap.appendChild(card);
+    });
+  }
+  $('#ecManual').innerHTML = '';
+  prevReplaced.forEach(rc => { if (!existingRepls.some(c => (rc.cid && rc.cid === c.id) || rc.name === c.name)) addEditManualCompRow(rc, false); });
+  syncEditManHeader();
+  $('#esavefinish').hidden = ent.status !== 'wip';
+  esum(); $('#emodal').hidden = false;
+}
+function esum() {
+  const f0 = tv('#ef0'), w0 = tv('#ew0'), w1 = tv('#ew1'), f1 = tv('#ef1'), pMin = Math.max(0, parseInt($('#epause').value || '0', 10) || 0);
+  $('#esum').textContent = calcTimeSummaryText(f0, w0, w1, f1, pMin);
+  if (editCtx) {
+    const x = ALLI.find(v => v.id === editCtx.it), oldEnt = x ? (wOf(x).ent || []).find(e => e.id === editCtx.eid) : null;
+    const subH = (oldEnt && canSeeEntry(oldEnt) && oldEnt.pd === idue(x)) ? oldEnt.h : 0;
+    const netMs = (w0 && w1 && w1 > w0) ? Math.max(0, (w1 - w0) - pMin * 60000) : 0;
+    updateOverbookWarning($('#ewarn'), x, Math.round((netMs / 3600000) * 100) / 100, subH);
+  }
+}
+['#ef0','#ew0','#ew1','#ef1','#epause'].forEach(q => { const el = $(q); if (el) el.oninput = esum; });
+$('#eaddcomp').onclick = () => addEditManualCompRow({ name:'', installed: tv('#ew0') || Date.now(), next:'' }, true);
+$('#ecancel').onclick = () => { pendingEditPayload = null; $('#emodal').hidden = true; };
+$('#exclose').onclick = () => { pendingEditPayload = null; $('#emodal').hidden = true; };
+
+function collectEditPayload() {
+  if (!editCtx) return null;
+  const x = ALLI.find(v => v.id === editCtx.it), w = x && S.wart[x.id], idx = w ? (w.ent || []).findIndex(e => e.id === editCtx.eid) : -1;
+  if (idx < 0) return null;
+  const er = $('#eerr'); er.textContent = '';
+  if (me.role === 'tech' && w.ent[idx].status !== 'wip') { er.textContent = 'Abgeschlossene Buchungen können nicht mehr bearbeitet werden.'; return null; }
+  const u = (me.role === 'tech') ? me.u : ($('#ewho').value || w.ent[idx].who || me.u);
+  const f0 = tv('#ef0'), w0 = tv('#ew0'), w1 = tv('#ew1'), f1 = tv('#ef1'), pauseMin = Math.max(0, parseInt($('#epause').value || '0', 10) || 0), nt = $('#enote').value.trim();
+  const timeErr = validateTimes(f0, w0, w1, f1, pauseMin);
+  if (timeErr) { er.textContent = timeErr; return null; }
+  if (!nt) { er.textContent = 'Bitte Kommentar eingeben.'; return null; }
+
+  const replacedComps = [], currentRepls = irepls(x).map(c => Object.assign({}, c));
+  const exCards = Array.from($('#ecExisting').querySelectorAll('.ec-card'));
+  for (let i = 0; i < exCards.length; i++) {
+    const card = exCards[i];
+    if (!card.querySelector('.ec-cb').checked) continue;
+    const cid = +card.dataset.cid, instStr = card.querySelector('.ec-inst').value, nextStr = card.querySelector('.ec-next').value;
+    const instMs = instStr ? new Date(instStr + 'T12:00:00').getTime() : 0, nextMs = nextStr ? new Date(nextStr + 'T12:00:00').getTime() : 0;
+    if (!instMs) { er.textContent = 'Bitte bei allen markierten Komponenten das Tauschdatum angeben.'; return null; }
+    if (nextMs && nextMs <= instMs) { er.textContent = 'Der nächste Tauschtermin muss nach dem Tauschdatum liegen.'; return null; }
+    const target = currentRepls.find(c => c.id === cid);
+    if (target) {
+      target.installed = instMs; target.next = nextMs;
+      target.years = nextMs ? Math.max(1, Math.round((nextMs - instMs) / (365.25 * DAY))) : (Number(target.years) || 5);
+      replacedComps.push({ cid:target.id, name:target.name, installed:instMs, next:nextMs });
+    }
+  }
+  let genCid = nextCidFor(currentRepls);
+  const manRows = Array.from($('#ecManual').querySelectorAll('.comp-row'));
+  for (let j = 0; j < manRows.length; j++) {
+    const r = manRows[j], mname = r.querySelector('.ec-m-name').value.trim(), minstr = r.querySelector('.ec-m-inst').value, mnextr = r.querySelector('.ec-m-next').value;
+    if (!mname && !mnextr) continue;
+    const instMs = minstr ? new Date(minstr + 'T12:00:00').getTime() : 0, nextMs = mnextr ? new Date(mnextr + 'T12:00:00').getTime() : 0;
+    if (!mname || !instMs) { er.textContent = 'Bitte bei manuell eingetragenen Komponenten Name und Tauschdatum angeben.'; return null; }
+    if (nextMs && nextMs <= instMs) { er.textContent = 'Der nächste Tauschtermin muss nach dem Tauschdatum liegen.'; return null; }
+    const yrs = nextMs ? Math.max(1, Math.round((nextMs - instMs) / (365.25 * DAY))) : 5, newCid = genCid++;
+    currentRepls.push({ id:newCid, name:mname, installed:instMs, next:nextMs, years:yrs });
+    replacedComps.push({ cid:newCid, name:mname, installed:instMs, next:nextMs });
+  }
+  const h = Math.round(((w1 - w0 - pauseMin * 60000) / 3600000) * 100) / 100;
+  const fz = Math.round(((f0 ? w0-f0 : 0) + (f1 ? f1-w1 : 0)) / 3600000 * 100) / 100;
+  return { x, w, idx, u, f0, w0, w1, f1, pauseMin, nt, h, fz, currentRepls, replacedComps };
+}
+function commitEditPayload(p, finishNow) {
+  if (!p) return;
+  p.w.repl = p.currentRepls;
+  p.w.ent[p.idx] = Object.assign({}, p.w.ent[p.idx], {
+    who:p.u, d:p.w0, h:p.h, pause:p.pauseMin, fz:p.fz, tf0:p.f0, tw0:p.w0, tw1:p.w1, tf1:p.f1,
+    note:p.nt, replacedComps:p.replacedComps, status:finishNow ? 'done' : p.w.ent[p.idx].status
+  });
+  save(); pendingEditPayload = null; $('#cfinishmodal').hidden = true; $('#emodal').hidden = true; refresh();
+  const overDiff = iist(p.x) - isoll(p.x);
+  if (overDiff > 0.001) toast((finishNow ? 'Abgeschlossen' : 'Gespeichert') + ` – Warnung: Soll-Stunden um +${fh(overDiff)} überschritten!`, false);
+  else toast(finishNow ? 'Wartung abgeschlossen und in die Historie verschoben.' : 'Änderungen gespeichert.', true);
+}
+$('#esave').onclick = () => { const p = collectEditPayload(); if (p) commitEditPayload(p, false); };
+$('#esavefinish').onclick = () => { const p = collectEditPayload(); if (!p) return; pendingEditPayload = p; $('#cfinishmodal').hidden = false; };
+$('#cfno').onclick = () => { pendingEditPayload = null; $('#cfinishmodal').hidden = true; };
+$('#cfyes').onclick = () => { const p = pendingEditPayload || collectEditPayload(); if (p) commitEditPayload(p, true); };
+
+/* ---------- WARTUNGSVERTRAG & KOMPONENTEN MODAL ---------- */
+function syncVertragCompUi() { const empty = $('#vcomplist').children.length === 0; $('#vmHd').hidden = empty; $('#vempty').hidden = !empty; }
+function addVertragCompRow(c = {}, focusNew = false) {
+  const row = document.createElement('div'), st = c.next ? replState(c) : 'ok';
+  row.className = 'comp-row vm-row' + (st !== 'ok' ? ' ' + st : '');
+  if (c.id) row.dataset.cid = String(c.id);
+  const yrs = Number(c.years) || (c.installed && c.next ? Math.max(1, Math.round((c.next - c.installed)/(365.25*DAY))) : 5);
+  row.dataset.years = String(yrs);
+  row.innerHTML = `<input class="vm-name" value="${esc(c.name || '')}" placeholder="Komponente (z. B. Rauchmelder)"><input class="vm-inst" type="date" value="${esc(fmtDateInput(c.installed != null ? c.installed : (c.next ? addYears(c.next, -yrs) : Date.now())))}" title="Installationsdatum"><input class="vm-next" type="date" value="${esc(c.next ? fmtDateInput(c.next) : '')}" title="Nächster Tausch (optional)"><div class="vm-acts"><button type="button" class="btn ghost xs vm-repl" title="Heute getauscht">↻</button><button type="button" class="comp-del vm-del" title="Löschen">×</button></div>`;
+  row.querySelector('.vm-repl').onclick = () => {
+    const todayTs = Date.now();
+    row.querySelector('.vm-inst').value = fmtDateInput(todayTs);
+    const nextInp = row.querySelector('.vm-next');
+    if (nextInp.value) nextInp.value = fmtDateInput(addYears(todayTs, parseInt(row.dataset.years || '5', 10) || 5));
+    row.classList.remove('over', 'soon');
+    toast('Datum auf heute gesetzt – bitte „Änderungen speichern“ klicken.', true);
+  };
+  row.querySelector('.vm-del').onclick = () => { row.remove(); syncVertragCompUi(); };
+  $('#vcomplist').appendChild(row); syncVertragCompUi();
+  if (focusNew) row.querySelector('.vm-name').focus();
+}
+function openVertragModal(it) {
+  const x = ALLI.find(v => v.id === it), o = x && byId(x.o);
+  if (!x || !o) return;
+  vCtx = it; $('#verr').textContent = '';
+  const overb = isOverbooked(x);
+  $('#vinfo').innerHTML = `<div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Anlage</div><div class="rv"><span class="pr">${esc(x.cat)}</span> ${esc(x.name)} (${esc(x.bldg)})</div><div class="rl">Vertrag / EQ / Asset</div><div class="rv"><b>${esc(x.contractNo||'–')}</b> · EQ ${esc(x.eq||'–')} · Asset ${esc(x.asset||'–')}</div><div class="rl">Prüfintervall / Fällig</div><div class="rv">${esc(intervalLabel(iiv(x)))} · ${fdate(idue(x))}</div><div class="rl">Stunden</div><div class="rv">Soll ${fh(isoll(x))} · <span style="${overb ? 'color:var(--red);font-weight:700' : ''}">Ist ${fh(iist(x))}</span>${overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(iist(x)-isoll(x))} überbucht)</span>` : ''}</div></div>`;
+  $('#vcomplist').innerHTML = ''; irepls(x).forEach(c => addVertragCompRow(c, false)); syncVertragCompUi(); $('#vmodal').hidden = false;
+}
+$('#vaddcomp').onclick = () => addVertragCompRow({ name:'', installed: Date.now(), next: '' }, true);
+$('#vcancel').onclick = () => { $('#vmodal').hidden = true; };
+$('#vxclose').onclick = () => { $('#vmodal').hidden = true; };
+$('#vsave').onclick = () => {
+  const x = ALLI.find(v => v.id === vCtx); if (!x) return;
+  const er = $('#verr'); er.textContent = '';
+  const rows = Array.from($('#vcomplist').querySelectorAll('.vm-row'));
+  let genCid = nextCidFor(irepls(x)); const newRepl = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i], name = r.querySelector('.vm-name').value.trim(), instStr = r.querySelector('.vm-inst').value, nextStr = r.querySelector('.vm-next').value;
+    if (!name && !nextStr) continue;
+    const instMs = instStr ? new Date(instStr + 'T12:00:00').getTime() : 0, nextMs = nextStr ? new Date(nextStr + 'T12:00:00').getTime() : 0;
+    if (!name || !instMs) { er.textContent = 'Bitte bei allen Komponenten Name und Installationsdatum angeben.'; return; }
+    if (nextMs && nextMs <= instMs) { er.textContent = 'Der nächste Tauschtermin muss nach dem Installationsdatum liegen.'; return; }
+    newRepl.push({ id: r.dataset.cid ? +r.dataset.cid : genCid++, name, installed: instMs, next: nextMs, years: nextMs ? Math.max(1, Math.round((nextMs - instMs) / (365.25 * DAY))) : (parseInt(r.dataset.years || '5', 10) || 5) });
+  }
+  const w = S.wart[x.id] = S.wart[x.id] || { due: addMonths(Date.now(), iiv(x)), ent: [] };
+  w.repl = newRepl; save(); $('#vmodal').hidden = true; refresh();
+  toast('Komponenten für Vertrag ' + (x.contractNo || x.name) + ' gespeichert.', true);
+};
+
+/* ---------- HISTORIE DETAIL & PDF ---------- */
+function openWartDetailModal(it, eid) { wdCtx = { it, eid }; renderWartDetailModal(it, eid); $('#wdetailmodal').hidden = false; }
+function renderWartDetailModal(it, eid) {
+  const x = ALLI.find(v => v.id === it), o = x && byId(x.o), ent = x && (wOf(x).ent || []).find(e => e.id === eid);
+  if (!x || !o || !ent || !canSeeEntry(ent)) { $('#wdetailmodal').hidden = true; return; }
+  const isWip = ent.status === 'wip', isRepl = ent.type === 'repl', canAdminOrLead = me && (me.role === 'admin' || me.role === 'lead');
+  const tStart = ent.tw0 || ent.d, pauseMin = ent.pause || 0, tEnd = ent.tw1 || (tStart + Math.round((ent.h * 3600000) + pauseMin * 60000));
+  const anfahrtMin = ent.tf0 ? Math.max(0, Math.round((tStart - ent.tf0) / 60000)) : null, rueckMin = ent.tf1 ? Math.max(0, Math.round((ent.tf1 - tEnd) / 60000)) : null;
+  const totalHrs = ent.h + (anfahrtMin ? anfahrtMin / 60 : 0) + (rueckMin ? rueckMin / 60 : 0);
+  const replHTML = (ent.replacedComps || []).length ? ent.replacedComps.map(c => `<div class="rl">${esc(c.name)}</div><div class="rv">Getauscht am ${fdate(c.installed)}${c.next ? ' · Nächster Tausch: <b>' + fdate(c.next) + '</b>' : ''}</div>`).join('') : '<div class="rl">Komponenten</div><div class="rv">–</div>';
+
+  $('#wdbody').innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:22px"><div class="brand" style="font-size:16px">Arbeitsbericht <span>Nr. ${String(ent.id).padStart(4,'0')}</span></div>${isWip ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}</div>
+    <div style="font-size:11.5px;color:var(--mut);margin-top:2px">${fdate(ent.d)}, ${ftime(ent.d)} · ${esc(o.n)}</div>
+    <div class="rep-sec"><div class="rep-sec-t">Kunde &amp; Anlage</div><div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Adresse</div><div class="rv">${esc(o.a)}</div><div class="rl">Anlage</div><div class="rv"><span class="pr">${esc(x.cat)}</span> ${esc(x.name)} (${esc(x.bldg)})</div><div class="rl">Vertrag / EQ / Asset</div><div class="rv">${esc(x.contractNo||'–')} · EQ ${esc(x.eq||'–')} · Asset ${esc(x.asset||'–')}</div><div class="rl">Telefon / E-Mail</div><div class="rv">${esc(x.tel||'–')} · ${esc(x.email||'–')}</div></div></div>
+    <div class="rep-sec"><div class="rep-sec-t">Einsatz</div><div class="rep-grid"><div class="rl">Verantwortlich</div><div class="rv"><b>${esc(tnm(ent.who))}</b></div><div class="rl">Fest zugewiesen</div><div class="rv">${esc(tnm(itemTech(x)))}</div><div class="rl">Prüfintervall / Fällig</div><div class="rv">${esc(intervalLabel(iiv(x)))} · ${fdate(ent.pd || idue(x))}</div></div></div>
+    ${!isRepl ? `<div class="rep-sec"><div class="rep-sec-t">Zeiten</div><div class="rep-grid"><div class="rl">Fahrtbeginn</div><div class="rv">${ent.tf0 ? fdate(ent.tf0) + ', ' + ftime(ent.tf0) : '–'}</div><div class="rl">Beginn Wartung</div><div class="rv">${fdate(tStart)}, ${ftime(tStart)}</div><div class="rl">Ende Wartung</div><div class="rv">${fdate(tEnd)}, ${ftime(tEnd)}</div><div class="rl">Ende der Fahrt</div><div class="rv">${ent.tf1 ? fdate(ent.tf1) + ', ' + ftime(ent.tf1) : '–'}</div><div class="rl">Anfahrt / Pause / Rückf.</div><div class="rv">${anfahrtMin != null ? anfahrtMin + ' Min.' : '–'} · Pause ${pauseMin} Min. · ${rueckMin != null ? rueckMin + ' Min.' : '–'}</div><div class="rl">Arbeitszeit / Gesamt</div><div class="rv"><b>${fh(ent.h)}</b> · Gesamt ${fh(totalHrs)}</div></div></div>` : ''}
+    <div class="rep-sec"><div class="rep-sec-t">Komponenten-Tausch</div><div class="rep-grid">${replHTML}</div></div>
+    <div class="rep-sec"><div class="rep-sec-t">Kommentar</div><div class="rep-kom">${esc(ent.note || '–')}</div></div>
+    <div class="btns" style="margin-top:14px">
+      <button type="button" class="btn" data-act="pdfreport" data-it="${x.id}" data-eid="${ent.id}">⬇ Arbeitsbericht (PDF)</button>
+      ${(!isRepl && (isWip || canAdminOrLead)) ? `<button type="button" class="btn ghost" data-act="edite" data-it="${x.id}" data-eid="${ent.id}">✎ Bearbeiten</button>` : ''}
+      ${canAdminOrLead ? `<button type="button" class="btn danger" data-act="dele" data-it="${x.id}" data-eid="${ent.id}">🗑 Löschen</button>` : ''}
+    </div>`;
+}
+$('#wdclose').onclick = () => { wdCtx = null; $('#wdetailmodal').hidden = true; };
+
+function generateArbeitsberichtPDF(x, o, ent) {
+  const isRepl = ent.type === 'repl', nr = String(ent.id).padStart(4, '0'), nowStr = fdate2(Date.now()) + ', ' + ftime(Date.now());
+  const tStart = ent.tw0 || ent.d, pauseMin = ent.pause || 0, tEnd = ent.tw1 || (tStart + Math.round((ent.h * 3600000) + pauseMin * 60000));
+  const anfahrtMin = ent.tf0 ? Math.max(0, Math.round((tStart - ent.tf0) / 60000)) : null, rueckMin = ent.tf1 ? Math.max(0, Math.round((ent.tf1 - tEnd) / 60000)) : null;
+  const anfahrtHrs = anfahrtMin != null ? anfahrtMin / 60 : 0, rueckHrs = rueckMin != null ? rueckMin / 60 : 0, gesamtHrs = ent.h + anfahrtHrs + rueckHrs;
+  const fmtMinOrStd = (min, hrs) => min == null ? '-' : (min < 60 ? min + ' Min.' : (Math.round(hrs * 10) / 10).toLocaleString('de-DE') + ' Std.');
+  const fmtStd = hrs => (Math.round(hrs * 10) / 10).toLocaleString('de-DE') + ' Std.';
+  const replList = ent.replacedComps || [];
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    const win = window.open('', '_blank', 'width=820,height=1000');
+    if (!win) { toast('Popup blockiert.'); return; }
+    win.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Arbeitsbericht Nr. ${nr}</title><style>body{font-family:Arial,sans-serif;margin:0;color:#13222b}.bar{background:#007f86;color:#fff;padding:14px 28px;font-weight:700;font-size:15px}.wrap{padding:26px 28px}.hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}h1{margin:0;font-size:26px}.sec{margin-top:16px}.st{color:#007f86;font-weight:700;font-size:13px;border-bottom:1px solid #d9e1e6;padding-bottom:4px;margin-bottom:6px}table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:3px 0;vertical-align:top}td:first-child{width:190px;font-weight:700}.sigs{display:flex;justify-content:space-between;margin-top:70px;gap:40px}.sig{flex:1;border-top:1px solid #13222b;padding-top:5px;font-size:11.5px}</style></head><body><div class="bar">${esc(o.n)}</div><div class="wrap"><div class="hd"><h1>Arbeitsbericht</h1><div>Nr. ${nr} &nbsp;|&nbsp; ${esc(nowStr)}</div></div><div class="sec"><div class="st">Kunde</div><table><tr><td>Name</td><td>${esc(o.n)}</td></tr><tr><td>EQ-Nummer</td><td>${esc(x.eq||o.eq||'-')}</td></tr><tr><td>Adresse</td><td>${esc(o.a)}</td></tr><tr><td>Telefon</td><td>${esc(x.tel||'-')}</td></tr><tr><td>E-Mail</td><td>${esc(x.email||'-')}</td></tr></table></div><div class="sec"><div class="st">Wartung</div><table><tr><td>Anlage</td><td>${esc(x.cat)} - ${esc(x.name)} (${esc(x.bldg)})</td></tr><tr><td>Vertrag-Nr. / Asset-Nr.</td><td>${esc(x.contractNo||'-')} / ${esc(x.asset||'-')}</td></tr><tr><td>Prüfintervall</td><td>${esc(intervalLabel(iiv(x)))}</td></tr><tr><td>Fällig am</td><td>${fdate2(ent.pd || idue(x))}</td></tr></table></div><div class="sec"><div class="st">Einsatz</div><table><tr><td>Verantwortlich</td><td>${esc(tnm(ent.who))}</td></tr><tr><td>Fest zugewiesen</td><td>${esc(tnm(itemTech(x)))}</td></tr><tr><td>Status</td><td>${ent.status === 'wip' ? 'In Bearbeitung' : 'Abgeschlossen'}</td></tr></table></div>${!isRepl ? `<div class="sec"><div class="st">Zeiten</div><table><tr><td>Fahrtbeginn (Abfahrt)</td><td>${ent.tf0 ? fdate2(ent.tf0)+', '+ftime(ent.tf0) : '-'}</td></tr><tr><td>Beginn Wartung</td><td>${fdate2(tStart)}, ${ftime(tStart)}</td></tr><tr><td>Ende Wartung</td><td>${fdate2(tEnd)}, ${ftime(tEnd)}</td></tr><tr><td>Ende der Fahrt</td><td>${ent.tf1 ? fdate2(ent.tf1)+', '+ftime(ent.tf1) : '-'}</td></tr><tr><td>Anfahrt</td><td>${esc(fmtMinOrStd(anfahrtMin, anfahrtHrs))}</td></tr><tr><td>Pause</td><td>${pauseMin} Min.</td></tr><tr><td>Arbeitszeit</td><td>${esc(fmtStd(ent.h))}</td></tr><tr><td>Rückfahrt</td><td>${esc(fmtMinOrStd(rueckMin, rueckHrs))}</td></tr><tr><td>Gesamtzeit</td><td>${esc(fmtStd(gesamtHrs))}</td></tr></table></div>` : ''}${replList.length ? `<div class="sec"><div class="st">Komponenten-Tausch</div><table>${replList.map(c => `<tr><td>${esc(c.name)}</td><td>Getauscht am ${fdate2(c.installed)}${c.next ? ' · Nächster Tausch: ' + fdate2(c.next) : ''}</td></tr>`).join('')}</table></div>` : ''}<div class="sec"><div class="st">Kommentar</div><table><tr><td></td><td>${esc(ent.note||'-')}</td></tr></table></div><div class="sigs"><div class="sig">Unterschrift Techniker</div><div class="sig">Unterschrift Kunde</div></div></div><script>window.onload=function(){window.print();};<\/script></body></html>`);
+    win.document.close(); return;
+  }
+
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ unit:'mm', format:'a4' });
+  doc.setFillColor(0, 127, 134); doc.rect(0, 0, 210, 14, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.text(String(o.n || ''), 18, 9.2);
+  doc.setTextColor(19, 34, 43); doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.text('Arbeitsbericht', 18, 27);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text(`Nr. ${nr}  |  ${nowStr}`, 192, 26.5, { align:'right' });
+  let y = 37;
+  const ensureSpace = (need = 12) => { if (y + need > 270) { doc.addPage(); y = 20; } };
+  const addSection = title => {
+    ensureSpace(14); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(0, 127, 134); doc.text(title, 18, y); y += 2;
+    doc.setDrawColor(217, 225, 230); doc.setLineWidth(0.3); doc.line(18, y, 192, y); y += 5.5;
+  };
+  const addRow = (label, value) => {
+    const lines = doc.splitTextToSize(String(value == null || value === '' ? '-' : value), 122);
+    ensureSpace(lines.length * 4.8 + 2); doc.setTextColor(19, 34, 43); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5);
+    if (label) doc.text(String(label), 18, y);
+    doc.setFont('helvetica', 'normal'); doc.text(lines, 66, y); y += Math.max(1, lines.length) * 4.8 + 1.2;
+  };
+  addSection('Kunde'); addRow('Name', o.n); addRow('EQ-Nummer', x.eq || o.eq || '-'); addRow('Adresse', o.a); addRow('Telefon', x.tel || '-'); addRow('E-Mail', x.email || '-'); y += 2;
+  addSection('Wartung'); addRow('Anlage', `${x.cat} - ${x.name} (${x.bldg})`); addRow('Vertrag-Nr. / Asset-Nr.', `${x.contractNo || '-'} / ${x.asset || '-'}`); addRow('Prüfintervall', intervalLabel(iiv(x))); addRow('Fällig am', fdate2(ent.pd || idue(x))); y += 2;
+  addSection('Einsatz'); addRow('Verantwortlich', tnm(ent.who)); addRow('Fest zugewiesen', tnm(itemTech(x))); addRow('Status', ent.status === 'wip' ? 'In Bearbeitung' : 'Abgeschlossen'); y += 2;
+  if (!isRepl) {
+    addSection('Zeiten');
+    addRow('Fahrtbeginn (Abfahrt)', ent.tf0 ? fdate2(ent.tf0) + ', ' + ftime(ent.tf0) : '-');
+    addRow('Beginn Wartung', fdate2(tStart) + ', ' + ftime(tStart));
+    addRow('Ende Wartung', fdate2(tEnd) + ', ' + ftime(tEnd));
+    addRow('Ende der Fahrt', ent.tf1 ? fdate2(ent.tf1) + ', ' + ftime(ent.tf1) : '-');
+    addRow('Anfahrt', fmtMinOrStd(anfahrtMin, anfahrtHrs)); addRow('Pause', pauseMin + ' Min.'); addRow('Arbeitszeit', fmtStd(ent.h)); addRow('Rückfahrt', fmtMinOrStd(rueckMin, rueckHrs)); addRow('Gesamtzeit', fmtStd(gesamtHrs)); y += 2;
+  }
+  if (replList.length) {
+    addSection('Komponenten-Tausch');
+    replList.forEach(c => addRow(c.name, `Getauscht am ${fdate2(c.installed)}${c.next ? ' | Nächster Tausch: ' + fdate2(c.next) : ''}`));
+    y += 2;
+  }
+  addSection('Kommentar'); addRow('', ent.note || '-');
+  if (y > 248) { doc.addPage(); y = 40; }
+  const sigY = Math.max(y + 22, 258);
+  doc.setDrawColor(88, 112, 128); doc.setLineWidth(0.35); doc.line(18, sigY, 88, sigY); doc.line(122, sigY, 192, sigY);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(88, 112, 128);
+  doc.text('Unterschrift Techniker', 18, sigY + 4.5); doc.text('Unterschrift Kunde', 122, sigY + 4.5);
+  doc.save(`Arbeitsbericht_${nr}_${String(o.n || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_')}.pdf`);
+  toast(`Arbeitsbericht Nr. ${nr} als PDF gespeichert.`, true);
+}
+
+/* ---------- EINSTELLUNGEN (Vertreter) ---------- */
+$('#settingsbtn').onclick = () => {
+  if (!me || me.role !== 'lead') return;
+  $('#depinfo').textContent = 'Wählen Sie einen Vertreter für Ihre Region (' + (REGIONS[me.region]||{}).name + '). Der Vertreter erhält Zugriff auf Ihre Region.';
+  const cur = USERS[me.u].deputy;
+  $('#depCurrent').textContent = cur && USERS[cur] ? 'Aktueller Vertreter: ' + USERS[cur].name + ' (' + (REGIONS[USERS[cur].region]||{}).short + ')' : 'Aktueller Vertreter: Keiner festgelegt';
+  $('#depSearch').value = ''; renderDepList(''); $('#depmodal').hidden = false;
+};
+function depItemHTML(u, currentDep) {
+  const usr = USERS[u], reg = REGIONS[usr.region] || REGIONS.HHM, isLead = usr.role === 'lead';
+  return `<label class="dep-item"><input type="radio" name="dep" value="${u}" ${currentDep === u ? 'checked' : ''}><span class="dep-name">${esc(usr.name)}</span><span class="dep-role${isLead ? ' lead' : ''}">${esc(isLead ? 'Führungskraft' : techSpecLabel(u))}</span><span class="dep-reg" style="background:${reg.color}">${reg.short}</span></label>`;
+}
+function renderDepList(searchTerm) {
+  const q = (searchTerm || '').trim().toLowerCase(), currentDep = USERS[me.u].deputy || '';
+  const matchUser = u => !q || USERS[u].name.toLowerCase().includes(q) || (USERS[u].role === 'lead' ? 'führungskraft' : techSpecLabel(u)).toLowerCase().includes(q) || ((REGIONS[USERS[u].region]||{}).name||'').toLowerCase().includes(q);
+  const leads = leadList().filter(u => u !== me.u && matchUser(u)).sort((a,b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
+  const techs = techList().filter(u => u !== me.u && matchUser(u)).sort((a,b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
+  let html = `<label class="dep-item"><input type="radio" name="dep" value="" ${!currentDep ? 'checked' : ''}><span class="dep-name">– Kein Vertreter –</span></label>`;
+  if (!leads.length && !techs.length) html += '<div style="padding:12px;text-align:center;color:var(--mut);font-size:12px;">Keine Treffer.</div>';
+  else {
+    if (leads.length) html += `<div class="dep-group-hd">Führungskräfte (${leads.length})</div>` + leads.map(u => depItemHTML(u, currentDep)).join('');
+    if (techs.length) html += `<div class="dep-group-hd">Techniker (${techs.length})</div>` + techs.map(u => depItemHTML(u, currentDep)).join('');
+  }
+  $('#depList').innerHTML = html;
+}
+$('#depSearch').oninput = e => renderDepList(e.target.value);
+$('#depCancel').onclick = () => { $('#depmodal').hidden = true; };
+$('#depSave').onclick = () => {
+  if (!me || me.role !== 'lead') return;
+  const checked = document.querySelector('input[name="dep"]:checked'), v = checked ? checked.value : '';
+  S.deps = S.deps || {}; S.deps[me.u] = v || null; USERS[me.u].deputy = v || null; me.deputy = v || null;
+  save(); $('#depmodal').hidden = true; refresh();
+  toast(v ? 'Vertreter festgelegt: ' + tnm(v) : 'Vertreter entfernt.', true);
+};
+
+/* ---------- KUNDE ERSTELLEN & BEARBEITEN ---------- */
+function syncCompHeaders(card) { const hd = card.querySelector('.comp-col-hd'), listEl = card.querySelector('.comp-list'); if (hd && listEl) hd.hidden = listEl.children.length === 0; }
+function addCompRow(card, c = {}, focusNew = false) {
+  const listEl = card.querySelector('.comp-list'), yrs = Number(c.years) || 5;
+  const row = document.createElement('div'); row.className = 'comp-row';
+  if (c.id) row.dataset.cid = String(c.id);
+  row.innerHTML = `<input class="cp-name" value="${esc(c.name != null ? c.name : '')}" placeholder="Komponente (z. B. Rauchmelder)"><input class="cp-inst" type="date" value="${esc(fmtDateInput(c.installed != null ? c.installed : (c.next ? addYears(c.next, -yrs) : Date.now())))}" title="Installationsdatum"><input class="cp-next" type="date" value="${esc(c.next ? fmtDateInput(c.next) : '')}" title="Nächster Tausch (optional)"><button type="button" class="comp-del" title="Entfernen">×</button>`;
+  row.querySelector('.comp-del').onclick = () => { row.remove(); syncCompHeaders(card); };
+  listEl.appendChild(row); syncCompHeaders(card);
+  if (focusNew) row.querySelector('.cp-name').focus();
+}
+function addCItemRow(opts = {}) {
+  const cat = opts.cat || 'BMA', cnt = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s.value === cat).length + 1;
+  const iv = opts.interval != null ? Number(opts.interval) : 3, iid = opts.id ? String(opts.id) : '', istHours = opts.ist != null ? opts.ist : 0, selTech = opts.tech || '';
+  const techOpts = `<option value=""${!selTech ? ' selected' : ''}>Automatisch (Region &amp; Fachbereich)</option>` + techList().map(u => `<option value="${u}"${selTech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techSpecLabel(u))}, ${(REGIONS[USERS[u].region]||{}).short||''})</option>`).join('');
+  const card = document.createElement('div'); card.className = 'ci-card'; if (iid) card.dataset.iid = iid;
+  card.innerHTML = `<button type="button" class="ci-rm" title="Entfernen">×</button>
+    <div class="ci-grid"><div><label>Kategorie *</label><select class="ci-cat"><option value="BMA"${cat==='BMA'?' selected':''}>BMA</option><option value="EMA"${cat==='EMA'?' selected':''}>EMA</option><option value="Comfort"${cat==='Comfort'?' selected':''}>Comfort</option></select></div><div><label>Gebäude</label><input class="ci-bldg" value="${esc(opts.bldg != null ? opts.bldg : 'Gebäude A')}"></div></div>
+    <div class="ci-grid"><div><label>Anlagenname / Bezeichnung *</label><input class="ci-name" value="${esc(opts.name != null ? opts.name : `${ZN[cat] || cat} ${cnt}`)}"></div><div><label>Wartungsvertrag-Nr. *</label><input class="ci-cno" value="${esc(opts.contractNo != null ? opts.contractNo : randContract())}"></div></div>
+    <div class="ci-grid"><div><label>EQ-Nr. *</label><input class="ci-eq" value="${esc(opts.eq != null ? opts.eq : String(1000200 + $('#citems').children.length + 1))}"></div><div><label>Asset-Nr. *</label><input class="ci-asset" value="${esc(opts.asset != null ? opts.asset : randAsset())}"></div></div>
+    <div class="ci-grid"><div><label>E-Mail (Vertrag)</label><input class="ci-email" type="email" value="${esc(opts.email || '')}"></div><div><label>Telefon (Vertrag)</label><input class="ci-tel" type="tel" value="${esc(opts.tel || '')}"></div></div>
+    <div class="ci-grid"><div><label>Soll (h) *</label><input class="ci-soll" type="number" min="0.5" max="500" step="0.5" value="${esc(opts.soll != null ? opts.soll : 12)}"></div><div><label>Techniker (fest)</label><select class="ci-tech">${techOpts}</select></div></div>
+    <div class="ci-grid"><div><label>Prüfintervall *</label><select class="ci-iv"><option value="3"${iv===3?' selected':''}>3 Monate</option><option value="6"${iv===6?' selected':''}>6 Monate</option><option value="9"${iv===9?' selected':''}>9 Monate</option><option value="12"${iv===12?' selected':''}>Jährlich (12 Monate)</option></select></div><div><label>Fällig am *</label><input class="ci-due" type="date" value="${esc(fmtDateInput(opts.due || addMonths(Date.now(), iv)))}"></div></div>
+    <div class="comp-sec"><div class="comp-sec-hd"><span>Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list"></div></div>
+    ${iid ? `<div class="ci-ist">Bestehender Vertrag · Bereits gebucht: <b>${fh(istHours)}</b></div>` : ''}`;
+  (opts.repl || []).forEach(c => addCompRow(card, c, false)); syncCompHeaders(card);
+  card.querySelector('.comp-plus').onclick = () => addCompRow(card, { name:'', installed:Date.now(), next:'' }, true);
+  const selCat = card.querySelector('.ci-cat'), inpName = card.querySelector('.ci-name');
+  selCat.onchange = () => {
+    if (/^(Brandmelderzentrale|Einbruchmeldezentrale|Comfort-Leittechnik)\s+\d+$/.test(inpName.value.trim())) {
+      const n2 = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s !== selCat && s.value === selCat.value).length + 1;
+      inpName.value = (ZN[selCat.value] || selCat.value) + ' ' + n2;
+    }
+  };
+  card.querySelector('.ci-iv').onchange = e => { if (!iid) card.querySelector('.ci-due').value = fmtDateInput(addMonths(Date.now(), parseInt(e.target.value, 10) || 3)); };
+  card.querySelector('.ci-rm').onclick = () => {
+    if ($('#citems').children.length <= 1) { $('#cerr').textContent = 'Mindestens ein Wartungsvertrag erforderlich.'; return; }
+    if (iid && istHours > 0 && !confirm('Auf diesem Vertrag sind bereits Stunden gebucht. Trotzdem entfernen?')) return;
+    card.remove();
+  };
+  $('#citems').appendChild(card); return card;
+}
+function setCoordsForRegion(regKey) { const r = REGIONS[regKey]; if (!r) return; $('#cla').value = (r.center[0] + (Math.random()-0.5)*0.04).toFixed(4); $('#clo').value = (r.center[1] + (Math.random()-0.5)*0.04).toFixed(4); }
+function openCustomerModal(oid = null, jumpAddBma = false) {
+  if (!me || me.role !== 'admin') return;
+  syncObj(); editCustId = oid;
+  $('#creg').innerHTML = Object.keys(REGIONS).map(k => `<option value="${k}">${esc(REGIONS[k].name)} (${esc(REGIONS[k].short)})</option>`).join('');
+  $('#citems').innerHTML = ''; $('#cerr').textContent = '';
+  if (oid) {
+    const o = byId(oid); if (!o) return;
+    $('#ctitle').textContent = 'Kunde bearbeiten & Wartungsverträge verwalten';
+    $('#cn').value = o.n || ''; $('#creg').value = o.region || 'HHM'; $('#ca').value = o.a || '';
+    $('#cla').value = Number(o.la).toFixed(4); $('#clo').value = Number(o.lo).toFixed(4);
+    const existing = itemsOf(o);
+    if (existing.length) existing.forEach(x => addCItemRow({ id:x.id, cat:x.cat, bldg:x.bldg, name:x.name, contractNo:x.contractNo||randContract(), eq:x.eq||'', asset:x.asset||randAsset(), email:x.email||'', tel:x.tel||'', soll:isoll(x), interval:iiv(x), due:idue(x), ist:iist(x), tech:wOf(x).tech||'', repl:irepls(x) }));
+    else addCItemRow({ cat:'BMA' });
+    if (jumpAddBma) { const nc = addCItemRow({ cat:'BMA' }); $('#cmodal').hidden = false; requestAnimationFrame(() => nc.scrollIntoView({ behavior:'smooth', block:'center' })); return; }
+  } else {
+    $('#ctitle').textContent = 'Neuer Kunde mit Wartungsvertrag';
+    $('#creg').value = 'HHM'; $('#cn').value = ''; $('#ca').value = ''; setCoordsForRegion('HHM'); addCItemRow({ cat:'BMA' });
+  }
+  $('#cmodal').hidden = false;
+}
+$('#newcusbtn').onclick = () => openCustomerModal(null, false);
+$('#creg').onchange = e => { if (!editCustId) setCoordsForRegion(e.target.value); };
+$$('[data-addcat]').forEach(btn => { btn.onclick = () => { $('#cerr').textContent = ''; addCItemRow({ cat:btn.dataset.addcat }).scrollIntoView({ behavior:'smooth', block:'nearest' }); }; });
+$('#cgeo').onclick = async () => {
+  const addr = $('#ca').value.trim(), er = $('#cerr');
+  if (!addr) { er.textContent = 'Bitte zuerst eine Adresse eingeben.'; return; }
+  er.textContent = ''; const btn = $('#cgeo'), orig = btn.textContent; btn.disabled = true; btn.textContent = 'Suche …';
+  try {
+    const data = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent(addr))).json();
+    if (data && data.length) { $('#cla').value = parseFloat(data[0].lat).toFixed(4); $('#clo').value = parseFloat(data[0].lon).toFixed(4); toast('Adresse auf Karte gefunden.', true); }
+    else er.textContent = 'Adresse nicht gefunden – Koordinaten manuell anpassen.';
+  } catch (e) { er.textContent = 'Adresssuche nicht erreichbar.'; } finally { btn.disabled = false; btn.textContent = orig; }
+};
+$('#ccancel').onclick = () => { $('#cmodal').hidden = true; };
+$('#csave').onclick = () => {
+  if (!me || me.role !== 'admin') return;
+  const n = $('#cn').value.trim(), a = $('#ca').value.trim(), region = $('#creg').value, la = parseFloat($('#cla').value), lo = parseFloat($('#clo').value), er = $('#cerr');
+  if (!n || !a) { er.textContent = 'Bitte Kunde / Objektname und Adresse ausfüllen.'; return; }
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) { er.textContent = 'Bitte gültige Koordinaten eingeben.'; return; }
+  const cards = Array.from($('#citems').querySelectorAll('.ci-card'));
+  if (!cards.length) { er.textContent = 'Mindestens ein Wartungsvertrag anlegen.'; return; }
+  const parsedItems = [];
+  for (let i = 0; i < cards.length; i++) {
+    const c = cards[i], iid = c.dataset.iid ? +c.dataset.iid : 0, cat = c.querySelector('.ci-cat').value, bldg = c.querySelector('.ci-bldg').value.trim() || 'Gebäude A';
+    const name = c.querySelector('.ci-name').value.trim(), contractNo = c.querySelector('.ci-cno').value.trim() || randContract(), eq = c.querySelector('.ci-eq').value.trim(), asset = c.querySelector('.ci-asset').value.trim() || randAsset();
+    const email = c.querySelector('.ci-email').value.trim(), tel = c.querySelector('.ci-tel').value.trim(), soll = parseFloat(c.querySelector('.ci-soll').value), interval = parseInt(c.querySelector('.ci-iv').value, 10) || 3;
+    const dueStr = c.querySelector('.ci-due').value, due = dueStr ? new Date(dueStr + 'T12:00:00').getTime() : 0, tech = c.querySelector('.ci-tech').value;
+    const compRows = Array.from(c.querySelectorAll('.comp-row'));
+    let genCid = nextCidFor(compRows.map(cr => ({ id: cr.dataset.cid ? +cr.dataset.cid : 0 })));
+    const repl = [];
+    for (let j = 0; j < compRows.length; j++) {
+      const cr = compRows[j], cname = cr.querySelector('.cp-name').value.trim(), cinstStr = cr.querySelector('.cp-inst').value, cnextStr = cr.querySelector('.cp-next').value;
+      if (!cname && !cnextStr) continue;
+      const cinst = cinstStr ? new Date(cinstStr + 'T12:00:00').getTime() : 0, cnext = cnextStr ? new Date(cnextStr + 'T12:00:00').getTime() : 0;
+      if (!cname || !cinst) { er.textContent = 'Bitte bei allen Tausch-Komponenten Name und Installationsdatum angeben.'; return; }
+      if (cnext && cnext <= cinst) { er.textContent = 'Der nächste Tauschtermin muss nach dem Installationsdatum liegen.'; return; }
+      repl.push({ id: cr.dataset.cid ? +cr.dataset.cid : genCid++, name:cname, installed:cinst, next:cnext, years:cnext ? Math.max(1, Math.round((cnext - cinst) / (365.25 * DAY))) : 5 });
+    }
+    if (!name || !eq || !Number.isFinite(soll) || soll <= 0 || !due) { er.textContent = 'Bitte bei allen Verträgen Name, EQ-Nr., Soll-Stunden (> 0) und Fälligkeitsdatum angeben.'; return; }
+    parsedItems.push({ iid, cat, bldg, name, contractNo, eq, asset, email, tel, soll, interval, due, tech, repl });
+  }
+  S.obj = S.obj || []; S.objEdits = S.objEdits || {}; S.items = S.items || []; S.itemEdits = S.itemEdits || {}; S.delItems = S.delItems || []; S.wart = S.wart || {};
+  S.iseq = Math.max(S.iseq || 10000, ...S.items.map(x => x.id));
+  const cs = Array.from(new Set(parsedItems.map(x => x.cat))), firstEq = parsedItems[0].eq;
+  let targetOid = editCustId;
+  if (targetOid) {
+    const idxInCustom = S.obj.findIndex(o => o.id === targetOid);
+    if (idxInCustom >= 0) S.obj[idxInCustom] = Object.assign({}, S.obj[idxInCustom], { n, a, la, lo, eq:firstEq, region, cs });
+    else S.objEdits[targetOid] = { n, a, la, lo, eq:firstEq, region, cs };
+    const keptIds = new Set(parsedItems.filter(p => p.iid).map(p => p.iid));
+    itemsOf({ id:targetOid }).forEach(old => {
+      if (!keptIds.has(old.id)) {
+        const sIdx = S.items.findIndex(x => x.id === old.id);
+        if (sIdx >= 0) S.items.splice(sIdx, 1); else if (!S.delItems.includes(old.id)) S.delItems.push(old.id);
+        delete S.wart[old.id]; delete S.itemEdits[old.id];
+      }
+    });
+    parsedItems.forEach(p => {
+      const fields = { cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, soll:p.soll, interval:p.interval, repl:p.repl };
+      if (p.iid) {
+        const sIdx = S.items.findIndex(x => x.id === p.iid);
+        if (sIdx >= 0) S.items[sIdx] = Object.assign({}, S.items[sIdx], fields); else S.itemEdits[p.iid] = fields;
+        const w = S.wart[p.iid] = S.wart[p.iid] || { due:p.due, ent:[] }, oldDue = w.due;
+        if (oldDue !== p.due) { (w.ent || []).forEach(e => { if (e.pd === oldDue) e.pd = p.due; }); w.due = p.due; }
+        if (w.soll != null) w.soll = p.soll;
+        w.repl = p.repl;
+        if (p.tech) w.tech = p.tech; else delete w.tech;
+      } else {
+        const nid = ++S.iseq;
+        S.items.push(Object.assign({ id:nid, o:targetOid }, fields));
+        S.wart[nid] = { due:p.due, ent:[], repl:p.repl, tech:p.tech || '' };
+      }
+    });
+  } else {
+    S.oseq = Math.max(1000 + (S.oseq || 0), ...S.obj.map(o => o.id)) - 1000 + 1;
+    targetOid = 1000 + S.oseq;
+    S.obj.push({ id:targetOid, n, a, la, lo, eq:firstEq, region, cs });
+    parsedItems.forEach(p => {
+      const nid = ++S.iseq;
+      S.items.push({ id:nid, o:targetOid, cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, soll:p.soll, interval:p.interval, repl:p.repl });
+      S.wart[nid] = { due:p.due, ent:[], repl:p.repl, tech:p.tech || '' };
+    });
+  }
+  save(); syncObj(); $('#cmodal').hidden = true; focus(targetOid);
+  toast((editCustId ? 'Änderungen gespeichert: „' : 'Kunde angelegt: „') + n + '“ (' + parsedItems.length + ' Verträge).', true);
+};
+</script>
+</body></html>
