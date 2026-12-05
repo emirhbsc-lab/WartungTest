@@ -1326,12 +1326,17 @@ async function checkSupabaseSessionAndEnter(fromPasswordLogin = false) {
     sb.auth.updateUser({ data: { pw_set: true } }).catch(() => {});
   }
 
-  const uid = session.user.id;
-  const { data: prof, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+ const uid = session.user.id;
+  let { data: prof, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+  if (!error && !prof) {
+    const res = await sb.rpc('ensure_my_profile');
+    prof = res.data;
+    error = res.error;
+  }
   if (error || !prof) {
     $('#login').hidden = true; $('#app').hidden = true; $('#setpw').hidden = true; $('#pending').hidden = false;
-    $('#pendTitle').textContent = 'Profil wird eingerichtet …';
-    $('#pendMsg').textContent = 'Bitte kurz warten und erneut auf „Status prüfen“ klicken.';
+    $('#pendTitle').textContent = 'Profil-Fehler';
+    $('#pendMsg').textContent = error ? ('Fehler: ' + error.message) : 'Profil konnte nicht geladen werden.';
     return;
   }
   if (prof.status !== 'approved') {
