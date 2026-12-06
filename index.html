@@ -55,6 +55,10 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .user-node{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden;margin-bottom:2px;flex-shrink:0}
 .user-node.mine{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .user-node.locked{opacity:.5}
+.user-node.unassigned{background:#f1f5f9;border-color:#cbd5e1;opacity:.82}
+.user-node.unassigned .user-hd{background:#f1f5f9}
+.user-node.unassigned .user-hd:hover{background:#e2e8f0}
+.user-node.unassigned .uname{color:#475569}
 .user-hd{display:flex;align-items:center;gap:5px;padding:7px 10px;cursor:pointer;border-left:4px solid var(--mut);background:var(--panel);flex-wrap:wrap}
 .user-hd:hover{background:var(--soft)}
 .caret{display:inline-block;width:12px;text-align:center;color:var(--mut);font-size:9px;flex-shrink:0}
@@ -136,7 +140,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #lmap{position:absolute;inset:0}.leaflet-container{font:inherit;background:var(--land)}
 .dot{--c:#94a3b8;width:18px;height:18px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.45);position:relative;cursor:pointer;transition:transform .15s}
 .dot:hover{transform:scale(1.18)}
-.dot.dim{--c:#9ca3af;opacity:.5}
+.dot.dim{--c:#9ca3af;opacity:.55}
 .dot.sel{outline:2.5px solid #13222b;outline-offset:2px}
 .dot.blink::after,.dot.blink-slow::after{content:'';position:absolute;inset:-2px;border-radius:50%;background:var(--c);z-index:-1;opacity:0;will-change:transform,opacity;animation:ring 1.3s ease-out infinite}
 .dot.blink-slow::after{animation-duration:2.8s}
@@ -149,8 +153,19 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .hiderlbl .reg-lbl{display:none}
 #ctl{position:absolute;right:10px;bottom:34px;display:flex;flex-direction:column;gap:4px;z-index:5}
 #ctl button{width:32px;height:32px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:15px}
+.map-theme-btn{position:absolute;right:10px;top:10px;z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.map-theme-btn:hover{background:var(--soft)}
 #legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:11px;display:flex;gap:10px;flex-wrap:wrap;max-width:calc(100% - 60px);z-index:5}
 #legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+
+#mapwrap.map-dark,#mapwrap.map-dark #map,#mapwrap.map-dark .leaflet-container{background:#1a2028}
+#mapwrap.map-dark .lbl{background:rgba(19,34,43,.92);color:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+#mapwrap.map-dark .reg-lbl{background:rgba(19,34,43,.75)!important;box-shadow:none!important}
+#mapwrap.map-dark .dot{border-color:#1e293b}
+#mapwrap.map-dark .dot.sel{outline-color:#f8fafc}
+#mapwrap.map-dark .dot.dim{opacity:.65}
+#mapwrap.map-dark #ctl button,#mapwrap.map-dark #legend,#mapwrap.map-dark .map-theme-btn{background:#1e293b;color:#e2e8f0;border-color:#334155}
+#mapwrap.map-dark #ctl button:hover,#mapwrap.map-dark .map-theme-btn:hover{background:#293548}
 
 #detail{position:absolute;left:10px;top:10px;width:min(365px,calc(100% - 20px));max-height:calc(100% - 58px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 22px rgba(0,0,0,.18);z-index:6}
 #detail h3{margin:0;font-size:14.5px;padding-right:24px}
@@ -401,13 +416,14 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
 </aside>
 <div id="mapwrap">
 <div id="map"><div id="lmap"></div></div>
+<button type="button" id="mapthemebtn" data-act="maptheme" class="map-theme-btn" title="Karte: Dunkel / Hell wechseln">☾ Dunkel</button>
 <div id="detail" hidden></div>
 <div id="legend"></div>
 <div id="ctl">
 <button data-act="zin">+</button>
 <button data-act="zout">−</button>
 <button data-act="home">⌂</button>
-<button data-act="basemap" title="Kartenstil wechseln">◧</button>
+<button data-act="basemap" title="Kartenstil wechseln (Standard / Straße)">◧</button>
 </div>
 </div>
 </div>
@@ -424,7 +440,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
 <div id="usersmodal" class="ov" hidden><div class="lbox ubox">
 <button class="x" id="uxclose">×</button>
 <div class="brand" style="font-size:16px">Benutzer &amp; Freigaben (Leitstelle)</div>
-<div class="hint" style="border:0;margin:4px 0 8px;padding:0">Registrierte Techniker freigeben und Fachbereich (<b>BMA</b>, <b>EMA</b>, <b>Comfort</b>) oder <b>Chef</b>-Regionen &amp; Namen verwalten.</div>
+<div class="hint" style="border:0;margin:4px 0 8px;padding:0">Registrierte Techniker freigeben und Fachbereich (<b>BMA</b>, <b>EMA</b>, <b>Comfort</b>) oder <b>Chef</b> / <b>Projektleiter</b> / <b>Bauleiter</b>-Regionen &amp; Namen verwalten.</div>
 <div id="usersBody"></div>
 <div class="btns"><button type="button" class="btn ghost" id="uclose">Schließen</button></div>
 </div></div>
@@ -596,7 +612,6 @@ const REGIONS = {
   HRO:{ name:'Rostock', short:'HRO', color:'#7c3aed', center:[53.95, 12.30], coords:[[[54.45,11.40],[54.60,12.50],[54.45,13.40],[54.20,14.10],[53.90,14.25],[53.55,14.20],[53.30,13.40],[53.15,12.20],[53.25,11.30],[53.55,10.95],[53.90,11.00]]] },
   HH: { name:'Hamburg', short:'HH',  color:'#2563eb', center:[53.55, 10.00], coords:[[[53.85,9.40],[53.88,9.75],[53.80,10.10],[53.78,10.35],[53.60,10.45],[53.35,10.55],[53.15,10.50],[53.05,10.10],[53.10,9.60],[53.25,9.25],[53.55,9.20],[53.75,9.25]]] }
 };
-// Frühere Bezirks-Schlüssel auf die neuen Regionen abbilden (gespeicherte Daten bleiben gültig)
 const REGION_ALIAS = { SHN:'KI', SHM:'KI', HHW:'HH', HHM:'HH', HB:'HH', NDSS:'HH', MVO:'HRO' };
 const nreg = k => REGIONS[k] ? k : (REGION_ALIAS[k] || 'HH');
 const RC = r => (REGIONS[r]||{color:'#8d9aa5'}).color;
@@ -639,8 +654,17 @@ const BASE = [
 [21,'Krankenhaus Pinneberg','Musterallee 12, 25421 Pinneberg',53.66,9.8,'1000121','BMA EMA Comfort','HH'],
 [22,'Rathaus Flensburg','Musterplatz 1, 24937 Flensburg',54.78,9.43,'1000122','BMA Comfort','KI'],
 [23,'Werk Rostock','Musterkai 5, 18055 Rostock',54.09,12.10,'1000123','BMA EMA Comfort','HRO'],
-[24,'Klinikum Schwerin','Musterallee 1, 19053 Schwerin',53.63,11.41,'1000124','BMA Comfort','HRO']
-].map(([id,n,a,la,lo,eq,c,region]) => ({ id, n, a, la, lo, eq, region, cs: c.split(' ') }));
+[24,'Klinikum Schwerin','Musterallee 1, 19053 Schwerin',53.63,11.41,'1000124','BMA Comfort','HRO'],
+// Virtuelle Kunden (keinem Techniker zugewiesen)
+[25,'Speicherstadt Kontorhaus IV','Am Sandtorkai 48, 20457 Hamburg',53.5432,9.9945,'1000125','BMA EMA','HH',true],
+[26,'Elbphilharmonie Techniktrakt','Platz der Deutschen Einheit 4, 20457 Hamburg',53.5413,9.9841,'1000126','BMA Comfort','HH',true],
+[27,'Gewerbepark Stellingen','Kieler Straße 302, 22525 Hamburg',53.5915,9.9295,'1000127','BMA EMA Comfort','HH',true],
+[28,'Hanse-Campus Harburg','Am Irrgarten 5, 21073 Hamburg',53.4628,9.9721,'1000128','EMA Comfort','HH',true],
+[29,'Ostseehalle Kiel (Virtuell)','Europaplatz 1, 24103 Kiel',54.3204,10.1292,'1000129','BMA Comfort','KI',true],
+[30,'Maritim Terminal Lübeck','Travemünder Allee 18, 23568 Lübeck',53.8825,10.7061,'1000130','BMA EMA','KI',true],
+[31,'Technologiepark Warnemünde','Friedrich-Barnewitz-Str. 7, 18119 Rostock',54.1722,12.0635,'1000131','BMA Comfort','HRO',true],
+[32,'Südstadt-Center Schwerin','Johannes-Brahms-Str. 12, 19059 Schwerin',53.6195,11.4022,'1000132','EMA','HRO',true]
+].map(([id,n,a,la,lo,eq,c,region,unassigned]) => ({ id, n, a, la, lo, eq, region, unassigned:!!unassigned, cs: c.split(' ') }));
 
 const N0_SEED = Date.now();
 const mkRepl = (id, name, years, next) => ({ id, name, years, installed: addYears(next, -years), next });
@@ -663,14 +687,14 @@ const BASEI = BASE.flatMap(o => {
   o.cs.forEach(cat => {
     if (cat === 'BMA') {
       list.push(mkItem(o, ++seq, 'BMA', 'Gebäude A', 'Brandmelderzentrale 1', [8,12,16][(o.id)%3], 3, [
-        mkRepl(1, 'Rauchmelder', 5, (o.id === 13 || o.id === 3) ? soonRepl : later5),
-        mkRepl(2, 'Batterien / Akkus', 5, (o.id === 1) ? soonRepl : later5)
+        mkRepl(1, 'Rauchmelder', 5, (!o.unassigned && (o.id === 13 || o.id === 3)) ? soonRepl : later5),
+        mkRepl(2, 'Batterien / Akkus', 5, (!o.unassigned && o.id === 1) ? soonRepl : later5)
       ]));
       list.push(mkItem(o, ++seq, 'BMA', 'Gebäude B', 'Brandmelderzentrale 2 (Klein)', [4,6][(o.id)%2], 6, [mkRepl(1, 'Batterien / Akkus', 5, later5)]));
-      list.push(mkItem(o, ++seq, 'BMA', 'Technik / Lager', 'RAS-System 1', [2,3][(o.id)%2], 3, [mkRepl(1, 'Ansaug-Filter / Sensor', 3, (o.id === 13) ? soonRepl : later3)]));
+      list.push(mkItem(o, ++seq, 'BMA', 'Technik / Lager', 'RAS-System 1', [2,3][(o.id)%2], 3, [mkRepl(1, 'Ansaug-Filter / Sensor', 3, (!o.unassigned && o.id === 13) ? soonRepl : later3)]));
       if (o.id % 2 === 1) list.push(mkItem(o, ++seq, 'BMA', 'Gebäude C', 'RAS-System 2', 2.5, 9, [mkRepl(1, 'Filtereinheit', 3, later3)]));
     } else if (cat === 'EMA') {
-      list.push(mkItem(o, ++seq, 'EMA', 'Gebäude A', 'Einbruchmeldezentrale 1', [6,8,10][(o.id)%3], 12, [mkRepl(1, 'Batterien / Akkus', 5, (o.id === 16) ? soonRepl : later5)]));
+      list.push(mkItem(o, ++seq, 'EMA', 'Gebäude A', 'Einbruchmeldezentrale 1', [6,8,10][(o.id)%3], 12, [mkRepl(1, 'Batterien / Akkus', 5, (!o.unassigned && o.id === 16) ? soonRepl : later5)]));
       if (o.id === 16 || o.id % 3 === 0) list.push(mkItem(o, ++seq, 'EMA', 'Außenbereich', 'RAS-Perimeterschutz', 3, 6, [mkRepl(1, 'Sensormodul', 3, later3)]));
     } else {
       list.push(mkItem(o, ++seq, 'Comfort', 'Gebäude A', 'Comfort-Leittechnik 1', [6,8,12][(o.id)%3], 12, [mkRepl(1, 'Stützbatterie', 5, later5)]));
@@ -680,6 +704,7 @@ const BASEI = BASE.flatMap(o => {
 });
 
 function defaultTechForBase(o, cat) {
+  if (o && o.unassigned) return '';
   const regTechs = Object.keys(BASE_USERS).filter(u => BASE_USERS[u].role === 'tech' && BASE_USERS[u].region === o.region);
   const spec = regTechs.find(u => Array.isArray(BASE_USERS[u].spec) && BASE_USERS[u].spec.includes(cat));
   return spec || regTechs[0] || 'tech_hhm';
@@ -688,7 +713,12 @@ function defaultTechForBase(o, cat) {
 function seed() {
   const n0 = Date.now(), W = {}; let eseq = 0;
   BASEI.forEach((x, idx) => {
-    const o = BASE.find(b => b.id === x.o), own = defaultTechForBase(o, x.cat), iv = x.interval || 3;
+    const o = BASE.find(b => b.id === x.o);
+    if (o && o.unassigned) {
+      W[x.id] = { due: n0 + (21 + (x.id % 45)) * DAY, tech: '', ent: [] };
+      return;
+    }
+    const own = defaultTechForBase(o, x.cat), iv = x.interval || 3;
     let dd;
     if (x.o === 1 && x.cat === 'EMA') dd = -4;
     else if (x.o === 1 && x.name === 'Brandmelderzentrale 1') dd = 24;
@@ -749,9 +779,13 @@ async function loadProfilesFromSupabase() {
   ALL_PROFILES = data || [];
   const nextUsers = {};
   ALL_PROFILES.filter(p => p.status === 'approved').forEach(p => {
+    const normRole = (p.role === 'projektleiter' || p.role === 'bauleiter') ? 'lead' : p.role;
+    const normSpec = (p.role === 'projektleiter') ? ['Projektleiter']
+      : (p.role === 'bauleiter') ? ['Bauleiter']
+      : (Array.isArray(p.spec) && p.spec.length ? p.spec : ['BMA']);
     nextUsers[p.id] = {
-      role: p.role, name: p.name, email: p.email, region: nreg(p.region),
-      spec: Array.isArray(p.spec) && p.spec.length ? p.spec : ['BMA'], deputy: null
+      role: normRole, name: p.name, email: p.email, region: nreg(p.region),
+      spec: normSpec, deputy: null
     };
   });
   USERS = nextUsers;
@@ -843,14 +877,23 @@ function replState(c) {
   return days < 0 ? 'over' : days <= REPL_SOON ? 'soon' : 'ok';
 }
 function hasUrgentRepl(x) { return irepls(x).some(c => replState(c) !== 'ok'); }
+function leadTitle(uOrObj) {
+  const usr = typeof uOrObj === 'string' ? USERS[uOrObj] : uOrObj;
+  if (!usr) return 'Führungskraft';
+  const sp = Array.isArray(usr.spec) ? usr.spec : [];
+  if (sp.includes('Projektleiter')) return 'Projektleiter';
+  if (sp.includes('Bauleiter')) return 'Bauleiter';
+  return 'Führungskraft';
+}
 function techSpecLabel(u) {
   const usr = USERS[u];
   if (!usr || usr.role !== 'tech') return '';
-  if (!Array.isArray(usr.spec) || usr.spec.length >= 3) return 'Techniker';
-  return 'Techniker · ' + usr.spec.join('/');
+  const sp = Array.isArray(usr.spec) ? usr.spec.filter(s => CAT_ORDER.includes(s)) : [];
+  if (!sp.length || sp.length >= 3) return 'Techniker';
+  return 'Techniker · ' + sp.join('/');
 }
 function techOf(o, cat) {
-  if (!o) return '';
+  if (!o || o.unassigned) return '';
   const regTechs = techList().filter(u => USERS[u].region === o.region);
   if (!regTechs.length) return '';
   if (cat) {
@@ -861,8 +904,16 @@ function techOf(o, cat) {
 }
 function itemTech(x) {
   const w = wOf(x);
+  if (w.tech === '__none__') return '';
   if (w.tech && USERS[w.tech]) return w.tech;
-  return techOf(byId(x.o), x.cat);
+  const o = byId(x.o);
+  if (o && o.unassigned) return '';
+  return techOf(o, x.cat);
+}
+function isCustomerUnassigned(o) {
+  if (!o) return true;
+  const its = itemsOf(o);
+  return !its.length || its.every(x => !itemTech(x));
 }
 const wipEntriesCount = x => curEnt(x).filter(e => e.status === 'wip').length;
 const isMyTodo = x => (!me || me.role !== 'tech') ? true : itemTech(x) === me.u;
@@ -875,15 +926,14 @@ const istate = x => {
 };
 function wstateForViewer(o) {
   const it = itemsOf(o);
-  if (!it.length) return null;
+  if (!it.length || isCustomerUnassigned(o)) return 'normal';
   if (me && me.role === 'tech') {
     const mine = it.filter(x => itemTech(x) === me.u);
     if (!mine.length) return 'normal';
-    const sts = mine.map(istate);
-    return worstState(sts);
+    return worstState(mine.map(istate));
   }
-  const sts = it.map(istate);
-  return worstState(sts);
+  const assigned = it.filter(x => !!itemTech(x));
+  return worstState((assigned.length ? assigned : it).map(istate));
 }
 function earliestDueForViewer(o) {
   const allIt = itemsOf(o);
@@ -918,9 +968,7 @@ function myRegions() {
 function isOwnRegion(o) {
   if (!o) return false;
   if (!me || me.role === 'admin') return true;
-  // Techniker: nicht an die Region gebunden, sehen nur ihnen zugewiesene Wartungen
   if (me.role === 'tech') return itemsOf(o).some(x => itemTech(x) === me.u);
-  // Chef: eigene Region + Kunden anderer Regionen, bei denen einer seiner Techniker zugewiesen ist
   if (myRegions().indexOf(o.region) >= 0) return true;
   return itemsOf(o).some(x => { const t = itemTech(x); return !!(t && USERS[t] && myRegions().indexOf(USERS[t].region) >= 0); });
 }
@@ -939,23 +987,35 @@ function isOwnUserNode(u) {
 }
 
 /* ---------- MAP ---------- */
-// Versehentliches Zoomen der Seite (Pinch/Strg+Mausrad) verhindern; die Karte zoomt weiterhin selbst
 document.addEventListener('wheel', e => { if (e.ctrlKey && !(e.target.closest && e.target.closest('#lmap'))) e.preventDefault(); }, { passive:false });
 ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
 const HQ = [53.55, 10.0];
 const lmap = L.map('lmap', { zoomControl:false, minZoom:6, maxZoom:19, preferCanvas:true, wheelPxPerZoomLevel:90 }).setView(HQ, 8);
-// Ruhige helle Basiskarte (schnell, wenig Farben) + Beschriftung; alternativ Straßenkarte
 lmap.createPane('lblpane'); lmap.getPane('lblpane').style.zIndex = 450; lmap.getPane('lblpane').style.pointerEvents = 'none';
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 const esriTiles = (name, o) => L.tileLayer(ESRI + name + '/MapServer/tile/{z}/{y}/{x}', Object.assign({ maxZoom:19, keepBuffer:3 }, o));
 const baseLight = [esriTiles('Canvas/World_Light_Gray_Base', { maxNativeZoom:16, attribution:'Esri, HERE, Garmin' }), esriTiles('Canvas/World_Light_Gray_Reference', { maxNativeZoom:16, pane:'lblpane' })];
+const baseDark = [esriTiles('Canvas/World_Dark_Gray_Base', { maxNativeZoom:16, attribution:'Esri, HERE, Garmin' }), esriTiles('Canvas/World_Dark_Gray_Reference', { maxNativeZoom:16, pane:'lblpane' })];
 const baseStreet = [esriTiles('World_Street_Map', { attribution:'Esri, HERE, Garmin, OpenStreetMap-Mitwirkende' })];
 let baseMode = 'light';
-try { baseMode = localStorage.getItem('sm_base') === 'street' ? 'street' : 'light'; } catch (e) {}
+try {
+  const savedBase = localStorage.getItem('sm_base');
+  if (savedBase === 'dark' || savedBase === 'street' || savedBase === 'light') baseMode = savedBase;
+} catch (e) {}
 function setBase(m) {
-  baseLight.concat(baseStreet).forEach(l => { if (lmap.hasLayer(l)) lmap.removeLayer(l); });
-  (m === 'street' ? baseStreet : baseLight).forEach(l => l.addTo(lmap));
-  baseMode = m; try { localStorage.setItem('sm_base', m); } catch (e) {}
+  baseLight.concat(baseDark, baseStreet).forEach(l => { if (lmap.hasLayer(l)) lmap.removeLayer(l); });
+  const layers = m === 'dark' ? baseDark : m === 'street' ? baseStreet : baseLight;
+  layers.forEach(l => l.addTo(lmap));
+  baseMode = m;
+  const isDark = m === 'dark';
+  const mw = $('#mapwrap');
+  if (mw) mw.classList.toggle('map-dark', isDark);
+  const tb = $('#mapthemebtn');
+  if (tb) {
+    tb.innerHTML = isDark ? '☀ Hell' : '☾ Dunkel';
+    tb.title = isDark ? 'Zu hellem Kartenmodus wechseln' : 'Zu dunklem Kartenmodus wechseln';
+  }
+  try { localStorage.setItem('sm_base', m); } catch (e) {}
 }
 setBase(baseMode);
 
@@ -974,6 +1034,7 @@ const layer = L.layerGroup().addTo(lmap);
 const home = () => lmap.fitBounds([[52.95, 8.35], [55.05, 14.30]]);
 
 function markerState(o) {
+  if (isCustomerUnassigned(o)) return { own: false, wst: 'dim' };
   const own = isOwnRegion(o), wst = own ? (wstateForViewer(o) || 'normal') : 'dim';
   return { own, wst };
 }
@@ -982,7 +1043,6 @@ function iconFor(o) {
   const cls = 'dot' + (!own ? ' dim' : '') + (sel === o.id ? ' sel' : '') + (own && wst === 'over' ? ' blink' : own && wst === 'urg' ? ' blink-slow' : '');
   return L.divIcon({ className:'', iconSize:[18,18], iconAnchor:[9,9], html:`<div class="${cls}" style="--c:${own ? (WCOL[wst] || WCOL.normal) : '#9ca3af'}"></div>` });
 }
-// Marker werden nur einmal angelegt und bei Änderung aktualisiert (statt bei jedem Refresh neu aufzubauen)
 const markers = new Map();
 const lblText = o => o.n.replace('Siemens AG, ', 'Siemens ');
 function drawMap() {
@@ -1028,8 +1088,8 @@ function focus(id, openItemId = null) {
 }
 
 function renderLegend() {
-  const dot = (c, t, cls) => `<span><i style="background:${c}"></i>${t}</span>`;
-  $('#legend').innerHTML = dot(WCOL.ok, 'alles in Ordnung') + dot(WCOL.soon, 'fällig in ≤ 14 Tg.') + dot(WCOL.urg, 'fällig in ≤ 5 Tg. (blinkt langsam)') + dot(WCOL.over, 'überfällig (blinkt)') + (me && me.role === 'tech' ? '' : dot(WCOL.normal, 'ohne Wartung / anderer Bereich'));
+  const dot = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`;
+  $('#legend').innerHTML = dot(WCOL.ok, 'alles in Ordnung') + dot(WCOL.soon, 'fällig in ≤ 14 Tg.') + dot(WCOL.urg, 'fällig in ≤ 5 Tg. (blinkt langsam)') + dot(WCOL.over, 'überfällig (blinkt)') + dot('#9ca3af', 'nicht zugewiesen / anderer Bereich');
 }
 
 function itemSearchStr(x, o) {
@@ -1044,7 +1104,8 @@ function itemsOwnedBy(u) {
   if (usr.role === 'lead') {
     return ALLI.filter(x => {
       const o = byId(x.o), t = itemTech(x);
-      return (o && o.region === usr.region) || (t && USERS[t] && USERS[t].region === usr.region);
+      if (!t && o && o.unassigned) return false;
+      return (o && o.region === usr.region && !!t) || (t && USERS[t] && USERS[t].region === usr.region);
     });
   }
   return ALLI.filter(x => itemTech(x) === u);
@@ -1059,9 +1120,8 @@ function statBadge(items) {
   return items.length ? '<span style="color:var(--grn)">✓</span>' : '<span style="color:var(--mut)">–</span>';
 }
 
-
 /* ---------- TECHNIKER-KALENDER (Arbeitstage) ---------- */
-const calView = {};   // u -> { y, m }
+const calView = {};
 const MONTHS_DE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 
@@ -1123,7 +1183,7 @@ function userNodeHTML(u, q) {
     const userMatch = usr.name.toLowerCase().includes(q) || (reg.name || '').toLowerCase().includes(q) || depName.includes(q);
     if (!userMatch) items = items.filter(x => itemSearchStr(x, byId(x.o) || {}).includes(q));
   }
-  const roleName = usr.role === 'lead' ? 'Führungskraft' : techSpecLabel(u);
+  const roleName = usr.role === 'lead' ? leadTitle(usr) : techSpecLabel(u);
   const cls = 'user-node' + (own ? ' mine' : '') + (!canEx ? ' locked' : '');
   const depHtml = (usr.role === 'lead' && usr.deputy && USERS[usr.deputy])
     ? `<div class="dep-badge">Vertreter: ${esc(USERS[usr.deputy].name)} (${(REGIONS[USERS[usr.deputy].region]||{}).short||''})</div>` : '';
@@ -1222,11 +1282,12 @@ function techCustomers(u) {
 }
 function renderTechTree() {
   const techs = leadTechs();
-  if (!techs.length) { $('#list').innerHTML = '<div class="empty">Keine Techniker in Ihrem Bereich.</div>'; return; }
-  $('#list').innerHTML = techs.map(u => {
+  const unassCus = OBJ.filter(o => myRegions().includes(o.region) && isCustomerUnassigned(o)).sort((a, b) => a.n.localeCompare(b.n, 'de'));
+  if (!techs.length && !unassCus.length) { $('#list').innerHTML = '<div class="empty">Keine Techniker in Ihrem Bereich.</div>'; return; }
+  let html = techs.map(u => {
     const cs = techCustomers(u), open = expandedTL.has(u), st = worstState([].concat(...cs.map(c => c.its.map(istate))));
     let h = `<div class="user-node" style="margin-bottom:4px"><div class="user-hd" data-act="tltoggle" data-u="${u}" style="border-left-color:${WCOL[st]}">
-      <span class="caret">${open ? '▼' : '▶'}</span><span class="uname">${esc(USERS[u].name)}</span><span class="roletag">${esc(techSpecLabel(u))}</span>
+      <span class="caret">${open ? '▼' : '▶'}</span><span class="uname">${esc(USERS[u].name)}</span><span class="urole">${esc(techSpecLabel(u))}</span>
       <span class="ustat" style="color:${WCOL[st]};font-weight:700">${cs.length} Kunden</span></div>`;
     if (open) {
       h += '<div class="user-items">' + (cs.length ? cs.map(({ o, its }) => {
@@ -1241,6 +1302,26 @@ function renderTechTree() {
     }
     return h + '</div>';
   }).join('');
+
+  if (unassCus.length) {
+    const openU = expandedTL.has('__unassigned__');
+    html += `<div class="user-node unassigned" style="margin-bottom:4px"><div class="user-hd" data-act="tltoggle" data-u="__unassigned__" style="border-left-color:#94a3b8">
+      <span class="caret">${openU ? '▼' : '▶'}</span><span class="uname">Nicht zugewiesen</span><span class="urole">Virtuell / Offen</span>
+      <span class="ustat" style="color:#64748b;font-weight:700">${unassCus.length} Kunden</span></div>`;
+    if (openU) {
+      html += '<div class="user-items">' + unassCus.map(o => {
+        const its = itemsOf(o), k = '__unassigned__|' + o.id, co = expandedTLC.has(k);
+        let r = `<div class="subcat-node"><div class="subcat-hd" data-act="tlcust" data-k="${k}" data-o="${o.id}">
+          <span class="caret">${co ? '▼' : '▶'}</span><span class="subcat-title">${esc(o.n)}</span>
+          <span class="cat-meta">${its.length} Vertr.</span></div>`;
+        if (co) r += its.map(x => `<div class="tl-item" data-act="tlitem" data-o="${o.id}" data-it="${x.id}">
+          <i class="tl-dot" style="background:#94a3b8"></i><span class="pr">${esc(x.cat)}</span><span>${esc(x.name)}</span><span class="tl-d">nicht zugew.</span></div>`).join('');
+        return r + '</div>';
+      }).join('') + '</div>';
+    }
+    html += '</div>';
+  }
+  $('#list').innerHTML = html;
 }
 function custInfoHTML(o) {
   const its = itemsOf(o), uniq = f => Array.from(new Set(its.map(f).filter(Boolean)));
@@ -1264,6 +1345,8 @@ function renderCusList(q) {
     .sort((a,b) => {
       const ownDiff = (isOwnRegion(b) ? 1 : 0) - (isOwnRegion(a) ? 1 : 0);
       if (q && ownDiff !== 0) return ownDiff;
+      const unDiff = (isCustomerUnassigned(a) ? 1 : 0) - (isCustomerUnassigned(b) ? 1 : 0);
+      if (unDiff !== 0) return unDiff;
       return earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de');
     });
 
@@ -1272,27 +1355,30 @@ function renderCusList(q) {
 }
 function custMatches(q) {
   return OBJ.filter(o => (o.n + ' ' + o.a + ' ' + (o.eq || '')).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q)))
-    .sort((a, b) => ((isOwnRegion(b) ? 1 : 0) - (isOwnRegion(a) ? 1 : 0)) || a.n.localeCompare(b.n, 'de'));
+    .sort((a, b) => ((isOwnRegion(b) ? 1 : 0) - (isOwnRegion(a) ? 1 : 0)) || ((isCustomerUnassigned(a) ? 1 : 0) - (isCustomerUnassigned(b) ? 1 : 0)) || a.n.localeCompare(b.n, 'de'));
 }
 function custCardsHTML(list) {
   const isAdmin = me && me.role === 'admin';
   return list.map(o => {
-    const st = wstateForViewer(o) || 'normal', allIt = itemsOf(o);
+    const unass = isCustomerUnassigned(o);
+    const allIt = itemsOf(o);
     const it = (me && me.role === 'tech') ? allIt.filter(x => itemTech(x) === me.u) : allIt;
+    const isGray = unass || (me && me.role === 'tech' && !it.length);
+    const st = isGray ? 'normal' : (wstateForViewer(o) || 'normal');
     const ist = it.reduce((a,x) => a + iist(x), 0), soll = Math.max(1, it.reduce((a,x) => a + isoll(x), 0));
-    const hasOverb = it.some(isOverbooked) || ist > soll + 0.001, barCol = hasOverb ? 'var(--red)' : WCOL[st];
-    const stTxt = st==='over' ? 'überf.' : st==='urg' ? '≤ 5 Tg.' : st==='soon' ? 'bald' : st==='ok' ? 'ok' : 'normal';
-    const nextDue = earliestDueForViewer(o), dueTxt = Number.isFinite(nextDue) ? ' · fällig ' + fdate(nextDue) : '';
+    const hasOverb = !isGray && (it.some(isOverbooked) || ist > soll + 0.001), barCol = isGray ? '#94a3b8' : (hasOverb ? 'var(--red)' : WCOL[st]);
+    const stTxt = unass ? 'nicht zugew.' : (isGray ? 'fremd / offen' : (st==='over' ? 'überf.' : st==='urg' ? '≤ 5 Tg.' : st==='soon' ? 'bald' : st==='ok' ? 'ok' : 'normal'));
+    const nextDue = earliestDueForViewer(o), dueTxt = (!unass && Number.isFinite(nextDue)) ? ' · fällig ' + fdate(nextDue) : '';
     const wipTotal = allIt.reduce((a,x) => a + wipEntriesCount(x), 0);
     const wipPill = wipTotal ? `<span class="badge-wip">${wipTotal}× i.B.</span>` : '';
-    return `<div class="user-node" style="margin-bottom:4px">
-      <div class="user-hd" data-act="fitemobj" data-o="${o.id}" style="border-left-color:${RC(o.region)}">
+    return `<div class="user-node${isGray ? ' unassigned' : ''}" style="margin-bottom:4px">
+      <div class="user-hd" data-act="fitemobj" data-o="${o.id}" style="border-left-color:${isGray ? '#94a3b8' : RC(o.region)}">
         <span class="caret">›</span><span class="uname">${esc(o.n)}</span>${wipPill}
-        <span class="ustat" style="color:${WCOL[st]};font-weight:700">${stTxt}</span>
+        <span class="ustat" style="color:${isGray ? '#64748b' : WCOL[st]};font-weight:700">${stTxt}</span>
         ${isAdmin ? `<button type="button" class="btn ghost sm opt-btn" data-act="editcus" data-o="${o.id}">Optionen</button>` : ''}
       </div>
       <div style="padding:0 10px 7px;font-size:11px;color:var(--mut)">
-        ${esc(o.a)}<br>${it.length} eigene / ${allIt.length} Verträge${dueTxt}
+        ${esc(o.a)}<br>${unass ? (allIt.length + ' Verträge · kein Techniker zugewiesen') : (it.length + ' eigene / ' + allIt.length + ' Verträge' + dueTxt)}
         <div class="bar"><i style="width:${hasOverb ? 100 : (it.length ? Math.min(100, Math.round(ist/soll*100)) : 0)}%;background:${barCol}"></i></div>
       </div>
     </div>`;
@@ -1330,7 +1416,7 @@ function renderHeute(q) {
 }
 
 function renderReport() {
-  const V = (me && me.role === 'tech') ? ALLI.filter(x => itemTech(x) === me.u) : ALLI.filter(x => isOwnRegion(byId(x.o)));
+  const V = (me && me.role === 'tech') ? ALLI.filter(x => itemTech(x) === me.u) : ALLI.filter(x => !!itemTech(x) && isOwnRegion(byId(x.o)));
   const hs = V.reduce((a,x) => a + isoll(x), 0), hi = V.reduce((a,x) => a + Math.min(iist(x), isoll(x)), 0);
   const ov = V.filter(x => istate(x) === 'over').length, soon = V.filter(x => ['soon','urg'].indexOf(istate(x)) >= 0).length;
   const wips = visibleWipEntries();
@@ -1384,18 +1470,20 @@ function itemAccordionHTML(x) {
   const o = byId(x.o), w = wOf(x), d = idue(x);
   const wipEnt = curEnt(x).filter(e => e.status === 'wip').sort((a,b) => b.d - a.d);
   const canEdit = me && (me.role === 'admin' || me.role === 'lead');
-  const assigned = itemTech(x), autoTech = techOf(o, x.cat);
+  const assigned = itemTech(x), autoTech = (o && o.unassigned) ? '' : techOf(o, x.cat);
   const ist = iist(x), soll = isoll(x), overb = isOverbooked(x), mine = isMyTodo(x);
-  const st = mine ? istate(x) : 'normal', open = expandedDetailItems.has(String(x.id));
+  const st = (mine && !!assigned) ? istate(x) : 'normal', open = expandedDetailItems.has(String(x.id));
 
   let statusText = 'im Plan';
-  if (!mine) statusText = assigned ? ('fester Auftrag von ' + tnm(assigned)) : 'nicht zugewiesen';
+  if (!assigned) statusText = 'nicht zugewiesen';
+  else if (!mine) statusText = 'fester Auftrag von ' + tnm(assigned);
   else if (st === 'over') statusText = 'überfällig seit ' + Math.max(1, Math.ceil((Date.now()-d)/DAY)) + ' Tg.';
   else if (st === 'soon' || st === 'urg') statusText = 'fällig in ' + Math.max(0, Math.ceil((d-Date.now())/DAY)) + ' Tg.';
 
+  const autoLabel = autoTech ? `Automatisch (${esc(tnm(autoTech))})` : 'Automatisch (nicht zugewiesen)';
   let techControl = canEdit
-    ? `<div class="tech-inline"><span>Fest zugewiesen:</span><select data-act="settech" data-it="${x.id}"><option value=""${!w.tech ? ' selected' : ''}>Automatisch (${esc(tnm(autoTech)||'keiner')})</option>${techList().map(u => `<option value="${u}"${w.tech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techSpecLabel(u))}, ${(REGIONS[USERS[u].region]||{}).short||''})</option>`).join('')}</select></div>`
-    : `<div class="kv"><span>Fest zugewiesen:</span> <b>${esc(tnm(assigned)||'–')}</b>${assigned ? ' (' + esc(techSpecLabel(assigned)) + ')' : ''}</div>`;
+    ? `<div class="tech-inline"><span>Fest zugewiesen:</span><select data-act="settech" data-it="${x.id}"><option value=""${!w.tech ? ' selected' : ''}>${autoLabel}</option><option value="__none__"${w.tech === '__none__' ? ' selected' : ''}>Nicht zugewiesen</option>${techList().map(u => `<option value="${u}"${w.tech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techSpecLabel(u))}, ${(REGIONS[USERS[u].region]||{}).short||''})</option>`).join('')}</select></div>`
+    : `<div class="kv"><span>Fest zugewiesen:</span> <b>${esc(assigned ? tnm(assigned) : 'nicht zugewiesen')}</b>${assigned ? ' (' + esc(techSpecLabel(assigned)) + ')' : ''}</div>`;
 
   const wipPill = wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : '';
   const replPill = hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : '';
@@ -1408,7 +1496,7 @@ function itemAccordionHTML(x) {
   return `<div class="acc-item ${itemCls}">
     <div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${wipPill}${replPill}${obPill}<span class="hmeta" style="${overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>
     ${open ? `<div class="acc-body">
-      <div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${mine ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div>
+      <div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${(mine && !!assigned) ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div>
       <div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartungsvertrag &amp; Komponenten öffnen">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div>
       ${ordHTML(x)}
       ${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}
@@ -1460,7 +1548,7 @@ function renderDetail() {
   d.hidden = false;
   const totalHist = visibleHistEvents(o).length;
   const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
-  d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span> · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}
+  d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${isCustomerUnassigned(o) ? ' · <span style="color:#64748b;font-weight:700">nicht zugewiesen</span>' : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}
     <div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='his'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="his">Historie (${totalHist})</button></div>
     ${mode === 'war' ? wartBody(o) : histBody(o)}`;
 }
@@ -1468,7 +1556,7 @@ function renderDetail() {
 function updateHeaderWho() {
   if (!me) return;
   const regName = me.region && REGIONS[me.region] ? REGIONS[me.region].name : 'Alle Regionen';
-  const specTxt = me.role === 'tech' ? ' · ' + techSpecLabel(me.u) : (me.role === 'lead' ? ' · Führungskraft' : ' · Leitstelle');
+  const specTxt = me.role === 'tech' ? ' · ' + techSpecLabel(me.u) : (me.role === 'lead' ? ' · ' + leadTitle(me) : ' · Leitstelle');
   const depTxt = (me.role === 'lead' && me.deputy && USERS[me.deputy]) ? ' · Vertreter: ' + USERS[me.deputy].name + ' (' + (REGIONS[USERS[me.deputy].region]||{}).short + ')' : '';
   $('#who').textContent = me.name + specTxt + ' · ' + regName + depTxt;
 }
@@ -1567,7 +1655,7 @@ async function checkSupabaseSessionAndEnter(fromPasswordLogin = false) {
     sb.auth.updateUser({ data: { pw_set: true } }).catch(() => {});
   }
 
- const uid = session.user.id;
+  const uid = session.user.id;
   let { data: prof, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
   if (!error && !prof) {
     const res = await sb.rpc('ensure_my_profile');
@@ -1595,7 +1683,9 @@ async function checkSupabaseSessionAndEnter(fromPasswordLogin = false) {
   await loadProfilesFromSupabase();
   await loadAppStateFromSupabase();
   setupRealtime();
-  enterAppWithUser(Object.assign({}, USERS[uid] || { role:prof.role, name:prof.name, email:prof.email, region:nreg(prof.region), spec:prof.spec }, { u:uid }));
+  const normRole = (prof.role === 'projektleiter' || prof.role === 'bauleiter') ? 'lead' : prof.role;
+  const normSpec = prof.role === 'projektleiter' ? ['Projektleiter'] : prof.role === 'bauleiter' ? ['Bauleiter'] : prof.spec;
+  enterAppWithUser(Object.assign({}, USERS[uid] || { role:normRole, name:prof.name, email:prof.email, region:nreg(prof.region), spec:normSpec }, { u:uid }));
 }
 
 $('#spsave').onclick = async () => {
@@ -1736,7 +1826,6 @@ $('#rscancel').onclick = async () => {
   showAuthScreen('#login');
 };
 
-// Abgelaufener / ungültiger Link aus der E-Mail
 if (/error_code=|error=access_denied/.test(location.hash + '&' + location.search)) {
   $('#err').textContent = 'Der Link ist ungültig oder abgelaufen. Bitte unter „Passwort vergessen?“ einen neuen anfordern.';
   history.replaceState(null, '', pageUrl());
@@ -1756,21 +1845,34 @@ if (USE_SUPABASE && sb) {
 /* ---------- LEITSTELLE: BENUTZER & FREIGABEN ---------- */
 function profilePresetValue(p) {
   if (p.role === 'admin') return 'admin';
-  if (p.role === 'lead') return 'lead';
+  if (p.role === 'projektleiter') return 'projektleiter';
+  if (p.role === 'bauleiter') return 'bauleiter';
   const sp = Array.isArray(p.spec) ? p.spec : ['BMA'];
-  if (sp.includes('BMA') && sp.includes('EMA') && sp.includes('Comfort')) return 'all';
-  if (sp.includes('BMA') && sp.includes('EMA')) return 'bma_ema';
-  if (sp.includes('EMA')) return 'ema';
-  if (sp.includes('Comfort')) return 'comfort';
+  if (p.role === 'lead') {
+    if (sp.includes('Projektleiter')) return 'projektleiter';
+    if (sp.includes('Bauleiter')) return 'bauleiter';
+    return 'lead';
+  }
+  const hasB = sp.includes('BMA'), hasE = sp.includes('EMA'), hasC = sp.includes('Comfort');
+  if (hasB && hasE && hasC) return 'all';
+  if (hasB && hasE) return 'bma_ema';
+  if (hasB && hasC) return 'bma_comfort';
+  if (hasE && hasC) return 'ema_comfort';
+  if (hasE) return 'ema';
+  if (hasC) return 'comfort';
   return 'bma';
 }
 function presetToRoleSpec(val) {
-  if (val === 'admin') return { role:'admin', spec:['BMA','EMA','Comfort'] };
-  if (val === 'lead')  return { role:'lead',  spec:['BMA','EMA','Comfort'] };
-  if (val === 'all')   return { role:'tech',  spec:['BMA','EMA','Comfort'] };
-  if (val === 'bma_ema') return { role:'tech', spec:['BMA','EMA'] };
-  if (val === 'ema')   return { role:'tech',  spec:['EMA'] };
-  if (val === 'comfort') return { role:'tech', spec:['Comfort'] };
+  if (val === 'admin')         return { role:'admin', spec:['BMA','EMA','Comfort'] };
+  if (val === 'lead')          return { role:'lead',  spec:['BMA','EMA','Comfort'] };
+  if (val === 'projektleiter') return { role:'lead',  spec:['Projektleiter'] };
+  if (val === 'bauleiter')     return { role:'lead',  spec:['Bauleiter'] };
+  if (val === 'all')           return { role:'tech',  spec:['BMA','EMA','Comfort'] };
+  if (val === 'bma_ema')       return { role:'tech',  spec:['BMA','EMA'] };
+  if (val === 'bma_comfort')   return { role:'tech',  spec:['BMA','Comfort'] };
+  if (val === 'ema_comfort')   return { role:'tech',  spec:['EMA','Comfort'] };
+  if (val === 'ema')           return { role:'tech',  spec:['EMA'] };
+  if (val === 'comfort')       return { role:'tech',  spec:['Comfort'] };
   return { role:'tech', spec:['BMA'] };
 }
 function userCardHTML(p) {
@@ -1786,8 +1888,12 @@ function userCardHTML(p) {
         <option value="ema"${preset==='ema'?' selected':''}>Techniker – EMA</option>
         <option value="comfort"${preset==='comfort'?' selected':''}>Techniker – Comfort</option>
         <option value="bma_ema"${preset==='bma_ema'?' selected':''}>Techniker – BMA &amp; EMA</option>
+        <option value="bma_comfort"${preset==='bma_comfort'?' selected':''}>Techniker – BMA &amp; Comfort</option>
+        <option value="ema_comfort"${preset==='ema_comfort'?' selected':''}>Techniker – EMA &amp; Comfort</option>
         <option value="all"${preset==='all'?' selected':''}>Techniker – Alle (BMA/EMA/Comfort)</option>
         <option value="lead"${preset==='lead'?' selected':''}>Chef / Führungskraft</option>
+        <option value="projektleiter"${preset==='projektleiter'?' selected':''}>Projektleiter</option>
+        <option value="bauleiter"${preset==='bauleiter'?' selected':''}>Bauleiter</option>
         <option value="admin"${preset==='admin'?' selected':''}>Leitstelle (Admin)</option>
       </select>
       <select class="u-reg-sel">${regOpts}</select>
@@ -1835,7 +1941,7 @@ document.addEventListener('change', e => {
   if (!w) return;
   if (el.value) w.tech = el.value; else delete w.tech;
   save(); refresh();
-  toast(el.value ? 'Wartung fest zugewiesen an ' + tnm(el.value) + '.' : 'Wartung auf automatische Zuweisung gestellt.', true);
+  toast(el.value === '__none__' ? 'Wartung auf „Nicht zugewiesen“ gesetzt.' : (el.value ? 'Wartung fest zugewiesen an ' + tnm(el.value) + '.' : 'Wartung auf automatische Zuweisung gestellt.'), true);
 });
 
 document.addEventListener('click', e => {
@@ -1888,7 +1994,8 @@ document.addEventListener('click', e => {
     if (wdCtx && wdCtx.it === it && wdCtx.eid === eid) { wdCtx = null; $('#wdetailmodal').hidden = true; }
     save(); refresh(); toast('Eintrag gelöscht.', true);
   }
-  else if (t === 'basemap') setBase(baseMode === 'light' ? 'street' : 'light');
+  else if (t === 'maptheme') setBase(baseMode === 'dark' ? 'light' : 'dark');
+  else if (t === 'basemap') setBase(baseMode === 'street' ? 'light' : 'street');
   else if (t === 'zin') lmap.zoomIn();
   else if (t === 'zout') lmap.zoomOut();
   else if (t === 'home') home();
@@ -1904,8 +2011,6 @@ $('#tRep').onclick = () => { tab = 'rep'; renderSide(); };
 $('#q').oninput = () => renderSide();
 
 /* ---------- ZEITEN & STUNDEN BUCHEN ---------- */
-
-/* ---------- ZEITÜBERSCHNEIDUNG ---------- */
 function entRange(e) { const st = e.tw0 || e.d; return [st, e.tw1 || (st + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000))]; }
 function overlapMsg(u, w0, w1, skipEid) {
   if (!u || !w0 || !w1 || w1 <= w0) return '';
@@ -1991,6 +2096,16 @@ function hsum() {
 ['#hf0','#hw0','#hw1','#hf1','#hpause'].forEach(q => { const el = $(q); if (el) el.oninput = hsum; });
 $('#hwho').onchange = hsum;
 $('#hcancel').onclick = () => { $('#hmodal').hidden = true; };
+$('#hgo').onclick = () => {
+  const x = ALLI.find(v => v.id === hCtx); if (!x) return;
+  const u = (me.role === 'tech') ? me.u : ($('#hwho').value || me.u);
+  const f0 = tv('#hf0'), w0 = tv('#hw0'), w1 = tv('#hw1'), f1 = tv('#hf1'), pMin = Math.max(0, parseInt($('#hpause').value || '0', 10) || 0), nt = $('#hnote').value.trim();
+  const timeErr = validateTimes(f0, w0, w1, f1, pMin);
+  if (timeErr) { $('#herr').textContent = timeErr; return; }
+  const ovH = overlapMsg(u, w0, w1, 0); if (ovH) { $('#herr').textContent = ovH; return; }
+  if (!nt) { $('#herr').textContent = 'Bitte Kommentar eingeben.'; return; }
+  const h = Math.round(((w1 - w0 - pMin * 60000) / 3600000) * 100) / 100;
+  const fz = Math.round(((f0 ? w0-f0 : 0) + (f1 ? f1-w1 : 0)) / 3600000 * 10
 $('#hgo').onclick = () => {
   const x = ALLI.find(v => v.id === hCtx); if (!x) return;
   const u = (me.role === 'tech') ? me.u : ($('#hwho').value || me.u);
@@ -2291,11 +2406,11 @@ $('#settingsbtn').onclick = () => {
 };
 function depItemHTML(u, currentDep) {
   const usr = USERS[u], reg = REGIONS[usr.region] || REGIONS.HH, isLead = usr.role === 'lead';
-  return `<label class="dep-item"><input type="radio" name="dep" value="${u}" ${currentDep === u ? 'checked' : ''}><span class="dep-name">${esc(usr.name)}</span><span class="dep-role${isLead ? ' lead' : ''}">${esc(isLead ? 'Führungskraft' : techSpecLabel(u))}</span><span class="dep-reg" style="background:${reg.color}">${reg.short}</span></label>`;
+  return `<label class="dep-item"><input type="radio" name="dep" value="${u}" ${currentDep === u ? 'checked' : ''}><span class="dep-name">${esc(usr.name)}</span><span class="dep-role${isLead ? ' lead' : ''}">${esc(isLead ? leadTitle(usr) : techSpecLabel(u))}</span><span class="dep-reg" style="background:${reg.color}">${reg.short}</span></label>`;
 }
 function renderDepList(searchTerm) {
   const q = (searchTerm || '').trim().toLowerCase(), currentDep = USERS[me.u].deputy || '';
-  const matchUser = u => !q || USERS[u].name.toLowerCase().includes(q) || (USERS[u].role === 'lead' ? 'führungskraft' : techSpecLabel(u)).toLowerCase().includes(q) || ((REGIONS[USERS[u].region]||{}).name||'').toLowerCase().includes(q);
+  const matchUser = u => !q || USERS[u].name.toLowerCase().includes(q) || (USERS[u].role === 'lead' ? leadTitle(USERS[u]) : techSpecLabel(u)).toLowerCase().includes(q) || ((REGIONS[USERS[u].region]||{}).name||'').toLowerCase().includes(q);
   const leads = leadList().filter(u => u !== me.u && matchUser(u)).sort((a,b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
   const techs = techList().filter(u => u !== me.u && matchUser(u)).sort((a,b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
   let html = `<label class="dep-item"><input type="radio" name="dep" value="" ${!currentDep ? 'checked' : ''}><span class="dep-name">– Kein Vertreter –</span></label>`;
@@ -2330,7 +2445,7 @@ function addCompRow(card, c = {}, focusNew = false) {
 function addCItemRow(opts = {}) {
   const cat = opts.cat || 'BMA', cnt = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s.value === cat).length + 1;
   const iv = opts.interval != null ? Number(opts.interval) : 3, iid = opts.id ? String(opts.id) : '', istHours = opts.ist != null ? opts.ist : 0, selTech = opts.tech || '';
-  const techOpts = `<option value=""${!selTech ? ' selected' : ''}>Automatisch (Region &amp; Fachbereich)</option>` + techList().map(u => `<option value="${u}"${selTech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techSpecLabel(u))}, ${(REGIONS[USERS[u].region]||{}).short||''})</option>`).join('');
+  const techOpts = `<option value=""${!selTech ? ' selected' : ''}>Automatisch (Region &amp; Fachbereich)</option><option value="__none__"${selTech === '__none__' ? ' selected' : ''}>Nicht zugewiesen</option>` + techList().map(u => `<option value="${u}"${selTech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techSpecLabel(u))}, ${(REGIONS[USERS[u].region]||{}).short||''})</option>`).join('');
   const card = document.createElement('div'); card.className = 'ci-card'; if (iid) card.dataset.iid = iid;
   card.innerHTML = `<button type="button" class="ci-rm" title="Entfernen">×</button>
     <div class="ci-grid"><div><label>Kategorie *</label><select class="ci-cat"><option value="BMA"${cat==='BMA'?' selected':''}>BMA</option><option value="EMA"${cat==='EMA'?' selected':''}>EMA</option><option value="Comfort"${cat==='Comfort'?' selected':''}>Comfort</option></select></div><div><label>Gebäude</label><input class="ci-bldg" value="${esc(opts.bldg != null ? opts.bldg : 'Gebäude A')}"></div></div>
@@ -2377,7 +2492,7 @@ function openCustomerModal(oid = null, jumpAddBma = false) {
     if (jumpAddBma) { const nc = addCItemRow({ cat:'BMA' }); $('#cmodal').hidden = false; requestAnimationFrame(() => nc.scrollIntoView({ behavior:'smooth', block:'center' })); return; }
   } else {
     $('#ctitle').textContent = 'Neuer Kunde mit Wartungsvertrag';
-    $('#creg').value = 'HH'; $('#cn').value = ''; $('#ca').value = ''; setCoordsForRegion('HH'); addCItemRow({ cat:'BMA' });
+    $('#creg').value = 'HH'; $('#cn').value = ''; $('#ca').value = ''; setCoordsForRegion('HH'); addCItemRow({ cat:'BMA', tech:'__none__' });
   }
   $('#cmodal').hidden = false;
 }
