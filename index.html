@@ -258,6 +258,13 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .cal-what .t{display:flex;align-items:center;gap:5px;font-weight:600}
 .cal-what .t span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-what .s{color:var(--mut);font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ord-box{margin:6px 0;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.ord-box summary{cursor:pointer;padding:4px 8px;font-size:11.5px;font-weight:600;color:var(--mut)}
+.ord-grid{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:5px 8px 6px;border-top:1px solid var(--line);font-size:11.5px}
+.ord-grid span{color:var(--mut)}.ord-grid b{font-weight:600;word-break:break-word}
+.ci-ord{margin-top:7px;border:1px dashed var(--line);border-radius:7px;padding:4px 8px;background:var(--panel)}
+.ci-ord summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--mut);padding:2px 0}
+.ci-ord .ci-grid{margin-top:6px}
 </style>
 </head>
 <body>
@@ -979,7 +986,7 @@ function renderLegend() {
 
 function itemSearchStr(x, o) {
   const replNames = irepls(x).map(c => c.name).join(' ');
-  return [o.n, o.a, o.eq, x.name, x.bldg, x.cat, x.contractNo, x.eq, x.asset, x.email, x.tel, replNames].filter(Boolean).join(' ').toLowerCase();
+  return [o.n, o.a, o.eq, x.name, x.bldg, x.cat, x.contractNo, x.eq, x.asset, x.email, x.tel, replNames].concat(Object.values(x.ord || {})).filter(Boolean).join(' ').toLowerCase();
 }
 
 /* ---------- SIDEBAR TREE ---------- */
@@ -1210,7 +1217,7 @@ function renderHeute(q) {
         html += `<div class="heu-card"><div class="heu-top" data-act="heufocus" data-o="${o.id}" data-it="${x.id}"><b>${esc(o.n)}</b><span class="badge-wip" style="margin-left:auto">${fh(e.h)}</span></div>
           <div class="heu-sub">${esc(x.name)} · ${esc(x.contractNo||'')} · ${fdate(e.d)} (${ftime(tStart)}–${ftime(tEnd)})</div>
           ${e.note ? `<div class="heu-note">${esc(e.note)}</div>` : ''}
-          <div class="ent-btns"><button type="button" class="btn ghost xs" data-act="edite" data-it="${x.id}" data-eid="${e.id}">✎ Bearbeiten</button><button type="button" class="btn ghost xs" data-act="heufocus" data-o="${o.id}" data-it="${x.id}">Auf Karte zeigen</button></div></div>`;
+          <div class="ent-btns"><button type="button" class="btn ghost xs" data-act="edite" data-it="${x.id}" data-eid="${e.id}">✎ Bearbeiten</button><button type="button" class="btn danger xs" data-act="dele" data-it="${x.id}" data-eid="${e.id}">🗑 Löschen</button><button type="button" class="btn ghost xs" data-act="heufocus" data-o="${o.id}" data-it="${x.id}">Auf Karte zeigen</button></div></div>`;
       });
       html += '</div>';
     }
@@ -1261,10 +1268,16 @@ function wipEntryHTML(x, e) {
     <div class="ent-top"><span>${fdate(e.d)} · ${esc(tnm(e.who))} · <b>${fh(e.h)}</b></span>${replCnt ? `<span class="badge-repl">${replCnt}× Tausch</span>` : ''}<span class="badge-wip">In Bearbeitung</span></div>
     <div class="ent-meta">Arbeitszeit: ${ftime(tStart)}–${ftime(tEnd)}${driveParts.length ? ' · ' + driveParts.join(' · ') : ''}</div>
     ${e.note ? `<div class="ent-note">${esc(e.note)}</div>` : ''}
-    <div class="ent-btns"><button type="button" class="btn ghost xs" data-act="edite" data-it="${x.id}" data-eid="${e.id}">✎ Bearbeiten</button></div>
+    <div class="ent-btns"><button type="button" class="btn ghost xs" data-act="edite" data-it="${x.id}" data-eid="${e.id}">✎ Bearbeiten</button><button type="button" class="btn danger xs" data-act="dele" data-it="${x.id}" data-eid="${e.id}">🗑 Löschen</button></div>
   </div>`;
 }
 
+const ORD_FIELDS = [['titel','Anfragetitel'],['anfNr','Anfragenummer'],['bestNr','Kundenbestellnummer'],['soNr','Service Order Number'],['kontakt','Kontakt'],['kAsset','Kunden-Asset'],['vertrag','Vertrag'],['vPos','Vertragsposition']];
+function ordHTML(x) {
+  const ord = x.ord || {}, rows = ORD_FIELDS.filter(([k]) => ord[k]);
+  if (!rows.length) return '';
+  return `<details class="ord-box"><summary>🔒 Auftragsdaten</summary><div class="ord-grid">${rows.map(([k, l]) => `<span>${l}</span><b>${esc(ord[k])}</b>`).join('')}</div></details>`;
+}
 function itemAccordionHTML(x) {
   const o = byId(x.o), w = wOf(x), d = idue(x);
   const wipEnt = curEnt(x).filter(e => e.status === 'wip').sort((a,b) => b.d - a.d);
@@ -1295,6 +1308,7 @@ function itemAccordionHTML(x) {
     ${open ? `<div class="acc-body">
       <div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${mine ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div>
       <div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartungsvertrag &amp; Komponenten öffnen">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div>
+      ${ordHTML(x)}
       ${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}
       <div class="bar"><i style="width:${overb ? 100 : pctOf(x)}%;background:${barCol}"></i></div>
       <div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>
@@ -1754,11 +1768,12 @@ document.addEventListener('click', e => {
     if (x && o && ent && ent.status !== 'wip') generateArbeitsberichtPDF(x, o, ent);
   }
   else if (t === 'dele') {
-    if (!me || (me.role !== 'admin' && me.role !== 'lead')) return;
+    if (!me) return;
     const it = +a.dataset.it, eid = +a.dataset.eid, w = S.wart[it];
     if (!w || !w.ent) return;
     const target = w.ent.find(en => en.id === eid);
-    if (!target || !canSeeEntry(target) || !confirm('Diesen Eintrag wirklich löschen?')) return;
+    const ownWip = !!target && target.status === 'wip' && target.who === me.u, isMgr = me.role === 'admin' || me.role === 'lead';
+    if (!target || !canSeeEntry(target) || !(ownWip || isMgr) || !confirm(ownWip ? 'Diese Buchung (In Bearbeitung) wirklich löschen?' : 'Diesen Eintrag wirklich löschen?')) return;
     w.ent = w.ent.filter(en => en.id !== eid);
     if (wdCtx && wdCtx.it === it && wdCtx.eid === eid) { wdCtx = null; $('#wdetailmodal').hidden = true; }
     save(); refresh(); toast('Eintrag gelöscht.', true);
@@ -2091,7 +2106,7 @@ function renderWartDetailModal(it, eid) {
     <div class="btns" style="margin-top:14px">
       ${!isWip ? `<button type="button" class="btn" data-act="pdfreport" data-it="${x.id}" data-eid="${ent.id}">⬇ Arbeitsbericht (PDF)</button>` : '<span class="hint" style="border:0;margin:0;padding:6px 0">Arbeitsbericht (PDF) erst nach dem Abschluss verfügbar.</span>'}
       ${(!isRepl && (isWip || canAdminOrLead)) ? `<button type="button" class="btn ghost" data-act="edite" data-it="${x.id}" data-eid="${ent.id}">✎ Bearbeiten</button>` : ''}
-      ${canAdminOrLead ? `<button type="button" class="btn danger" data-act="dele" data-it="${x.id}" data-eid="${ent.id}">🗑 Löschen</button>` : ''}
+      ${(canAdminOrLead || (isWip && ent.who === me.u)) ? `<button type="button" class="btn danger" data-act="dele" data-it="${x.id}" data-eid="${ent.id}">🗑 Löschen</button>` : ''}
     </div>`;
 }
 $('#wdclose').onclick = () => { wdCtx = null; $('#wdetailmodal').hidden = true; };
@@ -2211,6 +2226,8 @@ function addCItemRow(opts = {}) {
     <div class="ci-grid"><div><label>Anlagenname / Bezeichnung *</label><input class="ci-name" value="${esc(opts.name != null ? opts.name : `${ZN[cat] || cat} ${cnt}`)}"></div><div><label>Wartungsvertrag-Nr. *</label><input class="ci-cno" value="${esc(opts.contractNo != null ? opts.contractNo : randContract())}"></div></div>
     <div class="ci-grid"><div><label>EQ-Nr. *</label><input class="ci-eq" value="${esc(opts.eq != null ? opts.eq : String(1000200 + $('#citems').children.length + 1))}"></div><div><label>Asset-Nr. *</label><input class="ci-asset" value="${esc(opts.asset != null ? opts.asset : randAsset())}"></div></div>
     <div class="ci-grid"><div><label>E-Mail (Vertrag)</label><input class="ci-email" type="email" value="${esc(opts.email || '')}"></div><div><label>Telefon (Vertrag)</label><input class="ci-tel" type="tel" value="${esc(opts.tel || '')}"></div></div>
+    <details class="ci-ord"${(!iid || Object.keys(opts.ord || {}).length) ? ' open' : ''}><summary>Auftragsdaten (nur Leitstelle, für Techniker schreibgeschützt)</summary>
+      <div class="ci-grid">${ORD_FIELDS.map(([k, l]) => `<div><label>${l}${k === 'titel' ? ' *' : ''}</label><input class="co-${k}" value="${esc((opts.ord || {})[k] || '')}"></div>`).join('')}</div></details>
     <div class="ci-grid"><div><label>Soll (h) *</label><input class="ci-soll" type="number" min="0.5" max="500" step="0.5" value="${esc(opts.soll != null ? opts.soll : 12)}"></div><div><label>Techniker (fest)</label><select class="ci-tech">${techOpts}</select></div></div>
     <div class="ci-grid"><div><label>Prüfintervall *</label><select class="ci-iv"><option value="3"${iv===3?' selected':''}>3 Monate</option><option value="6"${iv===6?' selected':''}>6 Monate</option><option value="9"${iv===9?' selected':''}>9 Monate</option><option value="12"${iv===12?' selected':''}>Jährlich (12 Monate)</option></select></div><div><label>Fällig am *</label><input class="ci-due" type="date" value="${esc(fmtDateInput(opts.due || addMonths(Date.now(), iv)))}"></div></div>
     <div class="comp-sec"><div class="comp-sec-hd"><span>Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list"></div></div>
@@ -2244,7 +2261,7 @@ function openCustomerModal(oid = null, jumpAddBma = false) {
     $('#cn').value = o.n || ''; $('#creg').value = o.region || 'HHM'; $('#ca').value = o.a || '';
     $('#cla').value = Number(o.la).toFixed(4); $('#clo').value = Number(o.lo).toFixed(4);
     const existing = itemsOf(o);
-    if (existing.length) existing.forEach(x => addCItemRow({ id:x.id, cat:x.cat, bldg:x.bldg, name:x.name, contractNo:x.contractNo||randContract(), eq:x.eq||'', asset:x.asset||randAsset(), email:x.email||'', tel:x.tel||'', soll:isoll(x), interval:iiv(x), due:idue(x), ist:iist(x), tech:wOf(x).tech||'', repl:irepls(x) }));
+    if (existing.length) existing.forEach(x => addCItemRow({ id:x.id, cat:x.cat, bldg:x.bldg, name:x.name, contractNo:x.contractNo||randContract(), eq:x.eq||'', asset:x.asset||randAsset(), email:x.email||'', tel:x.tel||'', ord:x.ord||{}, soll:isoll(x), interval:iiv(x), due:idue(x), ist:iist(x), tech:wOf(x).tech||'', repl:irepls(x) }));
     else addCItemRow({ cat:'BMA' });
     if (jumpAddBma) { const nc = addCItemRow({ cat:'BMA' }); $('#cmodal').hidden = false; requestAnimationFrame(() => nc.scrollIntoView({ behavior:'smooth', block:'center' })); return; }
   } else {
@@ -2291,8 +2308,10 @@ $('#csave').onclick = () => {
       if (cnext && cnext <= cinst) { er.textContent = 'Der nächste Tauschtermin muss nach dem Installationsdatum liegen.'; return; }
       repl.push({ id: cr.dataset.cid ? +cr.dataset.cid : genCid++, name:cname, installed:cinst, next:cnext, years:cnext ? Math.max(1, Math.round((cnext - cinst) / (365.25 * DAY))) : 5 });
     }
+    const ordv = {}; ORD_FIELDS.forEach(([k]) => { const v = c.querySelector('.co-' + k).value.trim(); if (v) ordv[k] = v; });
+    if (!iid && !ordv.titel) { c.querySelector('.ci-ord').open = true; er.textContent = 'Bitte bei neuen Verträgen den Anfragetitel angeben.'; return; }
     if (!name || !eq || !Number.isFinite(soll) || soll <= 0 || !due) { er.textContent = 'Bitte bei allen Verträgen Name, EQ-Nr., Soll-Stunden (> 0) und Fälligkeitsdatum angeben.'; return; }
-    parsedItems.push({ iid, cat, bldg, name, contractNo, eq, asset, email, tel, soll, interval, due, tech, repl });
+    parsedItems.push({ iid, cat, bldg, name, contractNo, eq, asset, email, tel, ord:ordv, soll, interval, due, tech, repl });
   }
   S.obj = S.obj || []; S.objEdits = S.objEdits || {}; S.items = S.items || []; S.itemEdits = S.itemEdits || {}; S.delItems = S.delItems || []; S.wart = S.wart || {};
   S.iseq = Math.max(S.iseq || 10000, ...S.items.map(x => x.id));
@@ -2311,7 +2330,7 @@ $('#csave').onclick = () => {
       }
     });
     parsedItems.forEach(p => {
-      const fields = { cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, soll:p.soll, interval:p.interval, repl:p.repl };
+      const fields = { cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, ord:p.ord, soll:p.soll, interval:p.interval, repl:p.repl };
       if (p.iid) {
         const sIdx = S.items.findIndex(x => x.id === p.iid);
         if (sIdx >= 0) S.items[sIdx] = Object.assign({}, S.items[sIdx], fields); else S.itemEdits[p.iid] = fields;
@@ -2332,7 +2351,7 @@ $('#csave').onclick = () => {
     S.obj.push({ id:targetOid, n, a, la, lo, eq:firstEq, region, cs });
     parsedItems.forEach(p => {
       const nid = ++S.iseq;
-      S.items.push({ id:nid, o:targetOid, cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, soll:p.soll, interval:p.interval, repl:p.repl });
+      S.items.push({ id:nid, o:targetOid, cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, ord:p.ord, soll:p.soll, interval:p.interval, repl:p.repl });
       S.wart[nid] = { due:p.due, ent:[], repl:p.repl, tech:p.tech || '' };
     });
   }
