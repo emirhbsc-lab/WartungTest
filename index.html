@@ -26,7 +26,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:9px 0 3px}
 .lbox{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
 .brand{font-weight:800;font-size:17px;letter-spacing:.2px}.brand span{color:var(--acc)}
 .lbox p{color:var(--mut);margin:5px 0 4px;font-size:12.5px}
-.err{color:var(--red);min-height:18px;font-size:12px;margin-top:6px}
+.err{color:var(--red);min-height:18px;font-size:12px;margin-top:6px;white-space:pre-line}
 .okmsg{color:var(--grn);min-height:18px;font-size:12px;margin-top:6px;font-weight:600}
 .warn-box{background:#fff7ed;border:1px solid #fdba74;border-left:4px solid var(--red);color:#9a3412;border-radius:7px;padding:7px 9px;font-size:11.5px;margin-top:7px;font-weight:600;line-height:1.35}
 .hint{font-size:11.5px;color:var(--mut);border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
@@ -250,8 +250,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .cal-day.today{border-left-color:var(--amb)}
 .cal-day-hd{display:flex;align-items:center;gap:6px;padding:4px 8px;background:var(--soft);font-size:11.5px;font-weight:700}
 .cal-day-hd .cal-sum{margin-left:auto;color:var(--mut);font-weight:600}
-.cal-ent{display:grid;grid-template-columns:82px 1fr;gap:7px;padding:5px 8px;border-top:1px solid var(--line);cursor:pointer;font-size:11.5px}
-.cal-ent:hover{background:var(--soft)}
+.cal-ent{display:grid;grid-template-columns:82px 1fr;gap:7px;padding:5px 8px;border-top:1px solid var(--line);font-size:11.5px}
+.cal-day-hd{cursor:pointer}.cal-day-hd:hover{background:#e8eef2}
 .cal-time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cal-time small{display:block;font-weight:600;color:var(--mut);font-size:10.5px}
 .cal-what{min-width:0}
@@ -411,8 +411,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="hint" id="hinfo" style="border:0;margin:4px 0 0;padding:0"></div>
 <label for="hwho">Techniker</label>
 <select id="hwho"></select>
-<div class="two"><div><label for="hf0">Fahrtbeginn</label><input type="datetime-local" id="hf0"></div><div><label for="hw0">Beginn *</label><input type="datetime-local" id="hw0"></div></div>
-<div class="two"><div><label for="hw1">Ende *</label><input type="datetime-local" id="hw1"></div><div><label for="hf1">Fahrtende</label><input type="datetime-local" id="hf1"></div></div>
+<div class="two"><div><label for="hf0">Fahrtbeginn</label><input type="datetime-local" id="hf0"></div><div><label for="hw0">Arbeitsbeginn *</label><input type="datetime-local" id="hw0"></div></div>
+<div class="two"><div><label for="hw1">Arbeitsende *</label><input type="datetime-local" id="hw1"></div><div><label for="hf1">Fahrtende</label><input type="datetime-local" id="hf1"></div></div>
 <label for="hpause">Pause (Minuten)</label>
 <input type="number" id="hpause" min="0" max="480" step="5" value="0">
 <div class="hint" id="hsum" style="border:0;margin:5px 0 0;padding:0"></div>
@@ -429,8 +429,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="hint" id="einfo" style="border:0;margin:4px 0 6px;padding:0"></div>
 <label for="ewho">Techniker</label>
 <select id="ewho"></select>
-<div class="two"><div><label for="ef0">Fahrtbeginn</label><input type="datetime-local" id="ef0"></div><div><label for="ew0">Beginn *</label><input type="datetime-local" id="ew0"></div></div>
-<div class="two"><div><label for="ew1">Ende *</label><input type="datetime-local" id="ew1"></div><div><label for="ef1">Fahrtende</label><input type="datetime-local" id="ef1"></div></div>
+<div class="two"><div><label for="ef0">Fahrtbeginn</label><input type="datetime-local" id="ef0"></div><div><label for="ew0">Arbeitsbeginn *</label><input type="datetime-local" id="ew0"></div></div>
+<div class="two"><div><label for="ew1">Arbeitsende *</label><input type="datetime-local" id="ew1"></div><div><label for="ef1">Fahrtende</label><input type="datetime-local" id="ef1"></div></div>
 <label for="epause">Pause (Minuten)</label>
 <input type="number" id="epause" min="0" max="480" step="5" value="0">
 <div class="hint" id="esum" style="border:0;margin:5px 0 0;padding:0"></div>
@@ -1025,6 +1025,7 @@ function entriesOfUser(u, y, m) {
   });
   return res.sort((a, b) => a.t0 - b.t0);
 }
+const expandedCalDays = new Set();
 function calHTML(u) {
   const v = calMonthOf(u), list = entriesOfUser(u, v.y, v.m);
   const total = list.reduce((a, r) => a + (r.e.h || 0), 0);
@@ -1039,20 +1040,17 @@ function calHTML(u) {
   </div><div class="cal-days">`;
   if (!days.size) html += '<div class="empty" style="padding:10px">Keine Einträge in diesem Monat.</div>';
   days.forEach((rows, k) => {
-    const sum = rows.reduce((a, r) => a + (r.e.h || 0), 0);
+    const sum = rows.reduce((a, r) => a + (r.e.h || 0), 0), dk = u + '|' + k, open = expandedCalDays.has(dk);
     const dl = new Date(rows[0].t0).toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit' });
-    html += `<div class="cal-day${k === todayK ? ' today' : ''}"><div class="cal-day-hd"><span>${esc(dl)}</span><span class="cal-sum">${fh(sum)}</span></div>`;
-    rows.forEach(({ x, o, e, t0 }) => {
-      const isRepl = e.type === 'repl', isWip = e.status === 'wip';
-      const t1 = e.tw1 || (t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000));
+    html += `<div class="cal-day${k === todayK ? ' today' : ''}"><div class="cal-day-hd" data-act="caldaytoggle" data-k="${dk}"><span class="caret">${open ? '▼' : '▶'}</span><span>${esc(dl)}</span><span class="cal-sum">${fh(sum)}</span></div>`;
+    if (open) rows.forEach(({ x, o, e, t0 }) => {
+      const isRepl = e.type === 'repl', t1 = entRange(e)[1];
       const nextDay = dayKey(t1) !== dayKey(t0) ? ' <small>(+1 Tag)</small>' : '';
       const timeHtml = isRepl ? '<span class="cal-time">Tausch</span>' : `<span class="cal-time">${ftime(t0)}–${ftime(t1)}${nextDay}</span>`;
-      const travel = (!isRepl && (e.tf0 || e.tf1)) ? ' · Fahrt ' + (e.tf0 ? 'ab ' + ftime(e.tf0) : '') + (e.tf0 && e.tf1 ? ', ' : '') + (e.tf1 ? 'bis ' + ftime(e.tf1) : '') : '';
-      html += `<div class="cal-ent" data-act="openhist" data-it="${x.id}" data-eid="${e.id}">
-        ${timeHtml}
+      html += `<div class="cal-ent">${timeHtml}
         <div class="cal-what">
-          <div class="t"><span class="pr">${esc(x.cat)}</span><span class="n">${esc(o.n)}</span>${isWip ? '<span class="badge-wip">i.B.</span>' : ''}</div>
-          <div class="s">${esc(x.name)}${isRepl ? '' : ' · ' + fh(e.h || 0)}${esc(travel)}${e.note ? ' · ' + esc(e.note) : ''}</div>
+          <div class="t"><span class="pr">${esc(x.cat)}</span><span class="n">${esc(o.n)}</span>${e.status === 'wip' ? '<span class="badge-wip">i.B.</span>' : ''}</div>
+          <div class="s">${esc(x.name)}${isRepl ? '' : ' · ' + fh(e.h || 0)}</div>
         </div></div>`;
     });
     html += '</div>';
@@ -1734,6 +1732,7 @@ document.addEventListener('click', e => {
     else { v.m += (t === 'calnext' ? 1 : -1); if (v.m < 0) { v.m = 11; v.y--; } if (v.m > 11) { v.m = 0; v.y++; } }
     renderSide(); if (!$('#calmodal').hidden) renderCalModal();
   }
+  else if (t === 'caldaytoggle') { const k = a.dataset.k; if (expandedCalDays.has(k)) expandedCalDays.delete(k); else expandedCalDays.add(k); renderSide(); if (!$('#calmodal').hidden) renderCalModal(); }
   else if (t === 'cattoggle') { const ck = a.dataset.ck; if (expandedCat.has(ck)) expandedCat.delete(ck); else expandedCat.add(ck); renderSide(); }
   else if (t === 'heucat') { const cat = a.dataset.cat; if (closedHeuteCats.has(cat)) closedHeuteCats.delete(cat); else closedHeuteCats.add(cat); renderSide(); }
   else if (t === 'heufocus') focus(+a.dataset.o, +a.dataset.it);
@@ -1752,7 +1751,7 @@ document.addEventListener('click', e => {
   else if (t === 'edite') openEditModal(+a.dataset.it, +a.dataset.eid);
   else if (t === 'pdfreport') {
     const x = ALLI.find(v => v.id === +a.dataset.it), o = x && byId(x.o), ent = x && (wOf(x).ent || []).find(en => en.id === +a.dataset.eid);
-    if (x && o && ent) generateArbeitsberichtPDF(x, o, ent);
+    if (x && o && ent && ent.status !== 'wip') generateArbeitsberichtPDF(x, o, ent);
   }
   else if (t === 'dele') {
     if (!me || (me.role !== 'admin' && me.role !== 'lead')) return;
@@ -1779,8 +1778,29 @@ $('#tRep').onclick = () => { tab = 'rep'; renderSide(); };
 $('#q').oninput = () => renderSide();
 
 /* ---------- ZEITEN & STUNDEN BUCHEN ---------- */
+
+/* ---------- ZEITÜBERSCHNEIDUNG ---------- */
+function entRange(e) { const st = e.tw0 || e.d; return [st, e.tw1 || (st + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000))]; }
+function overlapMsg(u, w0, w1, skipEid) {
+  if (!u || !w0 || !w1 || w1 <= w0) return '';
+  const hits = [];
+  ALLI.forEach(x => {
+    const o = byId(x.o); if (!o) return;
+    (wOf(x).ent || []).forEach(e => {
+      if (e.who !== u || e.type === 'repl' || e.id === skipEid || !canSeeEntry(e)) return;
+      const [a, b] = entRange(e);
+      if (a < w1 && w0 < b) hits.push({ a, b, o, x });
+    });
+  });
+  if (!hits.length) return '';
+  hits.sort((p, q) => p.a - q.a);
+  const dm = t => new Date(t).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' });
+  return '⚠ ' + (u === me.u ? 'Sie sind' : tnm(u) + ' ist') + ' in diesem Zeitraum bereits gebucht:\n' +
+    hits.slice(0, 4).map(h => dm(h.a) + ' ' + ftime(h.a) + '–' + ftime(h.b) + ' · ' + h.o.n + ' · ' + h.x.name).join('\n');
+}
+
 function validateTimes(f0, w0, w1, f1, pMin) {
-  if (!w0 || !w1) return 'Bitte Beginn und Ende eingeben.';
+  if (!w0 || !w1) return 'Bitte Arbeitsbeginn und Arbeitsende eingeben.';
   if (f0 && f0 > w0) return 'Fahrtbeginn darf nicht nach Arbeitsbeginn liegen.';
   if (w1 <= w0) return 'Arbeitsende muss nach Arbeitsbeginn liegen.';
   if (w1 - w0 > 24 * 3600000) return 'Max. 24 Stunden.';
@@ -1829,16 +1849,21 @@ function openHoursModal(it) {
   $('#hinfo').textContent = byId(x.o).n + ' · ' + x.bldg + ' · ' + x.name + ' · Soll ' + fh(isoll(x)) + ' · Ist ' + fh(iist(x)) + extraNote;
   $('#hwho').value = USERS[defaultWho] ? defaultWho : me.u;
   const n = Date.now();
-  $('#hf0').value = ''; $('#hw0').value = loc(n - 3600000); $('#hw1').value = loc(n); $('#hf1').value = ''; $('#hpause').value = 0; $('#hnote').value = '';
+  const dU = USERS[defaultWho] ? defaultWho : me.u, day0 = new Date(n); day0.setHours(0, 0, 0, 0);
+  let prevEnd = 0;
+  ALLI.forEach(v => (wOf(v).ent || []).forEach(e => { if (e.who === dU && e.type !== 'repl' && canSeeEntry(e)) { const b = entRange(e)[1]; if (b <= n && b >= day0.getTime() && b > prevEnd) prevEnd = b; } }));
+  $('#hf0').value = ''; $('#hw0').value = prevEnd ? loc(prevEnd) : ''; $('#hw1').value = loc(n); $('#hf1').value = ''; $('#hpause').value = 0; $('#hnote').value = '';
   hsum(); $('#hmodal').hidden = false;
 }
 function hsum() {
   const f0 = tv('#hf0'), w0 = tv('#hw0'), w1 = tv('#hw1'), f1 = tv('#hf1'), pMin = Math.max(0, parseInt($('#hpause').value || '0', 10) || 0);
   $('#hsum').textContent = calcTimeSummaryText(f0, w0, w1, f1, pMin);
+  $('#herr').textContent = overlapMsg((me.role === 'tech') ? me.u : ($('#hwho').value || me.u), w0, w1, 0);
   const x = ALLI.find(v => v.id === hCtx), netMs = (w0 && w1 && w1 > w0) ? Math.max(0, (w1 - w0) - pMin * 60000) : 0;
   updateOverbookWarning($('#hwarn'), x, Math.round((netMs / 3600000) * 100) / 100, 0);
 }
 ['#hf0','#hw0','#hw1','#hf1','#hpause'].forEach(q => { const el = $(q); if (el) el.oninput = hsum; });
+$('#hwho').onchange = hsum;
 $('#hcancel').onclick = () => { $('#hmodal').hidden = true; };
 $('#hgo').onclick = () => {
   const x = ALLI.find(v => v.id === hCtx); if (!x) return;
@@ -1846,6 +1871,7 @@ $('#hgo').onclick = () => {
   const f0 = tv('#hf0'), w0 = tv('#hw0'), w1 = tv('#hw1'), f1 = tv('#hf1'), pMin = Math.max(0, parseInt($('#hpause').value || '0', 10) || 0), nt = $('#hnote').value.trim();
   const timeErr = validateTimes(f0, w0, w1, f1, pMin);
   if (timeErr) { $('#herr').textContent = timeErr; return; }
+  const ovH = overlapMsg(u, w0, w1, 0); if (ovH) { $('#herr').textContent = ovH; return; }
   if (!nt) { $('#herr').textContent = 'Bitte Kommentar eingeben.'; return; }
   const h = Math.round(((w1 - w0 - pMin * 60000) / 3600000) * 100) / 100;
   const fz = Math.round(((f0 ? w0-f0 : 0) + (f1 ? f1-w1 : 0)) / 3600000 * 100) / 100;
@@ -1916,6 +1942,10 @@ function esum() {
   const f0 = tv('#ef0'), w0 = tv('#ew0'), w1 = tv('#ew1'), f1 = tv('#ef1'), pMin = Math.max(0, parseInt($('#epause').value || '0', 10) || 0);
   $('#esum').textContent = calcTimeSummaryText(f0, w0, w1, f1, pMin);
   if (editCtx) {
+    const ox = ALLI.find(v => v.id === editCtx.it), oe = ox ? (wOf(ox).ent || []).find(e => e.id === editCtx.eid) : null;
+    $('#eerr').textContent = overlapMsg((me.role === 'tech') ? me.u : ($('#ewho').value || (oe && oe.who) || me.u), w0, w1, editCtx.eid);
+  }
+  if (editCtx) {
     const x = ALLI.find(v => v.id === editCtx.it), oldEnt = x ? (wOf(x).ent || []).find(e => e.id === editCtx.eid) : null;
     const subH = (oldEnt && canSeeEntry(oldEnt) && oldEnt.pd === idue(x)) ? oldEnt.h : 0;
     const netMs = (w0 && w1 && w1 > w0) ? Math.max(0, (w1 - w0) - pMin * 60000) : 0;
@@ -1937,6 +1967,7 @@ function collectEditPayload() {
   const f0 = tv('#ef0'), w0 = tv('#ew0'), w1 = tv('#ew1'), f1 = tv('#ef1'), pauseMin = Math.max(0, parseInt($('#epause').value || '0', 10) || 0), nt = $('#enote').value.trim();
   const timeErr = validateTimes(f0, w0, w1, f1, pauseMin);
   if (timeErr) { er.textContent = timeErr; return null; }
+  const ovE = overlapMsg(u, w0, w1, w.ent[idx].id); if (ovE) { er.textContent = ovE; return null; }
   if (!nt) { er.textContent = 'Bitte Kommentar eingeben.'; return null; }
 
   const replacedComps = [], currentRepls = irepls(x).map(c => Object.assign({}, c));
@@ -2054,11 +2085,11 @@ function renderWartDetailModal(it, eid) {
     <div style="font-size:11.5px;color:var(--mut);margin-top:2px">${fdate(ent.d)}, ${ftime(ent.d)} · ${esc(o.n)}</div>
     <div class="rep-sec"><div class="rep-sec-t">Kunde &amp; Anlage</div><div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Adresse</div><div class="rv">${esc(o.a)}</div><div class="rl">Anlage</div><div class="rv"><span class="pr">${esc(x.cat)}</span> ${esc(x.name)} (${esc(x.bldg)})</div><div class="rl">Vertrag / EQ / Asset</div><div class="rv">${esc(x.contractNo||'–')} · EQ ${esc(x.eq||'–')} · Asset ${esc(x.asset||'–')}</div><div class="rl">Telefon / E-Mail</div><div class="rv">${esc(x.tel||'–')} · ${esc(x.email||'–')}</div></div></div>
     <div class="rep-sec"><div class="rep-sec-t">Einsatz</div><div class="rep-grid"><div class="rl">Verantwortlich</div><div class="rv"><b>${esc(tnm(ent.who))}</b></div><div class="rl">Fest zugewiesen</div><div class="rv">${esc(tnm(itemTech(x)))}</div><div class="rl">Prüfintervall / Fällig</div><div class="rv">${esc(intervalLabel(iiv(x)))} · ${fdate(ent.pd || idue(x))}</div></div></div>
-    ${!isRepl ? `<div class="rep-sec"><div class="rep-sec-t">Zeiten</div><div class="rep-grid"><div class="rl">Fahrtbeginn</div><div class="rv">${ent.tf0 ? fdate(ent.tf0) + ', ' + ftime(ent.tf0) : '–'}</div><div class="rl">Beginn Wartung</div><div class="rv">${fdate(tStart)}, ${ftime(tStart)}</div><div class="rl">Ende Wartung</div><div class="rv">${fdate(tEnd)}, ${ftime(tEnd)}</div><div class="rl">Ende der Fahrt</div><div class="rv">${ent.tf1 ? fdate(ent.tf1) + ', ' + ftime(ent.tf1) : '–'}</div><div class="rl">Anfahrt / Pause / Rückf.</div><div class="rv">${anfahrtMin != null ? anfahrtMin + ' Min.' : '–'} · Pause ${pauseMin} Min. · ${rueckMin != null ? rueckMin + ' Min.' : '–'}</div><div class="rl">Arbeitszeit / Gesamt</div><div class="rv"><b>${fh(ent.h)}</b> · Gesamt ${fh(totalHrs)}</div></div></div>` : ''}
+    ${!isRepl ? `<div class="rep-sec"><div class="rep-sec-t">Zeiten</div><div class="rep-grid"><div class="rl">Fahrtbeginn</div><div class="rv">${ent.tf0 ? fdate(ent.tf0) + ', ' + ftime(ent.tf0) : '–'}</div><div class="rl">Arbeitsbeginn</div><div class="rv">${fdate(tStart)}, ${ftime(tStart)}</div><div class="rl">Arbeitsende</div><div class="rv">${fdate(tEnd)}, ${ftime(tEnd)}</div><div class="rl">Ende der Fahrt</div><div class="rv">${ent.tf1 ? fdate(ent.tf1) + ', ' + ftime(ent.tf1) : '–'}</div><div class="rl">Anfahrt / Pause / Rückf.</div><div class="rv">${anfahrtMin != null ? anfahrtMin + ' Min.' : '–'} · Pause ${pauseMin} Min. · ${rueckMin != null ? rueckMin + ' Min.' : '–'}</div><div class="rl">Arbeitszeit / Gesamt</div><div class="rv"><b>${fh(ent.h)}</b> · Gesamt ${fh(totalHrs)}</div></div></div>` : ''}
     <div class="rep-sec"><div class="rep-sec-t">Komponenten-Tausch</div><div class="rep-grid">${replHTML}</div></div>
     <div class="rep-sec"><div class="rep-sec-t">Kommentar</div><div class="rep-kom">${esc(ent.note || '–')}</div></div>
     <div class="btns" style="margin-top:14px">
-      <button type="button" class="btn" data-act="pdfreport" data-it="${x.id}" data-eid="${ent.id}">⬇ Arbeitsbericht (PDF)</button>
+      ${!isWip ? `<button type="button" class="btn" data-act="pdfreport" data-it="${x.id}" data-eid="${ent.id}">⬇ Arbeitsbericht (PDF)</button>` : '<span class="hint" style="border:0;margin:0;padding:6px 0">Arbeitsbericht (PDF) erst nach dem Abschluss verfügbar.</span>'}
       ${(!isRepl && (isWip || canAdminOrLead)) ? `<button type="button" class="btn ghost" data-act="edite" data-it="${x.id}" data-eid="${ent.id}">✎ Bearbeiten</button>` : ''}
       ${canAdminOrLead ? `<button type="button" class="btn danger" data-act="dele" data-it="${x.id}" data-eid="${ent.id}">🗑 Löschen</button>` : ''}
     </div>`;
@@ -2077,7 +2108,7 @@ function generateArbeitsberichtPDF(x, o, ent) {
   if (!window.jspdf || !window.jspdf.jsPDF) {
     const win = window.open('', '_blank', 'width=820,height=1000');
     if (!win) { toast('Popup blockiert.'); return; }
-    win.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Arbeitsbericht Nr. ${nr}</title><style>body{font-family:Arial,sans-serif;margin:0;color:#13222b}.bar{background:#007f86;color:#fff;padding:14px 28px;font-weight:700;font-size:15px}.wrap{padding:26px 28px}.hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}h1{margin:0;font-size:26px}.sec{margin-top:16px}.st{color:#007f86;font-weight:700;font-size:13px;border-bottom:1px solid #d9e1e6;padding-bottom:4px;margin-bottom:6px}table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:3px 0;vertical-align:top}td:first-child{width:190px;font-weight:700}.sigs{display:flex;justify-content:space-between;margin-top:70px;gap:40px}.sig{flex:1;border-top:1px solid #13222b;padding-top:5px;font-size:11.5px}</style></head><body><div class="bar">${esc(o.n)}</div><div class="wrap"><div class="hd"><h1>Arbeitsbericht</h1><div>Nr. ${nr} &nbsp;|&nbsp; ${esc(nowStr)}</div></div><div class="sec"><div class="st">Kunde</div><table><tr><td>Name</td><td>${esc(o.n)}</td></tr><tr><td>EQ-Nummer</td><td>${esc(x.eq||o.eq||'-')}</td></tr><tr><td>Adresse</td><td>${esc(o.a)}</td></tr><tr><td>Telefon</td><td>${esc(x.tel||'-')}</td></tr><tr><td>E-Mail</td><td>${esc(x.email||'-')}</td></tr></table></div><div class="sec"><div class="st">Wartung</div><table><tr><td>Anlage</td><td>${esc(x.cat)} - ${esc(x.name)} (${esc(x.bldg)})</td></tr><tr><td>Vertrag-Nr. / Asset-Nr.</td><td>${esc(x.contractNo||'-')} / ${esc(x.asset||'-')}</td></tr><tr><td>Prüfintervall</td><td>${esc(intervalLabel(iiv(x)))}</td></tr><tr><td>Fällig am</td><td>${fdate2(ent.pd || idue(x))}</td></tr></table></div><div class="sec"><div class="st">Einsatz</div><table><tr><td>Verantwortlich</td><td>${esc(tnm(ent.who))}</td></tr><tr><td>Fest zugewiesen</td><td>${esc(tnm(itemTech(x)))}</td></tr><tr><td>Status</td><td>${ent.status === 'wip' ? 'In Bearbeitung' : 'Abgeschlossen'}</td></tr></table></div>${!isRepl ? `<div class="sec"><div class="st">Zeiten</div><table><tr><td>Fahrtbeginn (Abfahrt)</td><td>${ent.tf0 ? fdate2(ent.tf0)+', '+ftime(ent.tf0) : '-'}</td></tr><tr><td>Beginn Wartung</td><td>${fdate2(tStart)}, ${ftime(tStart)}</td></tr><tr><td>Ende Wartung</td><td>${fdate2(tEnd)}, ${ftime(tEnd)}</td></tr><tr><td>Ende der Fahrt</td><td>${ent.tf1 ? fdate2(ent.tf1)+', '+ftime(ent.tf1) : '-'}</td></tr><tr><td>Anfahrt</td><td>${esc(fmtMinOrStd(anfahrtMin, anfahrtHrs))}</td></tr><tr><td>Pause</td><td>${pauseMin} Min.</td></tr><tr><td>Arbeitszeit</td><td>${esc(fmtStd(ent.h))}</td></tr><tr><td>Rückfahrt</td><td>${esc(fmtMinOrStd(rueckMin, rueckHrs))}</td></tr><tr><td>Gesamtzeit</td><td>${esc(fmtStd(gesamtHrs))}</td></tr></table></div>` : ''}${replList.length ? `<div class="sec"><div class="st">Komponenten-Tausch</div><table>${replList.map(c => `<tr><td>${esc(c.name)}</td><td>Getauscht am ${fdate2(c.installed)}${c.next ? ' · Nächster Tausch: ' + fdate2(c.next) : ''}</td></tr>`).join('')}</table></div>` : ''}<div class="sec"><div class="st">Kommentar</div><table><tr><td></td><td>${esc(ent.note||'-')}</td></tr></table></div><div class="sigs"><div class="sig">Unterschrift Techniker</div><div class="sig">Unterschrift Kunde</div></div></div><script>window.onload=function(){window.print();};<\/script></body></html>`);
+    win.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Arbeitsbericht Nr. ${nr}</title><style>body{font-family:Arial,sans-serif;margin:0;color:#13222b}.bar{background:#007f86;color:#fff;padding:14px 28px;font-weight:700;font-size:15px}.wrap{padding:26px 28px}.hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}h1{margin:0;font-size:26px}.sec{margin-top:16px}.st{color:#007f86;font-weight:700;font-size:13px;border-bottom:1px solid #d9e1e6;padding-bottom:4px;margin-bottom:6px}table{width:100%;border-collapse:collapse;font-size:12.5px}td{padding:3px 0;vertical-align:top}td:first-child{width:190px;font-weight:700}.sigs{display:flex;justify-content:space-between;margin-top:70px;gap:40px}.sig{flex:1;border-top:1px solid #13222b;padding-top:5px;font-size:11.5px}</style></head><body><div class="bar">${esc(o.n)}</div><div class="wrap"><div class="hd"><h1>Arbeitsbericht</h1><div>Nr. ${nr} &nbsp;|&nbsp; ${esc(nowStr)}</div></div><div class="sec"><div class="st">Kunde</div><table><tr><td>Name</td><td>${esc(o.n)}</td></tr><tr><td>EQ-Nummer</td><td>${esc(x.eq||o.eq||'-')}</td></tr><tr><td>Adresse</td><td>${esc(o.a)}</td></tr><tr><td>Telefon</td><td>${esc(x.tel||'-')}</td></tr><tr><td>E-Mail</td><td>${esc(x.email||'-')}</td></tr></table></div><div class="sec"><div class="st">Wartung</div><table><tr><td>Anlage</td><td>${esc(x.cat)} - ${esc(x.name)} (${esc(x.bldg)})</td></tr><tr><td>Vertrag-Nr. / Asset-Nr.</td><td>${esc(x.contractNo||'-')} / ${esc(x.asset||'-')}</td></tr><tr><td>Prüfintervall</td><td>${esc(intervalLabel(iiv(x)))}</td></tr><tr><td>Fällig am</td><td>${fdate2(ent.pd || idue(x))}</td></tr></table></div><div class="sec"><div class="st">Einsatz</div><table><tr><td>Verantwortlich</td><td>${esc(tnm(ent.who))}</td></tr><tr><td>Fest zugewiesen</td><td>${esc(tnm(itemTech(x)))}</td></tr><tr><td>Status</td><td>${ent.status === 'wip' ? 'In Bearbeitung' : 'Abgeschlossen'}</td></tr></table></div>${!isRepl ? `<div class="sec"><div class="st">Zeiten</div><table><tr><td>Fahrtbeginn (Abfahrt)</td><td>${ent.tf0 ? fdate2(ent.tf0)+', '+ftime(ent.tf0) : '-'}</td></tr><tr><td>Arbeitsbeginn</td><td>${fdate2(tStart)}, ${ftime(tStart)}</td></tr><tr><td>Arbeitsende</td><td>${fdate2(tEnd)}, ${ftime(tEnd)}</td></tr><tr><td>Ende der Fahrt</td><td>${ent.tf1 ? fdate2(ent.tf1)+', '+ftime(ent.tf1) : '-'}</td></tr><tr><td>Anfahrt</td><td>${esc(fmtMinOrStd(anfahrtMin, anfahrtHrs))}</td></tr><tr><td>Pause</td><td>${pauseMin} Min.</td></tr><tr><td>Arbeitszeit</td><td>${esc(fmtStd(ent.h))}</td></tr><tr><td>Rückfahrt</td><td>${esc(fmtMinOrStd(rueckMin, rueckHrs))}</td></tr><tr><td>Gesamtzeit</td><td>${esc(fmtStd(gesamtHrs))}</td></tr></table></div>` : ''}${replList.length ? `<div class="sec"><div class="st">Komponenten-Tausch</div><table>${replList.map(c => `<tr><td>${esc(c.name)}</td><td>Getauscht am ${fdate2(c.installed)}${c.next ? ' · Nächster Tausch: ' + fdate2(c.next) : ''}</td></tr>`).join('')}</table></div>` : ''}<div class="sec"><div class="st">Kommentar</div><table><tr><td></td><td>${esc(ent.note||'-')}</td></tr></table></div><div class="sigs"><div class="sig">Unterschrift Techniker</div><div class="sig">Unterschrift Kunde</div></div></div><script>window.onload=function(){window.print();};<\/script></body></html>`);
     win.document.close(); return;
   }
 
@@ -2104,8 +2135,8 @@ function generateArbeitsberichtPDF(x, o, ent) {
   if (!isRepl) {
     addSection('Zeiten');
     addRow('Fahrtbeginn (Abfahrt)', ent.tf0 ? fdate2(ent.tf0) + ', ' + ftime(ent.tf0) : '-');
-    addRow('Beginn Wartung', fdate2(tStart) + ', ' + ftime(tStart));
-    addRow('Ende Wartung', fdate2(tEnd) + ', ' + ftime(tEnd));
+    addRow('Arbeitsbeginn', fdate2(tStart) + ', ' + ftime(tStart));
+    addRow('Arbeitsende', fdate2(tEnd) + ', ' + ftime(tEnd));
     addRow('Ende der Fahrt', ent.tf1 ? fdate2(ent.tf1) + ', ' + ftime(ent.tf1) : '-');
     addRow('Anfahrt', fmtMinOrStd(anfahrtMin, anfahrtHrs)); addRow('Pause', pauseMin + ' Min.'); addRow('Arbeitszeit', fmtStd(ent.h)); addRow('Rückfahrt', fmtMinOrStd(rueckMin, rueckHrs)); addRow('Gesamtzeit', fmtStd(gesamtHrs)); y += 2;
   }
