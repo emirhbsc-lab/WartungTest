@@ -779,18 +779,12 @@ function techOf(o, cat) {
     const specMatch = regTechs.find(u => Array.isArray(USERS[u].spec) && USERS[u].spec.includes(cat));
     if (specMatch) return specMatch;
   }
-  return cat ? '' : regTechs[0];
+  return regTechs[0];
 }
 function itemTech(x) {
   const w = wOf(x);
   if (w.tech && USERS[w.tech]) return w.tech;
   return techOf(byId(x.o), x.cat);
-}
-const helpOpen = new Set();
-function viewItems(o) {
-  const all = itemsOf(o);
-  if (!me || me.role !== 'tech' || helpOpen.has(String(o.id))) return all;
-  return all.filter(x => itemTech(x) === me.u);
 }
 const wipEntriesCount = x => curEnt(x).filter(e => e.status === 'wip').length;
 const isMyTodo = x => (!me || me.role !== 'tech') ? true : itemTech(x) === me.u;
@@ -1193,12 +1187,8 @@ function itemAccordionHTML(x) {
 }
 
 function wartBody(o) {
-  const fullIts = itemsOf(o);
-  if (!fullIts.length) return '<div class="empty">Kein Wartungsvertrag.</div>';
-  const isTech = me && me.role === 'tech', help = isTech && helpOpen.has(String(o.id));
-  const ownCount = isTech ? fullIts.filter(x => itemTech(x) === me.u).length : fullIts.length;
-  const hiddenCount = isTech ? fullIts.length - ownCount : 0;
-  const allIts = viewItems(o);
+  const allIts = itemsOf(o);
+  if (!allIts.length) return '<div class="empty">Kein Wartungsvertrag.</div>';
   const myIts = (me && me.role === 'tech') ? allIts.filter(x => itemTech(x) === me.u) : allIts;
   const useOwnStats = me && me.role === 'tech' && myIts.length > 0, statIts = useOwnStats ? myIts : allIts;
   const S0 = statIts.reduce((a,x) => a + isoll(x), 0), I0 = statIts.reduce((a,x) => a + iist(x), 0);
@@ -1211,13 +1201,11 @@ function wartBody(o) {
     const closed = detailClosedCats.has(o.id + ':' + cat);
     body += `<div class="cat-node"><div class="cat-hd" data-act="dcat" data-o="${o.id}" data-cat="${esc(cat)}"><span class="caret">${closed ? '▶' : '▼'}</span><span class="pr">${esc(cat)}</span><b>${esc(ZN[cat] || cat)}</b><span class="cat-meta">${list.length} Vertr. · ${fh(cIst)}/${fh(cSoll)}</span></div>${closed ? '' : `<div class="cat-body">${list.map(itemAccordionHTML).join('')}</div>`}</div>`;
   });
-  if (isTech && !allIts.length) body += '<div class="empty">Keine eigenen Wartungen an diesem Objekt.</div>';
-  if (isTech && (hiddenCount > 0 || help)) body += `<div style="margin-top:8px"><button type="button" class="btn ghost sm" data-act="helptoggle" data-o="${o.id}">${help ? 'Nur eigene Wartungen anzeigen' : 'Weitere Wartungen anzeigen (' + hiddenCount + ') – Aushilfe'}</button></div>`;
   return body;
 }
 
 function visibleHistEvents(o) {
-  return viewItems(o).reduce((acc,x) => acc.concat((wOf(x).ent||[]).filter(canSeeEntry).map(e => ({t:e.d, w:e, x}))), []).sort((a,b) => b.t - a.t);
+  return itemsOf(o).reduce((acc,x) => acc.concat((wOf(x).ent||[]).filter(canSeeEntry).map(e => ({t:e.d, w:e, x}))), []).sort((a,b) => b.t - a.t);
 }
 function histBody(o) {
   const ev = visibleHistEvents(o);
@@ -1239,7 +1227,7 @@ function renderDetail() {
   const totalHist = visibleHistEvents(o).length;
   const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
   d.innerHTML = `<button class="x" data-act="close">×</button><h3>${esc(o.n)}</h3><div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span> · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}
-    <div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${viewItems(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='his'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="his">Historie (${totalHist})</button></div>
+    <div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='his'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="his">Historie (${totalHist})</button></div>
     ${mode === 'war' ? wartBody(o) : histBody(o)}`;
 }
 
@@ -1559,7 +1547,6 @@ document.addEventListener('click', e => {
   else if (t === 'heufocus') focus(+a.dataset.o, +a.dataset.it);
   else if (t === 'goheute') { tab = 'heu'; renderSide(); }
   else if (t === 'dcat') { const k = a.dataset.o + ':' + a.dataset.cat; if (detailClosedCats.has(k)) detailClosedCats.delete(k); else detailClosedCats.add(k); renderDetail(); }
-  else if (t === 'helptoggle') { const k = String(a.dataset.o); if (helpOpen.has(k)) helpOpen.delete(k); else helpOpen.add(k); renderDetail(); }
   else if (t === 'itoggle') { const id = String(a.dataset.it); if (expandedDetailItems.has(id)) expandedDetailItems.delete(id); else expandedDetailItems.add(id); renderDetail(); }
   else if (t === 'openvertrag') { e.preventDefault(); openVertragModal(+a.dataset.it); }
   else if (t === 'openhist') openWartDetailModal(+a.dataset.it, +a.dataset.eid);
