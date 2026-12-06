@@ -592,55 +592,54 @@ const addYears  = (t, y) => { const d = new Date(t); d.setFullYear(d.getFullYear
 const intervalLabel = m => m === 12 ? 'Jährlich (12 Mon.)' : (m || 3) + ' Monate';
 
 const REGIONS = {
-  SHN:{ name:'Schleswig-Holstein Nord', short:'SH-N', color:'#0d9488', center:[54.60, 9.28], coords:[[[54.91,8.65],[54.85,9.10],[54.83,9.43],[54.86,9.66],[54.78,9.95],[54.68,10.03],[54.52,10.02],[54.45,9.98],[54.37,9.82],[54.30,9.65],[54.22,9.35],[54.16,9.05],[54.18,8.84],[54.28,8.86],[54.31,8.60],[54.42,8.65],[54.51,8.95],[54.72,8.76]],[[55.05,8.41],[54.96,8.42],[54.76,8.29],[54.88,8.32]],[[54.74,8.42],[54.73,8.58],[54.68,8.55],[54.69,8.40]],[[54.69,8.33],[54.66,8.38],[54.61,8.37],[54.63,8.31]],[[54.55,8.61],[54.54,8.70],[54.49,8.69],[54.50,8.60]]] },
-  SHM:{ name:'Schleswig-Holstein Mitte', short:'SH-M', color:'#374151', center:[54.02, 9.95], coords:[[[54.45,9.98],[54.43,10.17],[54.37,10.45],[54.32,10.65],[54.38,10.98],[54.24,11.08],[54.11,10.83],[54.00,10.78],[53.95,10.64],[53.88,10.55],[53.80,10.40],[53.72,10.25],[53.68,10.14],[53.71,10.00],[53.75,9.84],[53.79,9.65],[53.76,9.43],[53.88,9.14],[53.97,8.91],[54.18,8.84],[54.16,9.05],[54.22,9.35],[54.30,9.65],[54.37,9.82]],[[54.52,11.02],[54.51,11.25],[54.41,11.27],[54.40,11.04]]] },
-  HHW:{ name:'Hamburg West', short:'HH-W', color:'#db2777', center:[53.63, 9.78], coords:[[[53.76,9.43],[53.79,9.65],[53.75,9.84],[53.71,10.00],[53.65,9.99],[53.59,9.98],[53.54,9.96],[53.49,9.92],[53.46,9.86],[53.52,9.73],[53.60,9.57]]] },
-  HHM:{ name:'Hamburg Mitte', short:'HH-M', color:'#2563eb', center:[53.56, 10.11], coords:[[[53.71,10.00],[53.68,10.14],[53.60,10.22],[53.51,10.25],[53.43,10.18],[53.41,10.05],[53.42,9.93],[53.46,9.86],[53.49,9.92],[53.54,9.96],[53.59,9.98],[53.65,9.99]]] },
-  HB: { name:'Bremen / Elbe-Weser', short:'HB', color:'#6b7280', center:[53.43, 9.35], coords:[[[53.83,8.95],[53.83,9.24],[53.76,9.43],[53.60,9.57],[53.52,9.73],[53.46,9.86],[53.42,9.93],[53.32,9.92],[53.20,9.82],[53.10,9.60],[53.13,9.30],[53.20,9.05],[53.35,8.92],[53.55,8.78],[53.72,8.82]]] },
-  NDSS:{ name:'Niedersachsen Süd / MV-West', short:'NDS-S', color:'#ef4444', center:[53.58, 11.15], coords:[[[54.00,10.78],[53.98,10.95],[53.98,11.22],[54.02,11.46],[54.13,11.74],[54.02,11.78],[53.88,11.86],[53.73,11.96],[53.57,12.10],[53.43,12.24],[53.30,12.22],[53.22,11.82],[53.13,11.35],[53.16,10.95],[53.08,10.45],[53.00,10.02],[52.97,9.72],[53.10,9.60],[53.20,9.82],[53.32,9.92],[53.42,9.93],[53.41,10.05],[53.43,10.18],[53.51,10.25],[53.60,10.22],[53.68,10.14],[53.72,10.25],[53.80,10.40],[53.88,10.55],[53.95,10.64]]] },
-  MVO:{ name:'Mecklenburg-Vorpommern Ost', short:'MV-O', color:'#ea580c', center:[53.80, 13.05], coords:[[[54.13,11.74],[54.18,12.08],[54.34,12.38],[54.45,12.56],[54.44,12.90],[54.32,13.08],[54.14,13.38],[54.08,13.78],[53.86,14.23],[53.70,14.28],[53.44,14.34],[53.30,14.12],[53.28,13.70],[53.21,13.42],[53.16,13.02],[53.23,12.60],[53.30,12.22],[53.43,12.24],[53.57,12.10],[53.73,11.96],[53.88,11.86],[54.02,11.78]],[[54.68,13.35],[54.58,13.68],[54.33,13.70],[54.27,13.45],[54.30,13.20],[54.48,13.12],[54.60,13.18]]] }
+  KI: { name:'Kiel',    short:'KI',  color:'#0d9488', center:[54.30, 10.00], coords:[[[54.91,8.65],[54.85,9.95],[54.62,10.15],[54.45,10.30],[54.40,11.15],[54.05,11.05],[53.88,10.85],[53.85,10.75],[53.78,10.35],[53.80,10.10],[53.88,9.75],[53.85,9.40],[53.95,9.00],[54.20,8.80],[54.60,8.60]]] },
+  HRO:{ name:'Rostock', short:'HRO', color:'#7c3aed', center:[53.95, 12.30], coords:[[[54.45,11.40],[54.60,12.50],[54.45,13.40],[54.20,14.10],[53.90,14.25],[53.55,14.20],[53.30,13.40],[53.15,12.20],[53.25,11.30],[53.55,10.95],[53.90,11.00]]] },
+  HH: { name:'Hamburg', short:'HH',  color:'#2563eb', center:[53.55, 10.00], coords:[[[53.85,9.40],[53.88,9.75],[53.80,10.10],[53.78,10.35],[53.60,10.45],[53.35,10.55],[53.15,10.50],[53.05,10.10],[53.10,9.60],[53.25,9.25],[53.55,9.20],[53.75,9.25]]] }
 };
+// Frühere Bezirks-Schlüssel auf die neuen Regionen abbilden (gespeicherte Daten bleiben gültig)
+const REGION_ALIAS = { SHN:'KI', SHM:'KI', HHW:'HH', HHM:'HH', HB:'HH', NDSS:'HH', MVO:'HRO' };
+const nreg = k => REGIONS[k] ? k : (REGION_ALIAS[k] || 'HH');
 const RC = r => (REGIONS[r]||{color:'#8d9aa5'}).color;
 
 const BASE_USERS = {
   admin:{role:'admin',name:'Leitstelle (Administrator)'},
-  fk_shn:{role:'lead',name:'K. Fischer',region:'SHN'}, tech_shn:{role:'tech',name:'M. Petersen',region:'SHN',spec:['BMA','EMA','Comfort']},
-  fk_shm:{role:'lead',name:'H. Hansen',region:'SHM'}, tech_shm:{role:'tech',name:'T. Schröder',region:'SHM',spec:['BMA','EMA','Comfort']},
-  fk_hhw:{role:'lead',name:'A. Wagner',region:'HHW'}, tech_hhw:{role:'tech',name:'J. Becker',region:'HHW',spec:['BMA']}, tech_hhw_ema:{role:'tech',name:'N. Brandt',region:'HHW',spec:['EMA']}, tech_hhw_com:{role:'tech',name:'E. Richter',region:'HHW',spec:['Comfort']},
-  fk_hhm:{role:'lead',name:'S. Hoffmann',region:'HHM'}, tech_hhm:{role:'tech',name:'L. Meyer',region:'HHM',spec:['BMA']}, tech_hhm_ema:{role:'tech',name:'M. Weber',region:'HHM',spec:['EMA']}, tech_hhm_com:{role:'tech',name:'T. Klein',region:'HHM',spec:['Comfort']},
-  fk_hb:{role:'lead',name:'P. Krüger',region:'HB'}, tech_hb:{role:'tech',name:'F. Schulz',region:'HB',spec:['BMA','EMA','Comfort']},
-  fk_mvo:{role:'lead',name:'R. Berg',region:'MVO'}, tech_mvo:{role:'tech',name:'S. Kaya',region:'MVO',spec:['BMA','EMA','Comfort']},
-  fk_nds:{role:'lead',name:'U. Lindner',region:'NDSS'}, tech_nds:{role:'tech',name:'A. Zimmermann',region:'NDSS',spec:['BMA','EMA','Comfort']}
+  fk_shn:{role:'lead',name:'K. Fischer',region:'KI'}, tech_shn:{role:'tech',name:'M. Petersen',region:'KI',spec:['BMA','EMA','Comfort']},
+  fk_shm:{role:'lead',name:'H. Hansen',region:'KI'}, tech_shm:{role:'tech',name:'T. Schröder',region:'KI',spec:['BMA','EMA','Comfort']},
+  fk_hhw:{role:'lead',name:'A. Wagner',region:'HH'}, tech_hhw:{role:'tech',name:'J. Becker',region:'HH',spec:['BMA']}, tech_hhw_ema:{role:'tech',name:'N. Brandt',region:'HH',spec:['EMA']}, tech_hhw_com:{role:'tech',name:'E. Richter',region:'HH',spec:['Comfort']},
+  fk_hhm:{role:'lead',name:'S. Hoffmann',region:'HH'}, tech_hhm:{role:'tech',name:'L. Meyer',region:'HH',spec:['BMA']}, tech_hhm_ema:{role:'tech',name:'M. Weber',region:'HH',spec:['EMA']}, tech_hhm_com:{role:'tech',name:'T. Klein',region:'HH',spec:['Comfort']},
+  fk_hb:{role:'lead',name:'P. Krüger',region:'HH'}, tech_hb:{role:'tech',name:'F. Schulz',region:'HH',spec:['BMA','EMA','Comfort']},
+  fk_mvo:{role:'lead',name:'R. Berg',region:'HRO'}, tech_mvo:{role:'tech',name:'S. Kaya',region:'HRO',spec:['BMA','EMA','Comfort']},
+  fk_nds:{role:'lead',name:'U. Lindner',region:'HH'}, tech_nds:{role:'tech',name:'A. Zimmermann',region:'HH',spec:['BMA','EMA','Comfort']}
 };
 let USERS = {};
 let ALL_PROFILES = [];
 
 const ZN = { BMA:'Brandmelderzentrale', EMA:'Einbruchmeldezentrale', Comfort:'Comfort-Leittechnik' };
 const BASE = [
-[1,'Siemens AG, Niederlassung Hamburg','Lindenplatz 2, 20099 Hamburg',53.5557,10.0143,'1000101','BMA EMA Comfort','HHM'],
-[2,'Bürogebäude HafenCity','Musterweg 5, 20457 Hamburg',53.541,9.99,'1000102','BMA Comfort','HHM'],
-[3,'Logistikzentrum Billbrook','Musterstraße 12, 22113 Hamburg',53.53,10.09,'1000103','BMA EMA','HHM'],
-[4,'Klinik Harburg','Musterallee 8, 21073 Hamburg',53.46,9.98,'1000104','BMA Comfort','HHW'],
-[5,'Rechenzentrum Norderstedt','Musterring 3, 22846 Norderstedt',53.7,10.01,'1000105','BMA Comfort','SHM'],
-[6,'Kraftwerk Wedel','Musterkai 1, 22880 Wedel',53.58,9.7,'1000106','BMA EMA Comfort','SHM'],
-[7,'Pumpwerk Stade','Musterweg 20, 21682 Stade',53.6,9.48,'1000107','EMA Comfort','HB'],
-[8,'Umspannwerk Itzehoe','Musterstraße 7, 25524 Itzehoe',53.92,9.52,'1000108','BMA EMA','SHM'],
-[9,'Hafenverwaltung Kiel','Musterkai 14, 24103 Kiel',54.32,10.14,'1000109','EMA Comfort','SHM'],
-[10,'Werk Lübeck','Musterweg 9, 23552 Lübeck',53.87,10.69,'1000110','BMA EMA Comfort','NDSS'],
-[11,'Schule Lüneburg','Musterplatz 2, 21335 Lüneburg',53.25,10.41,'1000111','BMA Comfort','NDSS'],
-[12,'Parkhaus Neumünster','Musterstraße 31, 24534 Neumünster',54.07,9.98,'1000112','BMA EMA','SHM'],
-[13,'Einkaufszentrum Wandsbek','Musterstraße 44, 22041 Hamburg',53.572,10.082,'1000113','BMA EMA Comfort','HHM'],
-[14,'Hotel Altona','Musterweg 18, 22767 Hamburg',53.549,9.935,'1000114','BMA Comfort','HHW'],
-[15,'Seniorenresidenz Bergedorf','Musterallee 3, 21029 Hamburg',53.49,10.21,'1000115','BMA EMA','HHM'],
-[16,'Autohaus Rahlstedt','Musterring 9, 22143 Hamburg',53.6,10.15,'1000116','EMA','HHM'],
-[17,'Bürokomplex Hammerbrook','Musterkai 22, 20097 Hamburg',53.548,10.03,'1000117','BMA EMA Comfort','HHM'],
-[18,'Universität Campus Bahrenfeld','Musterplatz 6, 22761 Hamburg',53.565,9.9,'1000118','BMA Comfort','HHW'],
-[19,'Logistikpark Buxtehude','Musterstraße 15, 21614 Buxtehude',53.47,9.7,'1000119','BMA EMA','HB'],
-[20,'Gewerbepark Ahrensburg','Musterweg 7, 22926 Ahrensburg',53.67,10.24,'1000120','EMA Comfort','NDSS'],
-[21,'Krankenhaus Pinneberg','Musterallee 12, 25421 Pinneberg',53.66,9.8,'1000121','BMA EMA Comfort','HHW'],
-[22,'Rathaus Flensburg','Musterplatz 1, 24937 Flensburg',54.78,9.43,'1000122','BMA Comfort','SHN'],
-[23,'Werk Rostock','Musterkai 5, 18055 Rostock',54.09,12.10,'1000123','BMA EMA Comfort','MVO'],
-[24,'Klinikum Schwerin','Musterallee 1, 19053 Schwerin',53.63,11.41,'1000124','BMA Comfort','NDSS']
+[1,'Siemens AG, Niederlassung Hamburg','Lindenplatz 2, 20099 Hamburg',53.5557,10.0143,'1000101','BMA EMA Comfort','HH'],
+[2,'Bürogebäude HafenCity','Musterweg 5, 20457 Hamburg',53.541,9.99,'1000102','BMA Comfort','HH'],
+[3,'Logistikzentrum Billbrook','Musterstraße 12, 22113 Hamburg',53.53,10.09,'1000103','BMA EMA','HH'],
+[4,'Klinik Harburg','Musterallee 8, 21073 Hamburg',53.46,9.98,'1000104','BMA Comfort','HH'],
+[5,'Rechenzentrum Norderstedt','Musterring 3, 22846 Norderstedt',53.7,10.01,'1000105','BMA Comfort','HH'],
+[6,'Kraftwerk Wedel','Musterkai 1, 22880 Wedel',53.58,9.7,'1000106','BMA EMA Comfort','HH'],
+[7,'Pumpwerk Stade','Musterweg 20, 21682 Stade',53.6,9.48,'1000107','EMA Comfort','HH'],
+[8,'Umspannwerk Itzehoe','Musterstraße 7, 25524 Itzehoe',53.92,9.52,'1000108','BMA EMA','KI'],
+[9,'Hafenverwaltung Kiel','Musterkai 14, 24103 Kiel',54.32,10.14,'1000109','EMA Comfort','KI'],
+[10,'Werk Lübeck','Musterweg 9, 23552 Lübeck',53.87,10.69,'1000110','BMA EMA Comfort','KI'],
+[11,'Schule Lüneburg','Musterplatz 2, 21335 Lüneburg',53.25,10.41,'1000111','BMA Comfort','HH'],
+[12,'Parkhaus Neumünster','Musterstraße 31, 24534 Neumünster',54.07,9.98,'1000112','BMA EMA','KI'],
+[13,'Einkaufszentrum Wandsbek','Musterstraße 44, 22041 Hamburg',53.572,10.082,'1000113','BMA EMA Comfort','HH'],
+[14,'Hotel Altona','Musterweg 18, 22767 Hamburg',53.549,9.935,'1000114','BMA Comfort','HH'],
+[15,'Seniorenresidenz Bergedorf','Musterallee 3, 21029 Hamburg',53.49,10.21,'1000115','BMA EMA','HH'],
+[16,'Autohaus Rahlstedt','Musterring 9, 22143 Hamburg',53.6,10.15,'1000116','EMA','HH'],
+[17,'Bürokomplex Hammerbrook','Musterkai 22, 20097 Hamburg',53.548,10.03,'1000117','BMA EMA Comfort','HH'],
+[18,'Universität Campus Bahrenfeld','Musterplatz 6, 22761 Hamburg',53.565,9.9,'1000118','BMA Comfort','HH'],
+[19,'Logistikpark Buxtehude','Musterstraße 15, 21614 Buxtehude',53.47,9.7,'1000119','BMA EMA','HH'],
+[20,'Gewerbepark Ahrensburg','Musterweg 7, 22926 Ahrensburg',53.67,10.24,'1000120','EMA Comfort','HH'],
+[21,'Krankenhaus Pinneberg','Musterallee 12, 25421 Pinneberg',53.66,9.8,'1000121','BMA EMA Comfort','HH'],
+[22,'Rathaus Flensburg','Musterplatz 1, 24937 Flensburg',54.78,9.43,'1000122','BMA Comfort','KI'],
+[23,'Werk Rostock','Musterkai 5, 18055 Rostock',54.09,12.10,'1000123','BMA EMA Comfort','HRO'],
+[24,'Klinikum Schwerin','Musterallee 1, 19053 Schwerin',53.63,11.41,'1000124','BMA Comfort','HRO']
 ].map(([id,n,a,la,lo,eq,c,region]) => ({ id, n, a, la, lo, eq, region, cs: c.split(' ') }));
 
 const N0_SEED = Date.now();
@@ -751,7 +750,7 @@ async function loadProfilesFromSupabase() {
   const nextUsers = {};
   ALL_PROFILES.filter(p => p.status === 'approved').forEach(p => {
     nextUsers[p.id] = {
-      role: p.role, name: p.name, email: p.email, region: p.region || 'HHM',
+      role: p.role, name: p.name, email: p.email, region: nreg(p.region),
       spec: Array.isArray(p.spec) && p.spec.length ? p.spec : ['BMA'], deputy: null
     };
   });
@@ -919,9 +918,9 @@ function myRegions() {
 function isOwnRegion(o) {
   if (!o) return false;
   if (!me || me.role === 'admin') return true;
-  // Techniker: nicht an den Bezirk gebunden, sehen nur ihnen zugewiesene Wartungen
+  // Techniker: nicht an die Region gebunden, sehen nur ihnen zugewiesene Wartungen
   if (me.role === 'tech') return itemsOf(o).some(x => itemTech(x) === me.u);
-  // Chef: eigener Bezirk + Kunden anderer Bezirke, bei denen einer seiner Techniker zugewiesen ist
+  // Chef: eigene Region + Kunden anderer Regionen, bei denen einer seiner Techniker zugewiesen ist
   if (myRegions().indexOf(o.region) >= 0) return true;
   return itemsOf(o).some(x => { const t = itemTech(x); return !!(t && USERS[t] && myRegions().indexOf(USERS[t].region) >= 0); });
 }
@@ -1116,7 +1115,7 @@ function calHTML(u) {
 }
 
 function userNodeHTML(u, q) {
-  const usr = USERS[u], reg = REGIONS[usr.region] || REGIONS.HHM, canEx = canExpandUser(u);
+  const usr = USERS[u], reg = REGIONS[usr.region] || REGIONS.HH, canEx = canExpandUser(u);
   let exp = expandedU.has(u); if (q) exp = true;
   const own = isOwnUserNode(u); let items = itemsOwnedBy(u);
   if (q) {
@@ -1202,10 +1201,12 @@ function renderTree(q) {
     return itemsOwnedBy(u).some(x => itemSearchStr(x, byId(x.o) || {}).includes(q));
   }).sort((a,b) => Math.min(Infinity, ...itemsOwnedBy(a).map(idue)) - Math.min(Infinity, ...itemsOwnedBy(b).map(idue)) || USERS[a].name.localeCompare(USERS[b].name));
 
-  if (!filtered.length) { $('#list').innerHTML = '<div class="empty">Keine Treffer.</div>'; return; }
-  let html = '', lastReg = '';
+  const custs = custMatches(q).slice(0, 40);
+  if (!filtered.length && !custs.length) { $('#list').innerHTML = '<div class="empty">Keine Treffer.</div>'; return; }
+  let html = custs.length ? `<div class="region-hd"><i style="background:var(--acc)"></i>Kunden (${custs.length})</div>` + custCardsHTML(custs) : '', lastReg = '';
+  if (filtered.length && custs.length) html += '<div class="region-hd"><i style="background:var(--mut)"></i>Benutzer</div>';
   filtered.forEach(u => {
-    const regKey = USERS[u].region || 'HHM';
+    const regKey = nreg(USERS[u].region);
     if (regKey !== lastReg) { html += `<div class="region-hd" style="border-left-color:${RC(regKey)}"><i style="background:${RC(regKey)}"></i>${(REGIONS[regKey]||{}).name||regKey}</div>`; lastReg = regKey; }
     html += userNodeHTML(u, q);
   });
@@ -1252,7 +1253,7 @@ function custInfoHTML(o) {
     ${row('E-Mail', cap(mails, m => `<a class="lnk" href="mailto:${esc(m)}">${esc(m)}</a>`))}
     ${row('Ansprechpartner', cap(kont, esc))}
     ${row('EQ-Nr.', esc(o.eq || ''))}
-    ${row('Bezirk', esc((REGIONS[o.region] || {}).name || o.region || ''))}
+    ${row('Region', esc((REGIONS[o.region] || {}).name || o.region || ''))}
     ${row('Verträge', String(its.length))}
   </div>`;
 }
@@ -1267,8 +1268,15 @@ function renderCusList(q) {
     });
 
   if (!list.length) { $('#list').innerHTML = '<div class="empty">Keine Treffer.</div>'; return; }
+  $('#list').innerHTML = custCardsHTML(list);
+}
+function custMatches(q) {
+  return OBJ.filter(o => (o.n + ' ' + o.a + ' ' + (o.eq || '')).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q)))
+    .sort((a, b) => ((isOwnRegion(b) ? 1 : 0) - (isOwnRegion(a) ? 1 : 0)) || a.n.localeCompare(b.n, 'de'));
+}
+function custCardsHTML(list) {
   const isAdmin = me && me.role === 'admin';
-  $('#list').innerHTML = list.map(o => {
+  return list.map(o => {
     const st = wstateForViewer(o) || 'normal', allIt = itemsOf(o);
     const it = (me && me.role === 'tech') ? allIt.filter(x => itemTech(x) === me.u) : allIt;
     const ist = it.reduce((a,x) => a + iist(x), 0), soll = Math.max(1, it.reduce((a,x) => a + isoll(x), 0));
@@ -1469,6 +1477,7 @@ function syncObj() {
   const objEdits = S.objEdits || {}, itemEdits = S.itemEdits || {}, delItems = new Set(S.delItems || []);
   OBJ = BASE.map(o => objEdits[o.id] ? Object.assign({}, o, objEdits[o.id]) : o).concat((S.obj || []).map(o => objEdits[o.id] ? Object.assign({}, o, objEdits[o.id]) : o));
   ALLI = BASEI.concat(S.items || []).filter(x => !delItems.has(x.id)).map(x => itemEdits[x.id] ? Object.assign({}, x, itemEdits[x.id]) : x);
+  OBJ = OBJ.map(o => REGIONS[o.region] ? o : Object.assign({}, o, { region: nreg(o.region) }));
   S.wart = S.wart || {};
   ALLI.forEach(x => {
     const w = S.wart[x.id] = S.wart[x.id] || { due:addMonths(Date.now(), iiv(x)), tech:'', ent:[] };
@@ -1501,7 +1510,7 @@ function toast(t, ok) {
 
 /* ---------- AUTH & SUPABASE INVITE / REGISTRIERUNG ---------- */
 $('#rreg').innerHTML = Object.keys(REGIONS).map(k => `<option value="${k}">${esc(REGIONS[k].name)} (${esc(REGIONS[k].short)})</option>`).join('');
-$('#rreg').value = 'HHM';
+$('#rreg').value = 'HH';
 
 function setAuthTab(which) {
   const isIn = which === 'in';
@@ -1586,7 +1595,7 @@ async function checkSupabaseSessionAndEnter(fromPasswordLogin = false) {
   await loadProfilesFromSupabase();
   await loadAppStateFromSupabase();
   setupRealtime();
-  enterAppWithUser(Object.assign({}, USERS[uid] || { role:prof.role, name:prof.name, email:prof.email, region:prof.region, spec:prof.spec }, { u:uid }));
+  enterAppWithUser(Object.assign({}, USERS[uid] || { role:prof.role, name:prof.name, email:prof.email, region:nreg(prof.region), spec:prof.spec }, { u:uid }));
 }
 
 $('#spsave').onclick = async () => {
@@ -1626,7 +1635,7 @@ async function registerUser() {
   $('#rerr').textContent = ''; $('#rok').textContent = '';
   if (!USE_SUPABASE || !sb) { $('#rerr').textContent = 'Supabase ist nicht konfiguriert.'; return; }
   const fname = $('#rfname').value.trim(), lname = $('#rlname').value.trim();
-  const email = $('#remail').value.trim(), pw = $('#rpw').value, region = $('#rreg').value || 'HHM';
+  const email = $('#remail').value.trim(), pw = $('#rpw').value, region = $('#rreg').value || 'HH';
   const specs = Array.from($$('.rspec:checked')).map(c => c.value);
   if (!fname || !lname || !email || pw.length < 6) { $('#rerr').textContent = 'Bitte Vorname, Nachname, E-Mail und Passwort (mind. 6 Zeichen) ausfüllen.'; return; }
   if (!specs.length) { $('#rerr').textContent = 'Bitte mindestens eine Tätigkeit (BMA, EMA oder Comfort) auswählen.'; return; }
@@ -1766,7 +1775,7 @@ function presetToRoleSpec(val) {
 }
 function userCardHTML(p) {
   const preset = profilePresetValue(p);
-  const regOpts = Object.keys(REGIONS).map(k => `<option value="${k}"${(p.region||'HHM')===k?' selected':''}>${esc(REGIONS[k].short)} – ${esc(REGIONS[k].name)}</option>`).join('');
+  const regOpts = Object.keys(REGIONS).map(k => `<option value="${k}"${nreg(p.region)===k?' selected':''}>${esc(REGIONS[k].short)} – ${esc(REGIONS[k].name)}</option>`).join('');
   const isPend = p.status === 'pending', isRej = p.status === 'rejected';
   const stBadge = isPend ? '<span class="badge-wip">Wartet auf Freigabe</span>' : (isRej ? '<span class="badge-over">Abgelehnt</span>' : '<span class="badge-done">Freigegeben ✓</span>');
   return `<div class="u-card ${esc(p.status)}" data-uid="${esc(p.id)}">
@@ -2281,7 +2290,7 @@ $('#settingsbtn').onclick = () => {
   $('#depSearch').value = ''; renderDepList(''); $('#depmodal').hidden = false;
 };
 function depItemHTML(u, currentDep) {
-  const usr = USERS[u], reg = REGIONS[usr.region] || REGIONS.HHM, isLead = usr.role === 'lead';
+  const usr = USERS[u], reg = REGIONS[usr.region] || REGIONS.HH, isLead = usr.role === 'lead';
   return `<label class="dep-item"><input type="radio" name="dep" value="${u}" ${currentDep === u ? 'checked' : ''}><span class="dep-name">${esc(usr.name)}</span><span class="dep-role${isLead ? ' lead' : ''}">${esc(isLead ? 'Führungskraft' : techSpecLabel(u))}</span><span class="dep-reg" style="background:${reg.color}">${reg.short}</span></label>`;
 }
 function renderDepList(searchTerm) {
@@ -2360,7 +2369,7 @@ function openCustomerModal(oid = null, jumpAddBma = false) {
   if (oid) {
     const o = byId(oid); if (!o) return;
     $('#ctitle').textContent = 'Kunde bearbeiten & Wartungsverträge verwalten';
-    $('#cn').value = o.n || ''; $('#creg').value = o.region || 'HHM'; $('#ca').value = o.a || '';
+    $('#cn').value = o.n || ''; $('#creg').value = nreg(o.region); $('#ca').value = o.a || '';
     $('#cla').value = Number(o.la).toFixed(4); $('#clo').value = Number(o.lo).toFixed(4);
     const existing = itemsOf(o);
     if (existing.length) existing.forEach(x => addCItemRow({ id:x.id, cat:x.cat, bldg:x.bldg, name:x.name, contractNo:x.contractNo||randContract(), eq:x.eq||'', asset:x.asset||randAsset(), email:x.email||'', tel:x.tel||'', ord:x.ord||{}, soll:isoll(x), interval:iiv(x), due:idue(x), ist:iist(x), tech:wOf(x).tech||'', repl:irepls(x) }));
@@ -2368,7 +2377,7 @@ function openCustomerModal(oid = null, jumpAddBma = false) {
     if (jumpAddBma) { const nc = addCItemRow({ cat:'BMA' }); $('#cmodal').hidden = false; requestAnimationFrame(() => nc.scrollIntoView({ behavior:'smooth', block:'center' })); return; }
   } else {
     $('#ctitle').textContent = 'Neuer Kunde mit Wartungsvertrag';
-    $('#creg').value = 'HHM'; $('#cn').value = ''; $('#ca').value = ''; setCoordsForRegion('HHM'); addCItemRow({ cat:'BMA' });
+    $('#creg').value = 'HH'; $('#cn').value = ''; $('#ca').value = ''; setCoordsForRegion('HH'); addCItemRow({ cat:'BMA' });
   }
   $('#cmodal').hidden = false;
 }
