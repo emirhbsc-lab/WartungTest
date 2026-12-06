@@ -134,14 +134,16 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #mapwrap{flex:1;position:relative;min-width:0;background:var(--land)}
 #map{position:absolute;inset:0;overflow:hidden;z-index:0}
 #lmap{position:absolute;inset:0}.leaflet-container{font:inherit;background:var(--land)}
-.dot{width:21px;height:21px;border-radius:50%;border:2px solid #fff;color:#fff;font-weight:700;font-size:10px;display:grid;place-items:center;position:relative;box-shadow:0 1px 3px rgba(0,0,0,.45);cursor:pointer}
-.dot.sel{outline:2.5px solid #13222b;outline-offset:1px}
-.dot .pl{position:absolute;inset:-4px;border-radius:50%;background:#dc2626;z-index:-1;opacity:.6}
-.dot.blink{animation:blink 1s ease-in-out infinite}
-@keyframes blink{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.12);opacity:.45}}
-.dot.blink-slow{animation:blinkslow 2.6s ease-in-out infinite}
-@keyframes blinkslow{0%,100%{opacity:1}50%{opacity:.35}}
-.lbl{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:11px;padding:1px 5px;box-shadow:none}
+.dot{--c:#94a3b8;width:18px;height:18px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.45);position:relative;cursor:pointer;transition:transform .15s}
+.dot:hover{transform:scale(1.18)}
+.dot.dim{--c:#9ca3af;opacity:.5}
+.dot.sel{outline:2.5px solid #13222b;outline-offset:2px}
+.dot.blink::after,.dot.blink-slow::after{content:'';position:absolute;inset:-2px;border-radius:50%;background:var(--c);z-index:-1;opacity:0;will-change:transform,opacity;animation:ring 1.3s ease-out infinite}
+.dot.blink-slow::after{animation-duration:2.8s}
+@keyframes ring{0%{transform:scale(1);opacity:.65}100%{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.dot::after{animation:none!important}}
+.lbl{background:rgba(255,255,255,.92);color:var(--ink);border:0;border-radius:5px;font-weight:600;font-size:11px;padding:1px 6px;box-shadow:0 1px 3px rgba(15,23,42,.28)}
+.lbl::before{display:none}
 .nolbl .lbl{display:none}
 .reg-lbl{background:rgba(255,255,255,.78);border:1px solid rgba(19,34,43,.2);border-radius:4px;padding:1px 5px;font-size:10px;font-weight:800;letter-spacing:.3px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.1);opacity:.85;pointer-events:none}
 .hiderlbl .reg-lbl{display:none}
@@ -277,6 +279,8 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
 .cust-h .caret{font-size:11px;color:var(--mut)}
 .cust-info{margin:6px 0 8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:12px;display:flex;flex-direction:column;gap:3px}
 .cust-info .kv{margin:0}
+.reg-lbl{background:rgba(255,255,255,.55)!important;border:0!important;box-shadow:none!important;font-size:9.5px!important;padding:0 4px!important;letter-spacing:.5px}
+.leaflet-container{background:#eef1f3}
 </style>
 </head>
 <body>
@@ -403,6 +407,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none}
 <button data-act="zin">+</button>
 <button data-act="zout">−</button>
 <button data-act="home">⌂</button>
+<button data-act="basemap" title="Kartenstil wechseln">◧</button>
 </div>
 </div>
 </div>
@@ -939,16 +944,27 @@ function isOwnUserNode(u) {
 document.addEventListener('wheel', e => { if (e.ctrlKey && !(e.target.closest && e.target.closest('#lmap'))) e.preventDefault(); }, { passive:false });
 ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
 const HQ = [53.55, 10.0];
-const lmap = L.map('lmap', { zoomControl:false, minZoom:6, maxZoom:19 }).setView(HQ, 8);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-  maxZoom:19, attribution:'Esri, HERE, Garmin, OpenStreetMap-Mitwirkende'
-}).addTo(lmap);
+const lmap = L.map('lmap', { zoomControl:false, minZoom:6, maxZoom:19, preferCanvas:true, wheelPxPerZoomLevel:90 }).setView(HQ, 8);
+// Ruhige helle Basiskarte (schnell, wenig Farben) + Beschriftung; alternativ Straßenkarte
+lmap.createPane('lblpane'); lmap.getPane('lblpane').style.zIndex = 450; lmap.getPane('lblpane').style.pointerEvents = 'none';
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const esriTiles = (name, o) => L.tileLayer(ESRI + name + '/MapServer/tile/{z}/{y}/{x}', Object.assign({ maxZoom:19, keepBuffer:3 }, o));
+const baseLight = [esriTiles('Canvas/World_Light_Gray_Base', { maxNativeZoom:16, attribution:'Esri, HERE, Garmin' }), esriTiles('Canvas/World_Light_Gray_Reference', { maxNativeZoom:16, pane:'lblpane' })];
+const baseStreet = [esriTiles('World_Street_Map', { attribution:'Esri, HERE, Garmin, OpenStreetMap-Mitwirkende' })];
+let baseMode = 'light';
+try { baseMode = localStorage.getItem('sm_base') === 'street' ? 'street' : 'light'; } catch (e) {}
+function setBase(m) {
+  baseLight.concat(baseStreet).forEach(l => { if (lmap.hasLayer(l)) lmap.removeLayer(l); });
+  (m === 'street' ? baseStreet : baseLight).forEach(l => l.addTo(lmap));
+  baseMode = m; try { localStorage.setItem('sm_base', m); } catch (e) {}
+}
+setBase(baseMode);
 
 const regLayer = L.layerGroup().addTo(lmap);
 Object.keys(REGIONS).forEach(key => {
   const r = REGIONS[key];
   r.coords.forEach(poly => {
-    L.polygon(poly, { color:'#475569', weight:1.5, opacity:0.45, lineJoin:'round', fillColor:r.color, fillOpacity:0.10, interactive:false }).addTo(regLayer);
+    L.polygon(poly, { color:r.color, weight:1.2, opacity:0.55, dashArray:'5 5', lineJoin:'round', fillColor:r.color, fillOpacity:0.05, interactive:false }).addTo(regLayer);
   });
   L.marker(r.center, {
     interactive:false, keyboard:false,
@@ -958,29 +974,43 @@ Object.keys(REGIONS).forEach(key => {
 const layer = L.layerGroup().addTo(lmap);
 const home = () => lmap.fitBounds([[52.95, 8.35], [55.05, 14.30]]);
 
-function iconFor(o) {
-  const st = objStyle(o), wst = wstateForViewer(o) || 'normal', own = isOwnRegion(o);
-  const cls = 'dot' + (sel === o.id ? ' sel' : '') + (own && wst === 'over' ? ' blink' : own && wst === 'urg' ? ' blink-slow' : '');
-  return L.divIcon({
-    className:'', iconSize:[21,21], iconAnchor:[10.5,10.5],
-    html:`<div class="${cls}" style="background:${WCOL[wst] || WCOL.normal};opacity:${st.opacity}">${own && wst === 'over' ? '<i class="pl"></i>' : ''}</div>`
-  });
+function markerState(o) {
+  const own = isOwnRegion(o), wst = own ? (wstateForViewer(o) || 'normal') : 'dim';
+  return { own, wst };
 }
+function iconFor(o) {
+  const { own, wst } = markerState(o);
+  const cls = 'dot' + (!own ? ' dim' : '') + (sel === o.id ? ' sel' : '') + (own && wst === 'over' ? ' blink' : own && wst === 'urg' ? ' blink-slow' : '');
+  return L.divIcon({ className:'', iconSize:[18,18], iconAnchor:[9,9], html:`<div class="${cls}" style="--c:${own ? (WCOL[wst] || WCOL.normal) : '#9ca3af'}"></div>` });
+}
+// Marker werden nur einmal angelegt und bei Änderung aktualisiert (statt bei jedem Refresh neu aufzubauen)
+const markers = new Map();
+const lblText = o => o.n.replace('Siemens AG, ', 'Siemens ');
 function drawMap() {
-  layer.clearLayers();
+  const seen = new Set();
   OBJ.forEach(o => {
-    if (me && me.role === 'tech' && !isOwnRegion(o) && sel !== o.id) return;   // Techniker: nur zugewiesene Wartungen auf der Karte (außer gerade gewählter Kunde)
-    const st = objStyle(o);
-    L.marker([o.la, o.lo], { icon: iconFor(o), keyboard:false })
-      .on('click', () => { if (st.interactive) focus(o.id); })
-      .bindTooltip(esc(o.n.replace('Siemens AG, ','Siemens ')), { permanent:true, direction:'right', offset:[12,0], className:'lbl' })
-      .addTo(layer);
+    seen.add(o.id);
+    const { own, wst } = markerState(o), sig = [wst, own, sel === o.id, o.la, o.lo, o.n].join('|');
+    let r = markers.get(o.id);
+    if (!r) {
+      const m = L.marker([o.la, o.lo], { icon: iconFor(o), keyboard:false })
+        .on('click', () => focus(o.id))
+        .bindTooltip(esc(lblText(o)), { permanent:true, direction:'right', offset:[10,0], className:'lbl' })
+        .addTo(layer);
+      r = { m, sig:'' }; markers.set(o.id, r);
+    }
+    if (r.sig !== sig) {
+      r.m.setIcon(iconFor(o)); r.m.setLatLng([o.la, o.lo]); r.m.setTooltipContent(esc(lblText(o)));
+      r.m.setZIndexOffset(sel === o.id ? 1000 : own ? 500 : 0);
+      r.sig = sig;
+    }
   });
+  markers.forEach((r, id) => { if (!seen.has(id)) { layer.removeLayer(r.m); markers.delete(id); } });
   updateZoomClasses();
 }
 function updateZoomClasses() {
   const z = lmap.getZoom();
-  $('#lmap').classList.toggle('nolbl', z < 10);
+  $('#lmap').classList.toggle('nolbl', z < 12);
   $('#lmap').classList.toggle('hiderlbl', z >= 10);
 }
 lmap.on('zoomend', updateZoomClasses);
@@ -1849,6 +1879,7 @@ document.addEventListener('click', e => {
     if (wdCtx && wdCtx.it === it && wdCtx.eid === eid) { wdCtx = null; $('#wdetailmodal').hidden = true; }
     save(); refresh(); toast('Eintrag gelöscht.', true);
   }
+  else if (t === 'basemap') setBase(baseMode === 'light' ? 'street' : 'light');
   else if (t === 'zin') lmap.zoomIn();
   else if (t === 'zout') lmap.zoomOut();
   else if (t === 'home') home();
