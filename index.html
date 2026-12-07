@@ -1084,7 +1084,7 @@ function itemAccordionHTML(x) {
   const contactLinks = [x.tel ? `<a class="lnk" href="tel:${esc(x.tel)}">${esc(x.tel)}</a>` : '', x.email ? `<a class="lnk" href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ''].filter(Boolean).join(' · ');
   const wipHTML = wipEnt.length ? `<div class="ent-tree"><div class="ent-list">${wipEnt.map(e => wipEntryHTML(x, e)).join('')}</div></div>` : '', bookBtnLabel = (me && isTechLike(me) && (me.role !== 'tech' || !mine)) ? 'Stunden auf mich buchen' : 'Stunden buchen';
   const unassBadge = !assigned ? `<span class="badge-unass${(me && me.role !== 'tech') ? ' ind' : ''}">nicht zugew.</span>` : '';
-  return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button></div></div>` : ''}</div>`;
+  return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div><div class="kv"><span>Letzte Wartung:</span> <b>${esc(lastDoneTxt(x))}</b></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button></div></div>` : ''}</div>`;
 }
 function wartBody(o) {
   const allIts = itemsOf(o); if (!allIts.length) return '<div class="empty">Kein Wartungsvertrag.</div>';
@@ -1508,12 +1508,17 @@ function syncPauseSelectFromTimes(selEl, p0El, p1El, w0, w1, changedEl) {
 }
 
 function entRange(e) { const st = e.tw0 || e.d; return [st, e.tw1 || (st + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000))]; }
-function overlapMsg(u, w0, w1, skipEid) {
-  if (!u || !w0 || !w1 || w1 <= w0) return ''; const hits = [];
-  ALLI.forEach(x => { const o = byId(x.o); if (!o) return; (wOf(x).ent || []).forEach(e => { if (e.who !== u || e.type === 'repl' || e.id === skipEid || !canSeeEntry(e)) return; const [a, b] = entRange(e); if (a < w1 && w0 < b) hits.push({ a, b, o, x }); }); });
+function entSpan(e) { const [a, b] = entRange(e); return [(e.tf0 > 0 && e.tf0 < a) ? e.tf0 : a, (e.tf1 > 0 && e.tf1 > b) ? e.tf1 : b]; }
+function overlapMsg(u, w0, w1, skipEid, f0, f1) {
+  if (!u || !w0 || !w1 || w1 <= w0) return '';
+  const s0 = (f0 && f0 < w0) ? f0 : w0, s1 = (f1 && f1 > w1) ? f1 : w1, hits = [];
+  ALLI.forEach(x => { const o = byId(x.o); if (!o) return; (wOf(x).ent || []).forEach(e => { if (e.who !== u || e.type === 'repl' || e.id === skipEid || !canSeeEntry(e)) return; const [a, b] = entSpan(e); if (a < s1 && s0 < b) hits.push({ a, b, o, x }); }); });
   if (!hits.length) return ''; hits.sort((p, q) => p.a - q.a); const dm = t => new Date(t).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' });
-  return '⚠ ' + (u === me.u ? 'Sie sind' : tnm(u) + ' ist') + ' in diesem Zeitraum bereits gebucht:\n' + hits.slice(0, 4).map(h => dm(h.a) + ' ' + ftime(h.a) + '–' + ftime(h.b) + ' · ' + h.o.n + ' · ' + h.x.name).join('\n');
+  const free = Math.max.apply(null, hits.map(h => h.b));
+  return '⚠ Zeitraum nicht buchbar – ' + (u === me.u ? 'Sie sind' : tnm(u) + ' ist') + ' bereits gebucht (inkl. Fahrtzeit):\n' + hits.slice(0, 4).map(h => dm(h.a) + ' ' + ftime(h.a) + '–' + ftime(h.b) + ' · ' + h.o.n + ' · ' + h.x.name).join('\n') + '\nFrühestens möglich ab ' + ftime(free) + (dayKey(free) !== dayKey(s0) ? ' (' + dm(free) + ')' : '') + '.';
 }
+function lastDoneTs(x) { let m = 0; (wOf(x).ent || []).forEach(e => { if (e.type === 'repl' || e.status !== 'done') return; const t = e.tw1 || e.d || 0; if (t > m) m = t; }); return m; }
+function lastDoneTxt(x) { const t = lastDoneTs(x); return t ? fdate(t) : 'noch keine'; }
 function validateTimes(f0, w0, w1, f1, pi) {
   if (!w0 || !w1) return 'Bitte Arbeitsbeginn und Arbeitsende eingeben.'; if (f0 && f0 > w0) return 'Fahrtbeginn darf nicht nach Arbeitsbeginn liegen.';
   if (w1 <= w0) return 'Arbeitsende muss nach Arbeitsbeginn liegen.'; if (w1 - w0 > 24 * 3600000) return 'Max. 24 Stunden.';
@@ -1546,13 +1551,14 @@ function openHoursModal(it) {
   $('#hinfo').textContent = byId(x.o).n + ' · ' + x.bldg + ' · ' + x.name + ' · Soll ' + fh(isoll(x)) + ' · Ist ' + fh(iist(x)) + extraNote;
   $('#hwho').value = USERS[defaultWho] ? defaultWho : me.u;
   const n = Date.now(), dU = USERS[defaultWho] ? defaultWho : me.u, day0 = new Date(n); day0.setHours(0, 0, 0, 0); let prevEnd = 0;
-  ALLI.forEach(v => (wOf(v).ent || []).forEach(e => { if (e.who === dU && e.type !== 'repl' && canSeeEntry(e)) { const b = entRange(e)[1]; if (b <= n && b >= day0.getTime() && b > prevEnd) prevEnd = b; } }));
+  ALLI.forEach(v => (wOf(v).ent || []).forEach(e => { if (e.who === dU && e.type !== 'repl' && canSeeEntry(e)) { const b = entSpan(e)[1]; if (b <= n && b >= day0.getTime() && b > prevEnd) prevEnd = b; } }));
+  if (prevEnd) $('#hinfo').textContent += ' · Start vorbelegt ab ' + ftime(prevEnd) + ' (nach letzter Buchung inkl. Fahrt)';
   $('#hf0').value = ''; $('#hw0').value = prevEnd ? loc(prevEnd) : ''; $('#hw1').value = loc(n); $('#hf1').value = ''; $('#hpause').value = '0'; $('#hp0').value = ''; $('#hp1').value = ''; $('#hnote').value = ''; hsum(); $('#hmodal').hidden = false;
 }
 function hsum() {
   const f0 = tv('#hf0'), w0 = tv('#hw0'), w1 = tv('#hw1'), f1 = tv('#hf1'), pi = parsePauseInputs($('#hpause'), $('#hp0'), $('#hp1'), w0, w1);
   $('#hsum').textContent = calcTimeSummaryText(f0, w0, w1, f1, pi);
-  $('#herr').textContent = overlapMsg(isTechLike(me) ? me.u : ($('#hwho').value || me.u), w0, w1, 0) || pi.err || '';
+  $('#herr').textContent = overlapMsg(isTechLike(me) ? me.u : ($('#hwho').value || me.u), w0, w1, 0, f0, f1) || pi.err || '';
   const x = ALLI.find(v => v.id === hCtx), pMin = pi.valid ? pi.pMin : 0, netMs = (w0 && w1 && w1 > w0) ? Math.max(0, (w1 - w0) - pMin * 60000) : 0;
   updateOverbookWarning($('#hwarn'), x, Math.round((netMs / 3600000) * 100) / 100, 0);
 }
@@ -1564,7 +1570,7 @@ $('#hgo').onclick = () => {
   const x = ALLI.find(v => v.id === hCtx); if (!x) return;
   const u = isTechLike(me) ? me.u : ($('#hwho').value || me.u), f0 = tv('#hf0'), w0 = tv('#hw0'), w1 = tv('#hw1'), f1 = tv('#hf1'), pi = parsePauseInputs($('#hpause'), $('#hp0'), $('#hp1'), w0, w1), nt = $('#hnote').value.trim();
   const timeErr = validateTimes(f0, w0, w1, f1, pi); if (timeErr) { $('#herr').textContent = timeErr; return; }
-  const ovH = overlapMsg(u, w0, w1, 0); if (ovH) { $('#herr').textContent = ovH; return; }
+  const ovH = overlapMsg(u, w0, w1, 0, f0, f1); if (ovH) { $('#herr').textContent = ovH; return; }
   if (!nt) { $('#herr').textContent = 'Bitte Kommentar eingeben.'; return; }
   const pMin = pi.pMin, h = Math.round(((w1 - w0 - pMin * 60000) / 3600000) * 100) / 100, fz = Math.round(((f0 ? w0-f0 : 0) + (f1 ? f1-w1 : 0)) / 3600000 * 100) / 100, w = S.wart[x.id], isSelf = (u === me.u);
   w.ent.push({ id:(S.eseq = (S.eseq||0)+1), who:u, d:w0, h, pause:pMin, tp0:pi.tp0||0, tp1:pi.tp1||0, fz, tf0:f0, tw0:w0, tw1:w1, tf1:f1, note:nt, pd:w.due, status:isSelf ? 'wip' : 'done' });
@@ -1619,7 +1625,7 @@ function esum() {
   $('#esum').textContent = calcTimeSummaryText(f0, w0, w1, f1, pi);
   if (editCtx) {
     const ox = ALLI.find(v => v.id === editCtx.it), oe = ox ? (wOf(ox).ent || []).find(e => e.id === editCtx.eid) : null;
-    $('#eerr').textContent = overlapMsg(isTechLike(me) ? me.u : ($('#ewho').value || (oe && oe.who) || me.u), w0, w1, editCtx.eid) || pi.err || '';
+    $('#eerr').textContent = overlapMsg(isTechLike(me) ? me.u : ($('#ewho').value || (oe && oe.who) || me.u), w0, w1, editCtx.eid, f0, f1) || pi.err || '';
     const subH = (oe && canSeeEntry(oe) && oe.pd === idue(ox)) ? oe.h : 0, pMin = pi.valid ? pi.pMin : 0, netMs = (w0 && w1 && w1 > w0) ? Math.max(0, (w1 - w0) - pMin * 60000) : 0;
     updateOverbookWarning($('#ewarn'), ox, Math.round((netMs / 3600000) * 100) / 100, subH);
   }
@@ -1636,7 +1642,7 @@ function collectEditPayload() {
   if (isTechLike(me) && w.ent[idx].status !== 'wip') { er.textContent = 'Abgeschlossene Buchungen können nicht mehr bearbeitet werden.'; return null; }
   const u = isTechLike(me) ? me.u : ($('#ewho').value || w.ent[idx].who || me.u), f0 = tv('#ef0'), w0 = tv('#ew0'), w1 = tv('#ew1'), f1 = tv('#ef1'), pi = parsePauseInputs($('#epause'), $('#ep0'), $('#ep1'), w0, w1), nt = $('#enote').value.trim();
   const timeErr = validateTimes(f0, w0, w1, f1, pi); if (timeErr) { er.textContent = timeErr; return null; }
-  const ovE = overlapMsg(u, w0, w1, w.ent[idx].id); if (ovE) { er.textContent = ovE; return null; }
+  const ovE = overlapMsg(u, w0, w1, w.ent[idx].id, f0, f1); if (ovE) { er.textContent = ovE; return null; }
   if (!nt) { er.textContent = 'Bitte Kommentar eingeben.'; return null; }
   const pauseMin = pi.pMin, replacedComps = [], currentRepls = irepls(x).map(c => Object.assign({}, c)), exCards = Array.from($('#ecExisting').querySelectorAll('.ec-card'));
   for (let i = 0; i < exCards.length; i++) {
@@ -1685,7 +1691,7 @@ function addVertragCompRow(c = {}, focusNew = false) {
 function openVertragModal(it) {
   const x = ALLI.find(v => v.id === it), o = x && byId(x.o); if (!x || !o) return;
   vCtx = it; $('#verr').textContent = ''; $('#vord').innerHTML = ordHTML(x); const overb = isOverbooked(x);
-  $('#vinfo').innerHTML = `<div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Anlage</div><div class="rv"><span class="pr">${esc(x.cat)}</span> ${esc(x.name)} (${esc(x.bldg)})</div><div class="rl">Vertrag / EQ / Asset</div><div class="rv"><b>${esc(x.contractNo||'–')}</b> · EQ ${esc(x.eq||'–')} · Asset ${esc(x.asset||'–')}</div><div class="rl">Prüfintervall / Fällig</div><div class="rv">${esc(intervalLabel(iiv(x)))} · ${fdate(idue(x))}</div><div class="rl">Stunden</div><div class="rv">Soll ${fh(isoll(x))} · <span style="${overb ? 'color:var(--red);font-weight:700' : ''}">Ist ${fh(iist(x))}</span>${overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(iist(x)-isoll(x))} überbucht)</span>` : ''}</div></div>`;
+  $('#vinfo').innerHTML = `<div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Anlage</div><div class="rv"><span class="pr">${esc(x.cat)}</span> ${esc(x.name)} (${esc(x.bldg)})</div><div class="rl">Vertrag / EQ / Asset</div><div class="rv"><b>${esc(x.contractNo||'–')}</b> · EQ ${esc(x.eq||'–')} · Asset ${esc(x.asset||'–')}</div><div class="rl">Prüfintervall / Fällig</div><div class="rv">${esc(intervalLabel(iiv(x)))} · ${fdate(idue(x))}</div><div class="rl">Letzte Wartung</div><div class="rv">${esc(lastDoneTxt(x))}</div><div class="rl">Stunden</div><div class="rv">Soll ${fh(isoll(x))} · <span style="${overb ? 'color:var(--red);font-weight:700' : ''}">Ist ${fh(iist(x))}</span>${overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(iist(x)-isoll(x))} überbucht)</span>` : ''}</div></div>`;
   $('#vcomplist').innerHTML = ''; irepls(x).forEach(c => addVertragCompRow(c, false)); syncVertragCompUi(); $('#vmodal').hidden = false;
 }
 $('#vaddcomp').onclick = () => addVertragCompRow({ name:'', installed: Date.now(), next: '' }, true);
