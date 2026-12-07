@@ -380,6 +380,53 @@ let RECOVERY_MODE = /type=recovery/.test(location.hash + '&' + location.search);
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY = 'servicemap_wartung_v15', DAY = 86400000, SOON = 14, URG = 5, REPL_SOON = 30, ALLOWED_PAUSE = [15, 30, 45, 60];
+const SESSION_MAX_MS = 12 * 3600000, LOGIN_TS_KEY = 'sm_login_ts';
+let sessionWatchTimer = null;
+function setLoginTs(uid) {
+  try { localStorage.setItem(LOGIN_TS_KEY, JSON.stringify({ uid, ts: Date.now() })); } catch(e){}
+}
+function getLoginTs() {
+  try { return JSON.parse(localStorage.getItem(LOGIN_TS_KEY) || 'null'); } catch(e){ return null; }
+}
+function clearLoginTs() {
+  try { localStorage.removeItem(LOGIN_TS_KEY); } catch(e){}
+}
+function stopSessionWatch() {
+  if (sessionWatchTimer) { clearInterval(sessionWatchTimer); sessionWatchTimer = null; }
+}
+async function forceTimeoutLogout() {
+  stopSessionWatch();
+  clearLoginTs();
+  if (USE_SUPABASE && sb) {
+    rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = [];
+    try { await sb.auth.signOut(); } catch(e){}
+  }
+  me = null; sel = null; leadTechFilter = null;
+  tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = '';
+  if ($('#q')) $('#q').value = '';
+  wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0;
+  expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear();
+  ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal','#notifmodal'].forEach(s => $(s).hidden = true);
+  if ($('#notifbtn')) $('#notifbtn').hidden = true;
+  showAuthScreen('#login');
+  $('#lp').value = '';
+  $('#err').textContent = 'Ihre Sitzung ist nach 12 Stunden abgelaufen. Bitte erneut anmelden.';
+}
+function startSessionWatch(uid) {
+  stopSessionWatch();
+  sessionWatchTimer = setInterval(() => {
+    if (!me) { stopSessionWatch(); return; }
+    const info = getLoginTs();
+    if (!info || info.uid !== uid || (Date.now() - info.ts) >= SESSION_MAX_MS) forceTimeoutLogout();
+  }, 30000);
+}
+window.addEventListener('storage', e => {
+  if (e.key === LOGIN_TS_KEY && me) {
+    const info = getLoginTs();
+    if (!info || info.uid !== me.u || (Date.now() - info.ts) >= SESSION_MAX_MS) forceTimeoutLogout();
+  }
+});
+
 const WCOL = { over:'#dc2626', urg:'#f97316', soon:'#eab308', ok:'#16a34a', normal:'#94a3b8' };
 const UNASS_COL = '#7C6EE6';
 const worstState = sts => sts.indexOf('over') >= 0 ? 'over' : sts.indexOf('urg') >= 0 ? 'urg' : sts.indexOf('soon') >= 0 ? 'soon' : sts.length ? 'ok' : 'normal';
@@ -1121,6 +1168,9 @@ function showAuthScreen(id) { AUTH_SCREENS.forEach(x => { $(x).hidden = x !== id
 function enterAppWithUser(userObj) {
   me = userObj; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
   AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge(); updateNotifBadge();
+  startSessionWatch(userObj.u);
+  const sInfo = getLoginTs();
+  if (sInfo && $('#out')) $('#out').title = 'Automatische Abmeldung um ' + ftime(sInfo.ts + SESSION_MAX_MS) + ' Uhr';
   $('#newcusbtn').hidden = me.role !== 'admin'; $('#reset').hidden = me.role !== 'admin'; $('#settingsbtn').hidden = me.role !== 'lead'; $('#calbtn').hidden = me.role === 'admin'; $('#syncbtn').hidden = !USE_SUPABASE;
   expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); if (me.u) expandedU.add(me.u); requestAnimationFrame(() => { lmap.invalidateSize(); home(); refresh(); });
 }
@@ -1134,6 +1184,15 @@ async function checkSupabaseSessionAndEnter(fromPasswordLogin = false) {
   if (!fromPasswordLogin && !meta.pw_set && (HAS_INVITE_HASH || Boolean(session.user.invited_at))) { showSetPwScreen(session); return; }
   if (fromPasswordLogin && !meta.pw_set) sb.auth.updateUser({ data: { pw_set: true } }).catch(() => {});
   const uid = session.user.id;
+  if (fromPasswordLogin) {
+    setLoginTs(uid);
+  } else {
+    const info = getLoginTs();
+    if (!info || info.uid !== uid || (Date.now() - info.ts) >= SESSION_MAX_MS) {
+      await forceTimeoutLogout();
+      return;
+    }
+  }
   let { data: prof, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
   if (!error && !prof) { const res = await sb.rpc('ensure_my_profile'); prof = res.data; error = res.error; }
   if (error || !prof) { showAuthScreen('#pending'); $('#pendTitle').textContent = 'Profil-Fehler'; $('#pendMsg').textContent = error ? ('Fehler: ' + error.message) : 'Profil konnte nicht geladen werden.'; return; }
@@ -1178,13 +1237,15 @@ async function registerUser() {
   if (data.session) await checkSupabaseSessionAndEnter(true); else $('#rok').textContent = 'Registrierung gesendet! Bitte E-Mail bestätigen und anschließend anmelden.';
 }
 $('#lgo').onclick = login; $('#lp').onkeydown = e => { if (e.key === 'Enter') login(); }; $('#rgo').onclick = registerUser;
-$('#pendCheck').onclick = () => checkSupabaseSessionAndEnter(false); $('#pendOut').onclick = async () => { if (USE_SUPABASE && sb) await sb.auth.signOut(); showAuthScreen('#login'); };
+$('#pendCheck').onclick = () => checkSupabaseSessionAndEnter(false);
+$('#pendOut').onclick = async () => { stopSessionWatch(); clearLoginTs(); if (USE_SUPABASE && sb) await sb.auth.signOut(); showAuthScreen('#login'); };
 $('#out').onclick = async () => {
+  stopSessionWatch(); clearLoginTs();
   if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; await sb.auth.signOut(); }
   me = null; sel = null; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
   wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear();
   ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal','#notifmodal'].forEach(s => $(s).hidden = true);
-  $('#notifbtn').hidden = true; showAuthScreen('#login'); $('#lp').value = '';
+  $('#notifbtn').hidden = true; $('#out').title = ''; showAuthScreen('#login'); $('#lp').value = '';
 };
 $('#syncbtn').onclick = async () => { if (!USE_SUPABASE || !sb) return; await loadProfilesFromSupabase(); await loadAppStateFromSupabase(); if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u }); refresh(); toast('Daten synchronisiert.', true); };
 $('#reset').onclick = async () => {
