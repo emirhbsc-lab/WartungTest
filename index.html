@@ -1,3 +1,29 @@
+Evo ažuriranog koda sa svim traženim izmjenama:
+
+Šta je urađeno:
+
+1.  nicht zugewiesen kupci u Indigo boji (#7C6EE6) sa blinkanjem svake 2
+    sekunde:
+      - Dodana je boja #7C6EE6 i CSS animacija .dot.blink-2s
+        (animation-duration: 2s).
+2.  Leitstelle (admin):
+      - Vidi sve dodijeljene kupce u njihovim statusnim bojama i sve nicht
+        zugewiesen kupce u Indigo boji (#7C6EE6) koji blinkaju svake 2 sekunde.
+3.  Šefovi (lead):
+      - Kada kliknu na nekog tehničara u listi, na mapi ostaju obojeni samo
+        kupci tog tehničara, dok svi ostali (uključujući i nicht zugewiesen)
+        postaju sivi sve dok ne kliknu na novo dugme Alle (ili izaberu drugog
+        tehničara).
+      - Dodano je malo dugme Alle pored polja za pretragu samo za šefove
+        (me.role === 'lead'). Kada je Alle aktivno, šef vidi sve kupce svojih
+        tehničara u punoj boji (100%), nicht zugewiesen iz svoje regije u
+        blinkajućoj Indigo boji, a kupce svih drugih tehničara u njihovim
+        statusnim bojama ali izblijeđene (~70% fade / opacity: 0.32).
+4.  Tehničari (tech):
+      - Vide samo boje svojih dodijeljenih kupaca; svi ostali (bilo da su kod
+        drugog tehničara ili nicht zugewiesen) ostaju sivi (#9ca3af, bez
+        blinkanja) sve dok im se ne dodijele.
+
 <!doctype html>
 <html lang="de">
 <head>
@@ -41,7 +67,10 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
 .tabs button{flex:1;background:none;border:0;border-bottom:2.5px solid transparent;padding:7px 2px;font-size:11.5px;color:var(--mut);font-weight:600;white-space:nowrap}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
-#searchbox{padding:6px 8px 0}
+#searchbox{padding:6px 8px 0;display:flex;gap:5px;align-items:center}
+#searchbox input{flex:1;min-width:0}
+#leadAllBtn{flex-shrink:0;padding:5px 9px;font-size:11.5px;white-space:nowrap}
+#leadAllBtn.off{background:var(--panel);color:var(--acc);border:1.5px solid var(--acc)}
 #list{flex:1;min-height:0;overflow:auto;padding:7px;display:flex;flex-direction:column;gap:5px;background:var(--bg)}
 #list>*{flex-shrink:0}
 .region-hd{display:flex;align-items:center;gap:6px;padding:6px 8px;margin-top:4px;border-radius:5px;background:var(--soft);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ink);border-left:4px solid var(--mut)}
@@ -99,9 +128,10 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #mapwrap{flex:1;position:relative;min-width:0;background:var(--land)}#map,#lmap{position:absolute;inset:0;overflow:hidden;z-index:0}
 .leaflet-container{font:inherit;background:#eef1f3}
 .dot{--c:#94a3b8;width:18px;height:18px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.45);position:relative;cursor:pointer;transition:transform .15s}
-.dot:hover{transform:scale(1.18)}.dot.dim{--c:#9ca3af;opacity:.55}.dot.sel{outline:2.5px solid #13222b;outline-offset:2px}
-.dot.blink::after,.dot.blink-slow::after{content:'';position:absolute;inset:-2px;border-radius:50%;background:var(--c);z-index:-1;opacity:0;will-change:transform,opacity;animation:ring 1.3s ease-out infinite}
+.dot:hover{transform:scale(1.18)}.dot.dim{--c:#9ca3af;opacity:.55}.dot.faded{opacity:.32}.dot.sel{outline:2.5px solid #13222b;outline-offset:2px}
+.dot.blink::after,.dot.blink-slow::after,.dot.blink-2s::after{content:'';position:absolute;inset:-2px;border-radius:50%;background:var(--c);z-index:-1;opacity:0;will-change:transform,opacity;animation:ring 1.3s ease-out infinite}
 .dot.blink-slow::after{animation-duration:2.8s}
+.dot.blink-2s::after{animation-duration:2s}
 @keyframes ring{0%{transform:scale(1);opacity:.65}100%{transform:scale(2.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.dot::after{animation:none!important}}
 .lbl{background:rgba(255,255,255,.92);color:var(--ink);border:0;border-radius:5px;font-weight:600;font-size:11px;padding:1px 6px;box-shadow:0 1px 3px rgba(15,23,42,.28)}
@@ -116,7 +146,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #mapwrap.map-dark,#mapwrap.map-dark #map,#mapwrap.map-dark .leaflet-container{background:#1a2028}
 #mapwrap.map-dark .lbl{background:rgba(19,34,43,.92);color:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 #mapwrap.map-dark .reg-lbl{background:rgba(19,34,43,.75)!important}
-#mapwrap.map-dark .dot{border-color:#1e293b}#mapwrap.map-dark .dot.sel{outline-color:#f8fafc}#mapwrap.map-dark .dot.dim{opacity:.65}
+#mapwrap.map-dark .dot{border-color:#1e293b}#mapwrap.map-dark .dot.sel{outline-color:#f8fafc}#mapwrap.map-dark .dot.dim{opacity:.65}#mapwrap.map-dark .dot.faded{opacity:.34}
 #mapwrap.map-dark #ctl button,#mapwrap.map-dark #legend,#mapwrap.map-dark .map-theme-btn{background:#1e293b;color:#e2e8f0;border-color:#334155}
 #mapwrap.map-dark #ctl button:hover,#mapwrap.map-dark .map-theme-btn:hover{background:#293548}
 #detail{position:absolute;left:10px;top:10px;width:min(365px,calc(100% - 20px));max-height:calc(100% - 58px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 22px rgba(0,0,0,.18);z-index:6}
@@ -257,7 +287,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="main">
 <aside id="side">
 <div class="tabs"><button id="tWar">Suche</button><button id="tCus" class="on">Kunden</button><button id="tHeu">Heute</button><button id="tRep">Bericht</button></div>
-<div id="searchbox"><input id="q" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"></div>
+<div id="searchbox"><input id="q" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"><button type="button" id="leadAllBtn" class="btn xs" hidden title="Alle Techniker auf der Karte anzeigen">Alle</button></div>
 <div id="list"></div>
 </aside>
 <div id="mapwrap">
@@ -355,6 +385,7 @@ const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s)
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY = 'servicemap_wartung_v15', DAY = 86400000, SOON = 14, URG = 5, REPL_SOON = 30, ALLOWED_PAUSE = [15, 30, 45, 60];
 const WCOL = { over:'#dc2626', urg:'#f97316', soon:'#eab308', ok:'#16a34a', normal:'#94a3b8' };
+const UNASS_COL = '#7C6EE6';
 const worstState = sts => sts.indexOf('over') >= 0 ? 'over' : sts.indexOf('urg') >= 0 ? 'urg' : sts.indexOf('soon') >= 0 ? 'soon' : sts.length ? 'ok' : 'normal';
 const CAT_ORDER = ['BMA', 'EMA', 'Comfort'];
 const randAsset = () => String(Math.floor(10000000 + Math.random() * 90000000));
@@ -493,7 +524,7 @@ function seed() {
 }
 
 function loadLocalState() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch(e){} return seed(); }
-let S = loadLocalState(), OBJ = [], ALLI = [], me = null, tab = 'cus', sel = null, mode = 'war';
+let S = loadLocalState(), OBJ = [], ALLI = [], me = null, tab = 'cus', sel = null, mode = 'war', leadTechFilter = null;
 let hCtx = 0, editCtx = null, pendingEditPayload = null, wdCtx = null, vCtx = 0, editCustId = null, rtChannels = [];
 const expandedU = new Set(), expandedCat = new Set(), detailClosedCats = new Set(), expandedDetailItems = new Set(), closedHeuteCats = new Set();
 
@@ -651,18 +682,48 @@ function setBase(m) {
 setBase(baseMode);
 
 const layer = L.layerGroup().addTo(lmap), home = () => lmap.fitBounds([[52.95, 8.35], [55.05, 14.30]]);
-function markerState(o) { if (isCustomerUnassigned(o)) return { own: false, wst: 'dim' }; const own = isOwnRegion(o), wst = own ? (wstateForViewer(o) || 'normal') : 'dim'; return { own, wst }; }
+function markerState(o) {
+  const unass = isCustomerUnassigned(o);
+  if (me && me.role === 'tech') {
+    if (unass || !isOwnRegion(o)) return { mode: 'dim', color: '#9ca3af', blink: '' };
+    const wst = wstateForViewer(o) || 'normal';
+    return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
+  }
+  if (me && me.role === 'lead') {
+    if (leadTechFilter) {
+      const techIts = itemsOf(o).filter(x => itemTech(x) === leadTechFilter);
+      if (!techIts.length) return { mode: 'dim', color: '#9ca3af', blink: '' };
+      const wst = worstState(techIts.map(istate)) || 'normal';
+      return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
+    }
+    if (unass) {
+      const inMyReg = myRegions().includes(o.region);
+      return { mode: inMyReg ? 'full' : 'faded', color: UNASS_COL, blink: inMyReg ? 'blink-2s' : '' };
+    }
+    const myTechSet = new Set(leadTechs()), myIts = itemsOf(o).filter(x => myTechSet.has(itemTech(x)));
+    if (myIts.length) {
+      const wst = worstState(myIts.map(istate)) || 'normal';
+      return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
+    }
+    const assIts = itemsOf(o).filter(x => !!itemTech(x)), wst = worstState((assIts.length ? assIts : itemsOf(o)).map(istate)) || 'normal';
+    return { mode: 'faded', color: WCOL[wst] || WCOL.normal, blink: '' };
+  }
+  if (unass) return { mode: 'full', color: UNASS_COL, blink: 'blink-2s' };
+  const wst = wstateForViewer(o) || 'normal';
+  return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
+}
 function iconFor(o) {
-  const { own, wst } = markerState(o), cls = 'dot' + (!own ? ' dim' : '') + (sel === o.id ? ' sel' : '') + (own && wst === 'over' ? ' blink' : own && wst === 'urg' ? ' blink-slow' : '');
-  return L.divIcon({ className:'', iconSize:[18,18], iconAnchor:[9,9], html:`<div class="${cls}" style="--c:${own ? (WCOL[wst] || WCOL.normal) : '#9ca3af'}"></div>` });
+  const { mode: mkMode, color, blink } = markerState(o);
+  const cls = 'dot' + (mkMode === 'dim' ? ' dim' : mkMode === 'faded' ? ' faded' : '') + (sel === o.id ? ' sel' : '') + (blink ? ' ' + blink : '');
+  return L.divIcon({ className:'', iconSize:[18,18], iconAnchor:[9,9], html:`<div class="${cls}" style="--c:${color}"></div>` });
 }
 const markers = new Map(), lblText = o => o.n.replace('Siemens AG, ', 'Siemens ');
 function drawMap() {
   const seen = new Set();
   OBJ.forEach(o => {
-    seen.add(o.id); const { own, wst } = markerState(o), sig = [wst, own, sel === o.id, o.la, o.lo, o.n].join('|'); let r = markers.get(o.id);
+    seen.add(o.id); const st = markerState(o), sig = [st.mode, st.color, st.blink, sel === o.id, o.la, o.lo, o.n].join('|'); let r = markers.get(o.id);
     if (!r) { const m = L.marker([o.la, o.lo], { icon: iconFor(o), keyboard:false }).on('click', () => focus(o.id)).bindTooltip(esc(lblText(o)), { permanent:true, direction:'right', offset:[10,0], className:'lbl' }).addTo(layer); r = { m, sig:'' }; markers.set(o.id, r); }
-    if (r.sig !== sig) { r.m.setIcon(iconFor(o)); r.m.setLatLng([o.la, o.lo]); r.m.setTooltipContent(esc(lblText(o))); r.m.setZIndexOffset(sel === o.id ? 1000 : own ? 500 : 0); r.sig = sig; }
+    if (r.sig !== sig) { r.m.setIcon(iconFor(o)); r.m.setLatLng([o.la, o.lo]); r.m.setTooltipContent(esc(lblText(o))); r.m.setZIndexOffset(sel === o.id ? 1000 : st.mode === 'full' ? 500 : st.mode === 'faded' ? 200 : 0); r.sig = sig; }
   });
   markers.forEach((r, id) => { if (!seen.has(id)) { layer.removeLayer(r.m); markers.delete(id); } });
   updateZoomClasses();
@@ -674,7 +735,13 @@ function focus(id, openItemId = null) {
   if (openItemId) { const it = ALLI.find(v => v.id === openItemId); if (it) { detailClosedCats.delete(o.id + ':' + it.cat); expandedDetailItems.add(String(it.id)); } }
   lmap.setView([o.la, o.lo], Math.max(lmap.getZoom(), 13)); refresh();
 }
-function renderLegend() { const dot = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`; $('#legend').innerHTML = dot(WCOL.ok, 'alles in Ordnung') + dot(WCOL.soon, 'fällig in ≤ 14 Tg.') + dot(WCOL.urg, 'fällig in ≤ 5 Tg. (blinkt langsam)') + dot(WCOL.over, 'überfällig (blinkt)') + dot('#9ca3af', 'nicht zugewiesen / anderer Bereich'); }
+function renderLegend() {
+  const dot = (c, t, op) => `<span><i style="background:${c}${op ? ';opacity:' + op : ''}"></i>${t}</span>`;
+  let extra = dot(UNASS_COL, 'nicht zugewiesen (blinkt)');
+  if (me && me.role === 'tech') extra = dot('#9ca3af', 'anderer Techniker / nicht zugewiesen');
+  else if (me && me.role === 'lead') extra = leadTechFilter ? dot('#9ca3af', 'nicht ausgewählt / nicht zugewiesen') : (dot(UNASS_COL, 'nicht zugewiesen (blinkt)') + dot('#64748b', 'andere Techniker (70% fade)', '.32'));
+  $('#legend').innerHTML = dot(WCOL.ok, 'alles in Ordnung') + dot(WCOL.soon, 'fällig in ≤ 14 Tg.') + dot(WCOL.urg, 'fällig in ≤ 5 Tg. (blinkt langsam)') + dot(WCOL.over, 'überfällig (blinkt)') + extra;
+}
 function itemSearchStr(x, o) { const replNames = irepls(x).map(c => c.name).join(' '); return [o.n, o.a, o.eq, x.name, x.bldg, x.cat, x.contractNo, x.eq, x.asset, x.email, x.tel, replNames].concat(Object.values(x.ord || {})).filter(Boolean).join(' ').toLowerCase(); }
 
 function itemsOwnedBy(u) {
@@ -774,8 +841,8 @@ function renderTechTree(q) {
   const techs = viewTechs().filter(u => techMatches(u, q)), unassCus = q ? [] : OBJ.filter(o => (seesAll(me) || myRegions().includes(o.region)) && isCustomerUnassigned(o)).sort((a, b) => a.n.localeCompare(b.n, 'de'));
   if (!techs.length && !unassCus.length) { $('#list').innerHTML = '<div class="empty">' + (q ? 'Keine Treffer.' : 'Keine Techniker in Ihrem Team / Bereich.') + '</div>'; return; }
   let html = techs.map(u => {
-    const cs = techCustomers(u), open = expandedTL.has(u) || (!!q && techs.length <= 3), st = worstState([].concat(...cs.map(c => c.its.map(istate))));
-    let h = `<div class="user-node" style="margin-bottom:4px"><div class="user-hd" data-act="tltoggle" data-u="${u}" style="border-left-color:${WCOL[st]}"><span class="caret">${open ? '▼' : '▶'}</span><span class="uname">${esc(USERS[u].name)}</span><span class="urole">${esc(techTeamBadge(u))}</span><span class="ustat" style="color:${WCOL[st]};font-weight:700">${cs.length} Kunden</span></div>`;
+    const cs = techCustomers(u), open = expandedTL.has(u) || (!!q && techs.length <= 3), st = worstState([].concat(...cs.map(c => c.its.map(istate)))), isSelTech = me && me.role === 'lead' && leadTechFilter === u;
+    let h = `<div class="user-node${isSelTech ? ' mine' : ''}" style="margin-bottom:4px"><div class="user-hd" data-act="tltoggle" data-u="${u}" style="border-left-color:${WCOL[st]}"><span class="caret">${open ? '▼' : '▶'}</span><span class="uname">${esc(USERS[u].name)}</span><span class="urole">${esc(techTeamBadge(u))}</span><span class="ustat" style="color:${WCOL[st]};font-weight:700">${cs.length} Kunden</span></div>`;
     if (open) {
       h += '<div class="user-items">' + techContactHTML(u) + (cs.length ? cs.map(({ o, its }) => {
         const k = u + '|' + o.id, co = expandedTLC.has(k), cst = worstState(its.map(istate)), due = Math.min(...its.map(idue));
@@ -788,12 +855,12 @@ function renderTechTree(q) {
   }).join('');
   if (unassCus.length) {
     const openU = expandedTL.has('__unassigned__');
-    html += `<div class="user-node unassigned" style="margin-bottom:4px"><div class="user-hd" data-act="tltoggle" data-u="__unassigned__" style="border-left-color:#94a3b8"><span class="caret">${openU ? '▼' : '▶'}</span><span class="uname">Nicht zugewiesen</span><span class="urole">Virtuell / Offen</span><span class="ustat" style="color:#64748b;font-weight:700">${unassCus.length} Kunden</span></div>`;
+    html += `<div class="user-node unassigned" style="margin-bottom:4px"><div class="user-hd" data-act="tltoggle" data-u="__unassigned__" style="border-left-color:${UNASS_COL}"><span class="caret">${openU ? '▼' : '▶'}</span><span class="uname">Nicht zugewiesen</span><span class="urole">Virtuell / Offen</span><span class="ustat" style="color:${UNASS_COL};font-weight:700">${unassCus.length} Kunden</span></div>`;
     if (openU) {
       html += '<div class="user-items">' + unassCus.map(o => {
         const its = itemsOf(o), k = '__unassigned__|' + o.id, co = expandedTLC.has(k);
         let r = `<div class="subcat-node"><div class="subcat-hd" data-act="tlcust" data-k="${k}" data-o="${o.id}"><span class="caret">${co ? '▼' : '▶'}</span><span class="subcat-title">${esc(o.n)}</span><span class="cat-meta">${its.length} Vertr.</span></div>`;
-        if (co) r += its.map(x => `<div class="tl-item" data-act="tlitem" data-o="${o.id}" data-it="${x.id}"><i class="tl-dot" style="background:#94a3b8"></i><span class="pr">${esc(x.cat)}</span><span>${esc(x.name)}</span><span class="tl-d">nicht zugew.</span></div>`).join('');
+        if (co) r += its.map(x => `<div class="tl-item" data-act="tlitem" data-o="${o.id}" data-it="${x.id}"><i class="tl-dot" style="background:${UNASS_COL}"></i><span class="pr">${esc(x.cat)}</span><span>${esc(x.name)}</span><span class="tl-d">nicht zugew.</span></div>`).join('');
         return r + '</div>';
       }).join('') + '</div>';
     }
@@ -818,15 +885,18 @@ function renderCusList(q) {
 }
 const custMatches = q => OBJ.filter(o => (o.n + ' ' + o.a + ' ' + (o.eq || '')).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))).sort((a, b) => ((isOwnRegion(b)?1:0)-(isOwnRegion(a)?1:0)) || ((isCustomerUnassigned(a)?1:0)-(isCustomerUnassigned(b)?1:0)) || a.n.localeCompare(b.n, 'de'));
 function custCardsHTML(list) {
-  const isAdmin = me && me.role === 'admin';
+  const isAdmin = me && me.role === 'admin', isTech = me && me.role === 'tech';
   return list.map(o => {
-    const unass = isCustomerUnassigned(o), allIt = itemsOf(o), it = (me && me.role === 'tech') ? allIt.filter(x => itemTech(x) === me.u) : allIt;
-    const isGray = unass || (me && me.role === 'tech' && !it.length), st = isGray ? 'normal' : (wstateForViewer(o) || 'normal');
+    const unass = isCustomerUnassigned(o), allIt = itemsOf(o), it = isTech ? allIt.filter(x => itemTech(x) === me.u) : allIt;
+    const isGray = unass || (isTech && !it.length), st = isGray ? 'normal' : (wstateForViewer(o) || 'normal');
     const ist = it.reduce((a,x) => a + iist(x), 0), soll = Math.max(1, it.reduce((a,x) => a + isoll(x), 0));
-    const hasOverb = !isGray && (it.some(isOverbooked) || ist > soll + 0.001), barCol = isGray ? '#94a3b8' : (hasOverb ? 'var(--red)' : WCOL[st]);
+    const hasOverb = !isGray && (it.some(isOverbooked) || ist > soll + 0.001);
+    const showIndigo = unass && !isTech;
+    const barCol = showIndigo ? UNASS_COL : (isGray ? '#94a3b8' : (hasOverb ? 'var(--red)' : WCOL[st]));
+    const stCol = showIndigo ? UNASS_COL : (isGray ? '#64748b' : WCOL[st]);
     const stTxt = unass ? 'nicht zugew.' : (isGray ? 'fremd / offen' : (st==='over' ? 'überf.' : st==='urg' ? '≤ 5 Tg.' : st==='soon' ? 'bald' : st==='ok' ? 'ok' : 'normal'));
     const nextDue = earliestDueForViewer(o), dueTxt = (!unass && Number.isFinite(nextDue)) ? ' · fällig ' + fdate(nextDue) : '', wipTotal = allIt.reduce((a,x) => a + wipEntriesCount(x), 0), wipPill = wipTotal ? `<span class="badge-wip">${wipTotal}× i.B.</span>` : '';
-    return `<div class="user-node${isGray ? ' unassigned' : ''}" style="margin-bottom:4px"><div class="user-hd" data-act="fitemobj" data-o="${o.id}" style="border-left-color:${isGray ? '#94a3b8' : RC(o.region)}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span>${wipPill}<span class="ustat" style="color:${isGray ? '#64748b' : WCOL[st]};font-weight:700">${stTxt}</span>${isAdmin ? `<button type="button" class="btn ghost sm opt-btn" data-act="editcus" data-o="${o.id}">Optionen</button>` : ''}</div><div style="padding:0 10px 7px;font-size:11px;color:var(--mut)">${esc(o.a)}<br>${unass ? (allIt.length + ' Verträge · kein Techniker zugewiesen') : (it.length + ' eigene / ' + allIt.length + ' Verträge' + dueTxt)}<div class="bar"><i style="width:${hasOverb ? 100 : (it.length ? Math.min(100, Math.round(ist/soll*100)) : 0)}%;background:${barCol}"></i></div></div></div>`;
+    return `<div class="user-node${isGray && !showIndigo ? ' unassigned' : ''}" style="margin-bottom:4px"><div class="user-hd" data-act="fitemobj" data-o="${o.id}" style="border-left-color:${showIndigo ? UNASS_COL : (isGray ? '#94a3b8' : RC(o.region))}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span>${wipPill}<span class="ustat" style="color:${stCol};font-weight:700">${stTxt}</span>${isAdmin ? `<button type="button" class="btn ghost sm opt-btn" data-act="editcus" data-o="${o.id}">Optionen</button>` : ''}</div><div style="padding:0 10px 7px;font-size:11px;color:var(--mut)">${esc(o.a)}<br>${unass ? (allIt.length + ' Verträge · kein Techniker zugewiesen') : (it.length + ' eigene / ' + allIt.length + ' Verträge' + dueTxt)}<div class="bar"><i style="width:${hasOverb ? 100 : (it.length ? Math.min(100, Math.round(ist/soll*100)) : 0)}%;background:${barCol}"></i></div></div></div>`;
   }).join('');
 }
 
@@ -855,6 +925,12 @@ function renderSide() {
   $('#tWar').textContent = 'Suche'; $('#tCus').textContent = (me && me.role !== 'tech') ? 'Techniker (' + viewTechs().length + ')' : 'Kunden (' + OBJ.filter(o => isOwnRegion(o)).length + ')';
   $('#tHeu').textContent = 'Heute (' + visibleWipEntries().length + ')'; $('#tRep').textContent = 'Bericht';
   $('#q').placeholder = (tab === 'cus' && me && me.role !== 'tech') ? 'Techniker suchen: Name, GID, Team …' : (tab === 'war' ? 'Kunden suchen: Name, Adresse, Vertrag, EQ, Asset-Nr. …' : 'Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …');
+  const allBtn = $('#leadAllBtn');
+  if (allBtn) {
+    const isLead = !!(me && me.role === 'lead');
+    allBtn.hidden = !isLead;
+    if (isLead) allBtn.className = 'btn xs' + (leadTechFilter ? ' off' : '');
+  }
   const q = $('#q').value.trim().toLowerCase();
   if (tab === 'rep') renderReport(); else if (tab === 'heu') renderHeute(q); else if (tab === 'cus') renderCusList(q); else renderTree(q);
 }
@@ -906,7 +982,8 @@ function renderDetail() {
   const o = byId(sel); d.hidden = false; const totalHist = visibleHistEvents(o).length;
   const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
   const assignAllBar = (me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden zuweisen:</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Automatisch (nach Region)</option><option value="__none__">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>` : '';
-  d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${isCustomerUnassigned(o) ? ' · <span style="color:#64748b;font-weight:700">nicht zugewiesen</span>' : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${assignAllBar}<div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='his'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="his">Historie (${totalHist})</button></div>${mode === 'war' ? wartBody(o) : histBody(o)}`;
+  const unassCol = (me && me.role !== 'tech') ? UNASS_COL : '#64748b';
+  d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${isCustomerUnassigned(o) ? ` · <span style="color:${unassCol};font-weight:700">nicht zugewiesen</span>` : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${assignAllBar}<div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='his'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="his">Historie (${totalHist})</button></div>${mode === 'war' ? wartBody(o) : histBody(o)}`;
 }
 function updateHeaderWho() {
   if (!me) return;
@@ -924,6 +1001,7 @@ function syncObj() {
   S.wart = S.wart || {};
   ALLI.forEach(x => { const w = S.wart[x.id] = S.wart[x.id] || { due:addMonths(Date.now(), iiv(x)), tech:'', ent:[] }; w.ent = w.ent || []; let g = 0; while (w.due < Date.now() && !rawHasWip(x) && rawIst(x) >= isoll(x) && g++ < 8) w.due = addMonths(w.due, iiv(x)); });
   OBJ.forEach(o => { const cats = Array.from(new Set(ALLI.filter(x => x.o === o.id).map(x => x.cat))); if (cats.length) o.cs = cats; });
+  if (leadTechFilter && !USERS[leadTechFilter]) leadTechFilter = null;
 }
 function refresh() { syncObj(); updateHeaderWho(); updateUsersBtnBadge(); if (sel && !byId(sel)) sel = null; drawMap(); renderLegend(); renderSide(); renderDetail(); if (wdCtx && !$('#wdetailmodal').hidden) renderWartDetailModal(wdCtx.it, wdCtx.eid); }
 function toast(t, ok) { const e = document.createElement('div'); e.id = 'toast'; e.textContent = t; if (ok) e.style.background = 'var(--grn)'; document.body.appendChild(e); setTimeout(() => e.remove(), 5500); }
@@ -934,7 +1012,7 @@ $('#tabSignIn').onclick = () => setAuthTab('in'); $('#tabSignUp').onclick = () =
 const AUTH_SCREENS = ['#login', '#pending', '#setpw', '#forgot', '#resetpw'];
 function showAuthScreen(id) { AUTH_SCREENS.forEach(x => { $(x).hidden = x !== id; }); $('#app').hidden = true; }
 function enterAppWithUser(userObj) {
-  me = userObj; AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge();
+  me = userObj; leadTechFilter = null; AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge();
   $('#newcusbtn').hidden = me.role !== 'admin'; $('#reset').hidden = me.role !== 'admin'; $('#settingsbtn').hidden = me.role !== 'lead'; $('#calbtn').hidden = me.role === 'admin'; $('#syncbtn').hidden = !USE_SUPABASE;
   expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); if (me.u) expandedU.add(me.u); requestAnimationFrame(() => { lmap.invalidateSize(); home(); refresh(); });
 }
@@ -995,13 +1073,13 @@ $('#lgo').onclick = login; $('#lp').onkeydown = e => { if (e.key === 'Enter') lo
 $('#pendCheck').onclick = () => checkSupabaseSessionAndEnter(false); $('#pendOut').onclick = async () => { if (USE_SUPABASE && sb) await sb.auth.signOut(); showAuthScreen('#login'); };
 $('#out').onclick = async () => {
   if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; await sb.auth.signOut(); }
-  me = null; sel = null; wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear();
+  me = null; sel = null; leadTechFilter = null; wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear();
   ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal'].forEach(s => $(s).hidden = true); showAuthScreen('#login'); $('#lp').value = '';
 };
 $('#syncbtn').onclick = async () => { if (!USE_SUPABASE || !sb) return; await loadProfilesFromSupabase(); await loadAppStateFromSupabase(); if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u }); refresh(); toast('Daten synchronisiert.', true); };
 $('#reset').onclick = async () => {
   if (!confirm('Demo-Aufträge zurücksetzen? (Registrierte Benutzer bleiben erhalten)')) return;
-  S = seed(); await save(); applyDepsFromState(); sel = null; wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0;
+  S = seed(); await save(); applyDepsFromState(); sel = null; leadTechFilter = null; wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0;
   expandedU.clear(); expandedCat.clear(); detailClosedCats.clear(); expandedDetailItems.clear(); closedHeuteCats.clear(); ['#wdetailmodal','#cfinishmodal','#vmodal'].forEach(s => $(s).hidden = true); refresh();
 };
 
@@ -1100,7 +1178,17 @@ document.addEventListener('change', e => {
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return; const t = a.dataset.act;
   if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
-  else if (t === 'tltoggle') { const u = a.dataset.u; if (expandedTL.has(u)) expandedTL.delete(u); else expandedTL.add(u); renderSide(); }
+  else if (t === 'tltoggle') {
+    const u = a.dataset.u;
+    if (me && me.role === 'lead' && u !== '__unassigned__') {
+      if (leadTechFilter !== u) { leadTechFilter = u; expandedTL.add(u); }
+      else { if (expandedTL.has(u)) expandedTL.delete(u); else expandedTL.add(u); }
+      refresh();
+    } else {
+      if (expandedTL.has(u)) expandedTL.delete(u); else expandedTL.add(u);
+      renderSide();
+    }
+  }
   else if (t === 'tlcust') { const k = a.dataset.k, id = +a.dataset.o; if (expandedTLC.has(k)) { expandedTLC.delete(k); renderSide(); } else { expandedTLC.add(k); focus(id); } }
   else if (t === 'tlitem') focus(+a.dataset.o, +a.dataset.it);
   else if (t === 'custinfo') { if (expandedCustInfo.has(sel)) expandedCustInfo.delete(sel); else expandedCustInfo.add(sel); renderDetail(); }
@@ -1145,6 +1233,7 @@ $('#mptelsave').onclick = () => { if (!me) return; S.userMeta = S.userMeta || {}
 $('#calbtn').onclick = () => { renderCalModal(); renderMyProfile(); $('#calmodal').hidden = false; }; $('#calx').onclick = () => { $('#calmodal').hidden = true; };
 $('#tWar').onclick = () => { tab = 'war'; renderSide(); }; $('#tCus').onclick = () => { tab = 'cus'; renderSide(); }; $('#tHeu').onclick = () => { tab = 'heu'; renderSide(); }; $('#tRep').onclick = () => { tab = 'rep'; renderSide(); };
 $('#q').oninput = () => renderSide();
+$('#leadAllBtn').onclick = () => { if (!me || me.role !== 'lead') return; leadTechFilter = null; refresh(); };
 
 function addMinToTimeStr(str, delta) {
   const m = /^(\d{2}):(\d{2})$/.exec(str || ''); if (!m) return '';
