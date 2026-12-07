@@ -101,7 +101,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .hist-sub{font-size:11px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .heu-card{border:1px solid #bae6fd;border-left:4px solid #0284c7;border-radius:7px;padding:7px 8px;background:#f0f9ff;font-size:11.5px}
 .heu-top{display:flex;align-items:center;gap:5px;cursor:pointer}.heu-top:hover b{text-decoration:underline}
-.heu-sub{color:var(--mut);font-size:11px;margin-top:2px}.heu-note{color:var(--ink);font-size:11.5px;margin-top:2px}
+.heu-sub{color:var(--mut);font-size:11px;margin-top:2px}
+.tl{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;margin-top:4px;font-size:11px;color:var(--ink)}.tl .ti{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.tl .ab{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--mut);color:var(--mut);font-size:8px;font-weight:700;line-height:1;cursor:help;flex-shrink:0}.tl .blk{margin-left:auto;color:var(--mut);font-size:10.5px;cursor:help}.heu-note{color:var(--ink);font-size:11.5px;margin-top:2px}
 .item-sub{border:1px solid var(--line);border-left:4px solid var(--mut);border-radius:6px;padding:6px 8px;font-size:11.5px;cursor:pointer;background:var(--panel)}
 .item-sub:hover{background:#fafbfc}.item-sub.wv-over{border-left-color:#ff6a00}.item-sub.wv-soon{border-left-color:var(--amb)}.item-sub.wv-ok{border-left-color:var(--grn)}.item-sub.wv-overbooked{border-left-color:var(--red)}
 .item-sub .row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin-bottom:2px}
@@ -1028,7 +1029,7 @@ function renderHeute(q) {
   CAT_ORDER.concat(Array.from(new Set(wips.map(w => w.x.cat).filter(c => !CAT_ORDER.includes(c))))).forEach(cat => {
     const list = wips.filter(w => w.x.cat === cat); if (!list.length) return; const closed = closedHeuteCats.has(cat);
     html += `<div class="subcat-node"><div class="subcat-hd" data-act="heucat" data-cat="${esc(cat)}"><span class="caret">${closed ? '▶' : '▼'}</span><span class="pr">${esc(cat)}</span><span class="subcat-title">${esc(ZN[cat] || cat)}</span><span class="badge-wip" style="margin-left:auto">${list.length} In Bearbeitung</span></div>`;
-    if (!closed) { html += '<div class="subcat-items">'; list.forEach(({ x, o, e }) => { const tStart = e.tw0 || e.d, tEnd = e.tw1 || (tStart + Math.round((e.h * 3600000) + (e.pause || 0) * 60000)); html += `<div class="heu-card"><div class="heu-top" data-act="heufocus" data-o="${o.id}" data-it="${x.id}"><b>${esc(o.n)}</b><span class="badge-wip" style="margin-left:auto">${fh(e.h)}</span></div><div class="heu-sub">${esc(x.name)} · ${esc(x.contractNo||'')} · ${fdate(e.d)} (${ftime(tStart)}–${ftime(tEnd)})</div>${e.note ? `<div class="heu-note">${esc(e.note)}</div>` : ''}<div class="ent-btns"><button type="button" class="btn ghost xs" data-act="edite" data-it="${x.id}" data-eid="${e.id}">✎ Bearbeiten</button><button type="button" class="btn danger xs" data-act="dele" data-it="${x.id}" data-eid="${e.id}">🗑 Löschen</button><button type="button" class="btn ghost xs" data-act="heufocus" data-o="${o.id}" data-it="${x.id}">Auf Karte zeigen</button></div></div>`; }); html += '</div>'; }
+    if (!closed) { html += '<div class="subcat-items">'; list.forEach(({ x, o, e }) => { const tStart = e.tw0 || e.d, tEnd = e.tw1 || (tStart + Math.round((e.h * 3600000) + (e.pause || 0) * 60000)); html += `<div class="heu-card"><div class="heu-top" data-act="heufocus" data-o="${o.id}" data-it="${x.id}"><b>${esc(o.n)}</b><span class="badge-wip" style="margin-left:auto">${fh(e.h)}</span></div><div class="heu-sub">${esc(x.name)} · ${esc(x.contractNo||'')} · ${fdate(e.d)} (${ftime(tStart)}–${ftime(tEnd)})</div>${timeChipsHTML(e)}${e.note ? `<div class="heu-note">${esc(e.note)}</div>` : ''}<div class="ent-btns"><button type="button" class="btn ghost xs" data-act="edite" data-it="${x.id}" data-eid="${e.id}">✎ Bearbeiten</button><button type="button" class="btn danger xs" data-act="dele" data-it="${x.id}" data-eid="${e.id}">🗑 Löschen</button><button type="button" class="btn ghost xs" data-act="heufocus" data-o="${o.id}" data-it="${x.id}">Auf Karte zeigen</button></div></div>`; }); html += '</div>'; }
     html += '</div>';
   });
   $('#list').innerHTML = html;
@@ -1060,6 +1061,12 @@ function renderSide() {
   if (tab === 'rep') renderReport(); else if (tab === 'heu') renderHeute(q); else if (tab === 'cus') renderCusList(q); else renderTree(q);
 }
 
+function timeChipsHTML(e) {
+  const a = e.tw0 || e.d, b = e.tw1 || (a + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000)), [s0, s1] = entSpan(e), day = dayKey(a);
+  const tm = t => ftime(t) + (dayKey(t) !== day ? ' <small>(' + new Date(t).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' }) + ')</small>' : '');
+  const chip = (ab, name, t) => `<span class="ti"><span class="ab" title="${name}">${ab}</span>${t > 0 ? tm(t) : '–'}</span>`;
+  return `<div class="tl">${chip('FB', 'Fahrtbeginn', e.tf0)}${chip('AB', 'Arbeitsbeginn', a)}${chip('AE', 'Arbeitsende', b)}${chip('FE', 'Fahrtende', e.tf1)}<span class="blk" title="Belegter Zeitraum (Fahrtbeginn bis Fahrtende). Davor und danach kann direkt gebucht werden.">belegt ${ftime(s0)}–${ftime(s1)}</span></div>`;
+}
 function wipEntryHTML(x, e) {
   const tStart = e.tw0 || e.d, tEnd = e.tw1 || (tStart + Math.round((e.h * 3600000) + (e.pause || 0) * 60000)), driveParts = [];
   if (e.tf0 != null && e.tf0 > 0) driveParts.push('Anfahrt ' + Math.max(0, Math.round((tStart - e.tf0) / 60000)) + ' Min.');
