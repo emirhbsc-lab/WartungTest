@@ -1508,14 +1508,14 @@ function syncPauseSelectFromTimes(selEl, p0El, p1El, w0, w1, changedEl) {
 }
 
 function entRange(e) { const st = e.tw0 || e.d; return [st, e.tw1 || (st + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000))]; }
-function entSpan(e) { const [a, b] = entRange(e); return [(e.tf0 > 0 && e.tf0 < a) ? e.tf0 : a, (e.tf1 > 0 && e.tf1 > b) ? e.tf1 : b]; }
+function entSpan(e) { const [a, b] = entRange(e); return [(e.tf0 > 0 && e.tf0 < a) ? e.tf0 : a, (e.tf1 > 0 && e.tf1 > b) ? e.tf1 : b]; } // gesamter Block: Fahrtbeginn bis Fahrtende; nur echte Überschneidung (>= 1 Min.) blockiert, Berührung ist erlaubt
 function overlapMsg(u, w0, w1, skipEid, f0, f1) {
   if (!u || !w0 || !w1 || w1 <= w0) return '';
   const s0 = (f0 && f0 < w0) ? f0 : w0, s1 = (f1 && f1 > w1) ? f1 : w1, hits = [];
   ALLI.forEach(x => { const o = byId(x.o); if (!o) return; (wOf(x).ent || []).forEach(e => { if (e.who !== u || e.type === 'repl' || e.id === skipEid || !canSeeEntry(e)) return; const [a, b] = entSpan(e); if (a < s1 && s0 < b) hits.push({ a, b, o, x }); }); });
   if (!hits.length) return ''; hits.sort((p, q) => p.a - q.a); const dm = t => new Date(t).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' });
   const free = Math.max.apply(null, hits.map(h => h.b));
-  return '⚠ Zeitraum nicht buchbar – ' + (u === me.u ? 'Sie sind' : tnm(u) + ' ist') + ' bereits gebucht (inkl. Fahrtzeit):\n' + hits.slice(0, 4).map(h => dm(h.a) + ' ' + ftime(h.a) + '–' + ftime(h.b) + ' · ' + h.o.n + ' · ' + h.x.name).join('\n') + '\nFrühestens möglich ab ' + ftime(free) + (dayKey(free) !== dayKey(s0) ? ' (' + dm(free) + ')' : '') + '.';
+  return '⚠ Zeitraum nicht buchbar – ' + (u === me.u ? 'Sie sind' : tnm(u) + ' ist') + ' bereits gebucht:\n' + hits.slice(0, 4).map(h => dm(h.a) + ' ' + ftime(h.a) + '–' + ftime(h.b) + ' · ' + h.o.n + ' · ' + h.x.name).join('\n') + '\nFrühestens möglich ab ' + ftime(free) + (dayKey(free) !== dayKey(s0) ? ' (' + dm(free) + ')' : '') + '.';
 }
 function lastDoneTs(x) { let m = 0; (wOf(x).ent || []).forEach(e => { if (e.type === 'repl' || e.status !== 'done') return; const t = e.tw1 || e.d || 0; if (t > m) m = t; }); return m; }
 function lastDoneTxt(x) { const t = lastDoneTs(x); return t ? fdate(t) : 'noch keine'; }
