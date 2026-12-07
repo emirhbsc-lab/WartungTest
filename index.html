@@ -47,6 +47,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .notif-sub{font-size:12px;color:var(--ink);font-weight:500}
 .badge-newc{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#ede9fe;color:#5b21b6;border:1px solid #ddd6fe;flex-shrink:0}
 .badge-neww{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#fef3c7;color:#b45309;border:1px solid #fde68a;flex-shrink:0}
+.badge-unass{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;flex-shrink:0}
+.badge-unass.ind{background:#ede9fe;color:#5b21b6;border-color:#ddd6fe}
 .main{flex:1;min-height:0;display:flex}
 #side{width:345px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
@@ -76,6 +78,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .subcat-title{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .subcat-items{border-top:1px solid var(--line);padding:5px;display:flex;flex-direction:column;gap:5px;background:var(--soft)}
 .cat-node{border:1px solid var(--line);border-radius:8px;background:var(--soft);margin-bottom:6px;overflow:hidden}
+.cat-node.muted{opacity:.62;background:#f1f5f9}.cat-node.muted .cat-hd{background:#e8eef2;color:var(--mut)}
 .cat-hd{display:flex;align-items:center;gap:5px;padding:6px 8px;cursor:pointer;background:#edf2f5;font-size:12px}.cat-hd:hover{background:#e3eaee}
 .cat-meta{margin-left:auto;font-size:11px;color:var(--mut);font-weight:600}.cat-body{padding:5px 5px 1px;border-top:1px solid var(--line)}
 .ent-tree{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
@@ -85,7 +88,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .ent-note{color:var(--ink);margin-top:2px;font-size:11.5px}.ent-btns{display:flex;gap:5px;margin-top:6px;align-items:center;flex-wrap:wrap}
 .acc-item{border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:7px;background:var(--panel);margin-bottom:4px;overflow:hidden}
 .acc-item.st-over{border-left-color:#dc2626}.acc-item.st-urg{border-left-color:#f97316}.acc-item.st-soon{border-left-color:#eab308}
-.acc-item.st-ok{border-left-color:#16a34a}.acc-item.st-normal{border-left-color:#94a3b8;opacity:.9}.acc-item.st-overbooked{border-left-color:var(--red)}.acc-item.wip{border-left-color:#0284c7}
+.acc-item.st-ok{border-left-color:#16a34a}.acc-item.st-normal{border-left-color:#94a3b8;background:#f8fafc;opacity:.72}.acc-item.st-normal .acc-hd{background:#f8fafc;color:var(--mut)}.acc-item.st-normal .acc-hd .htitle{color:var(--mut)}.acc-item.st-overbooked{border-left-color:var(--red)}.acc-item.wip{border-left-color:#0284c7}
 .acc-hd{display:flex;align-items:center;gap:5px;padding:6px 8px;cursor:pointer;font-size:12px;background:var(--panel)}.acc-hd:hover{background:var(--soft)}
 .acc-hd .htitle{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .acc-hd .hmeta{font-size:11px;color:var(--mut);font-weight:600;flex-shrink:0}.acc-hd .htm{font-size:11px;color:var(--mut);flex-shrink:0}
@@ -113,7 +116,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #mapwrap{flex:1;position:relative;min-width:0;background:var(--land)}#map,#lmap{position:absolute;inset:0;overflow:hidden;z-index:0}
 .leaflet-container{font:inherit;background:#eef1f3}
 .dot{--c:#94a3b8;width:18px;height:18px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.45);position:relative;cursor:pointer;transition:transform .15s}
-.dot:hover{transform:scale(1.18)}.dot.dim{--c:#9ca3af;opacity:.55}.dot.faded{opacity:.32}.dot.sel{outline:2.5px solid #13222b;outline-offset:2px}
+.dot:hover{transform:scale(1.18)}.dot.dim{--c:#9ca3af;opacity:.55}.dot.faded{opacity:.52;border-color:rgba(255,255,255,.65)}.dot.sel{outline:2.5px solid #13222b;outline-offset:2px}
 .dot.blink::after,.dot.blink-slow::after,.dot.blink-2s::after{content:'';position:absolute;inset:-2px;border-radius:50%;background:var(--c);z-index:-1;opacity:0;will-change:transform,opacity;animation:ring 1.3s ease-out infinite}
 .dot.blink-slow::after{animation-duration:2.8s}
 .dot.blink-2s::after{animation-duration:2s}
@@ -131,7 +134,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #mapwrap.map-dark,#mapwrap.map-dark #map,#mapwrap.map-dark .leaflet-container{background:#1a2028}
 #mapwrap.map-dark .lbl{background:rgba(19,34,43,.92);color:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 #mapwrap.map-dark .reg-lbl{background:rgba(19,34,43,.75)!important}
-#mapwrap.map-dark .dot{border-color:#1e293b}#mapwrap.map-dark .dot.sel{outline-color:#f8fafc}#mapwrap.map-dark .dot.dim{opacity:.65}#mapwrap.map-dark .dot.faded{opacity:.34}
+#mapwrap.map-dark .dot{border-color:#1e293b}#mapwrap.map-dark .dot.sel{outline-color:#f8fafc}#mapwrap.map-dark .dot.dim{opacity:.65}#mapwrap.map-dark .dot.faded{opacity:.58;border-color:rgba(30,41,59,.75)}
 #mapwrap.map-dark #ctl button,#mapwrap.map-dark #legend,#mapwrap.map-dark .map-theme-btn{background:#1e293b;color:#e2e8f0;border-color:#334155}
 #mapwrap.map-dark #ctl button:hover,#mapwrap.map-dark .map-theme-btn:hover{background:#293548}
 #detail{position:absolute;left:10px;top:10px;width:min(365px,calc(100% - 20px));max-height:calc(100% - 58px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 22px rgba(0,0,0,.18);z-index:6}
@@ -757,13 +760,13 @@ function markerState(o) {
       const wst = worstState(techIts.map(istate)) || 'normal';
       return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
     }
-    if (unass) {
-      const mine = o.team ? myTeams().includes(o.team) : myRegions().includes(o.region);
-      return { mode: mine ? 'full' : 'faded', color: UNASS_COL, blink: mine ? 'blink-2s' : '' };
-    }
     const myTechSet = new Set(leadTechs()), myIts = itemsOf(o).filter(x => myTechSet.has(itemTech(x)));
-    if (myIts.length) {
-      const wst = worstState(myIts.map(istate)) || 'normal';
+    const belongsToMyTeam = (o.team && myTeams().includes(o.team)) || myIts.length > 0;
+    if (unass) {
+      return { mode: belongsToMyTeam ? 'full' : 'faded', color: UNASS_COL, blink: belongsToMyTeam ? 'blink-2s' : '' };
+    }
+    if (belongsToMyTeam) {
+      const assIts = itemsOf(o).filter(x => !!itemTech(x)), wst = worstState((myIts.length ? myIts : assIts).map(istate)) || 'normal';
       return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
     }
     const assIts = itemsOf(o).filter(x => !!itemTech(x)), wst = worstState((assIts.length ? assIts : itemsOf(o)).map(istate)) || 'normal';
@@ -800,10 +803,11 @@ function renderLegend() {
   const dot = (c, t, op) => `<span><i style="background:${c}${op ? ';opacity:' + op : ''}"></i>${t}</span>`;
   let extra = dot(UNASS_COL, 'nicht zugewiesen (blinkt)');
   if (me && me.role === 'tech') extra = dot('#9ca3af', 'anderer Techniker / nicht zugewiesen');
-  else if (me && me.role === 'lead') extra = leadTechFilter ? dot('#9ca3af', 'nicht ausgewählt / nicht zugewiesen') : (dot(UNASS_COL, 'nicht zugewiesen (blinkt)') + dot('#64748b', 'andere Techniker (70% fade)', '.32'));
+  else if (me && me.role === 'lead') extra = leadTechFilter ? dot('#9ca3af', 'nicht ausgewählt / nicht zugewiesen') : (dot(UNASS_COL, 'nicht zugewiesen (blinkt)') + dot('#64748b', 'andere Teams (70% fade)', '.55'));
   $('#legend').innerHTML = dot(WCOL.ok, 'alles in Ordnung') + dot(WCOL.soon, 'fällig in ≤ 14 Tg.') + dot(WCOL.urg, 'fällig in ≤ 5 Tg. (blinkt langsam)') + dot(WCOL.over, 'überfällig (blinkt)') + extra;
 }
 function itemSearchStr(x, o) { const replNames = irepls(x).map(c => c.name).join(' '); return [o.n, o.a, o.eq, teamFull(o.team), x.name, x.bldg, x.cat, x.contractNo, x.eq, x.asset, x.email, x.tel, replNames].concat(Object.values(x.ord || {})).filter(Boolean).join(' ').toLowerCase(); }
+
 function itemsOwnedBy(u) {
   const usr = USERS[u]; if (!usr) return [];
   if (usr.role === 'lead') return ALLI.filter(x => { const o = byId(x.o), t = itemTech(x); if (!t && o && o.unassigned) return false; if (usr.team && t && USERS[t] && USERS[t].team) return USERS[t].team === usr.team; return (o && o.region === usr.region && !!t) || (t && USERS[t] && USERS[t].region === usr.region); });
@@ -990,7 +994,10 @@ function renderSide() {
   if (allBtn) {
     const isLead = !!(me && me.role === 'lead');
     allBtn.hidden = !isLead;
-    if (isLead) allBtn.className = 'btn xs' + (leadTechFilter ? ' off' : '');
+    if (isLead) {
+      allBtn.className = 'btn xs' + (leadTechFilter ? ' off' : '');
+      allBtn.textContent = leadTechFilter ? 'Alle ↺' : 'Alle';
+    }
   }
   const q = $('#q').value.trim().toLowerCase();
   if (tab === 'rep') renderReport(); else if (tab === 'heu') renderHeute(q); else if (tab === 'cus') renderCusList(q); else renderTree(q);
@@ -1009,7 +1016,7 @@ function ordHTML(x) { const ord = x.ord || {}; return `<details class="ord-box">
 function itemAccordionHTML(x) {
   const o = byId(x.o), w = wOf(x), d = idue(x), wipEnt = curEnt(x).filter(e => e.status === 'wip').sort((a,b) => b.d - a.d);
   const canEdit = me && (me.role === 'admin' || me.role === 'lead'), assigned = itemTech(x), autoTech = (o && o.unassigned) ? '' : techOf(o, x.cat);
-  const ist = iist(x), soll = isoll(x), overb = isOverbooked(x), mine = isMyTodo(x), st = (mine && !!assigned) ? istate(x) : 'normal', open = expandedDetailItems.has(String(x.id));
+  const ist = iist(x), soll = isoll(x), overb = isOverbooked(x), mine = isMyTodo(x), active = (mine && !!assigned), st = active ? istate(x) : 'normal', open = expandedDetailItems.has(String(x.id));
   let statusText = 'im Plan';
   if (!assigned) statusText = 'nicht zugewiesen'; else if (!mine) statusText = 'fester Auftrag von ' + tnm(assigned);
   else if (st === 'over') statusText = 'überfällig seit ' + Math.max(1, Math.ceil((Date.now()-d)/DAY)) + ' Tg.'; else if (st === 'soon' || st === 'urg') statusText = 'fällig in ' + Math.max(0, Math.ceil((d-Date.now())/DAY)) + ' Tg.';
@@ -1019,17 +1026,38 @@ function itemAccordionHTML(x) {
     : `<div class="kv"><span>Fest zugewiesen:</span> <b>${esc(assigned ? tnm(assigned) : 'nicht zugewiesen')}</b>${assigned ? ' (' + esc(techTeamBadge(assigned)) + ')' : ''}</div>`;
   const contactLinks = [x.tel ? `<a class="lnk" href="tel:${esc(x.tel)}">${esc(x.tel)}</a>` : '', x.email ? `<a class="lnk" href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ''].filter(Boolean).join(' · ');
   const wipHTML = wipEnt.length ? `<div class="ent-tree"><div class="ent-list">${wipEnt.map(e => wipEntryHTML(x, e)).join('')}</div></div>` : '', bookBtnLabel = (me && isTechLike(me) && (me.role !== 'tech' || !mine)) ? 'Stunden auf mich buchen' : 'Stunden buchen';
-  return `<div class="acc-item ${overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${(mine && !!assigned) ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${overb ? 100 : pctOf(x)}%;background:${overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button></div></div>` : ''}</div>`;
+  const unassBadge = !assigned ? `<span class="badge-unass${(me && me.role !== 'tech') ? ' ind' : ''}">nicht zugew.</span>` : '';
+  return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button></div></div>` : ''}</div>`;
 }
 function wartBody(o) {
   const allIts = itemsOf(o); if (!allIts.length) return '<div class="empty">Kein Wartungsvertrag.</div>';
-  const myIts = (me && me.role === 'tech') ? allIts.filter(x => itemTech(x) === me.u) : allIts, statIts = (me && me.role === 'tech' && myIts.length > 0) ? myIts : allIts;
+  const isTech = me && me.role === 'tech';
+  const myIts = isTech ? allIts.filter(x => itemTech(x) === me.u) : allIts, statIts = (isTech && myIts.length > 0) ? myIts : allIts;
   const S0 = statIts.reduce((a,x) => a + isoll(x), 0), I0 = statIts.reduce((a,x) => a + iist(x), 0);
   let body = `<div class="stats"><div class="stat"><b>${fh(S0)}</b><span>Soll</span></div><div class="stat"><b style="${I0 > S0 + 0.001 ? 'color:var(--red)' : ''}">${fh(I0)}</b><span>Ist</span></div><div class="stat"><b>${fh(Math.max(0, S0-I0))}</b><span>Rest</span></div><div class="stat"><b style="font-size:14px">${esc(o.team ? teamName(o.team) : (REGIONS[o.region] ? REGIONS[o.region].short : '–'))}</b><span>${o.team ? 'Team' : 'Region'}</span></div></div>`;
-  CAT_ORDER.concat(Array.from(new Set(allIts.map(x => x.cat).filter(c => !CAT_ORDER.includes(c))))).forEach(cat => {
-    const list = allIts.filter(x => x.cat === cat).sort((a,b) => idue(a) - idue(b)); if (!list.length) return;
+  const allCats = CAT_ORDER.concat(Array.from(new Set(allIts.map(x => x.cat).filter(c => !CAT_ORDER.includes(c)))));
+  const cats = isTech
+    ? allCats.slice().sort((ca, cb) => {
+        const ha = allIts.some(x => x.cat === ca && itemTech(x) === me.u) ? 0 : 1;
+        const hb = allIts.some(x => x.cat === cb && itemTech(x) === me.u) ? 0 : 1;
+        return ha - hb;
+      })
+    : allCats;
+  cats.forEach(cat => {
+    const rawList = allIts.filter(x => x.cat === cat); if (!rawList.length) return;
+    const list = rawList.slice().sort((a, b) => {
+      if (isTech) {
+        const ma = itemTech(a) === me.u ? 0 : 1, mb = itemTech(b) === me.u ? 0 : 1;
+        if (ma !== mb) return ma - mb;
+      } else {
+        const aa = itemTech(a) ? 0 : 1, ab = itemTech(b) ? 0 : 1;
+        if (aa !== ab) return aa - ab;
+      }
+      return idue(a) - idue(b);
+    });
+    const hasMine = !isTech || list.some(x => itemTech(x) === me.u);
     const cSoll = list.reduce((a,x) => a + isoll(x), 0), cIst = list.reduce((a,x) => a + iist(x), 0), closed = detailClosedCats.has(o.id + ':' + cat);
-    body += `<div class="cat-node"><div class="cat-hd" data-act="dcat" data-o="${o.id}" data-cat="${esc(cat)}"><span class="caret">${closed ? '▶' : '▼'}</span><span class="pr">${esc(cat)}</span><b>${esc(ZN[cat] || cat)}</b><span class="cat-meta">${list.length} Vertr. · ${fh(cIst)}/${fh(cSoll)}</span></div>${closed ? '' : `<div class="cat-body">${list.map(itemAccordionHTML).join('')}</div>`}</div>`;
+    body += `<div class="cat-node${hasMine ? '' : ' muted'}"><div class="cat-hd" data-act="dcat" data-o="${o.id}" data-cat="${esc(cat)}"><span class="caret">${closed ? '▶' : '▼'}</span><span class="pr">${esc(cat)}</span><b>${esc(ZN[cat] || cat)}</b><span class="cat-meta">${list.length} Vertr. · ${fh(cIst)}/${fh(cSoll)}</span></div>${closed ? '' : `<div class="cat-body">${list.map(itemAccordionHTML).join('')}</div>`}</div>`;
   });
   return body;
 }
@@ -1263,9 +1291,27 @@ document.addEventListener('change', e => {
   const ac = e.target.closest('[data-act="setcustech"]');
   if (ac && me && (me.role === 'admin' || me.role === 'lead') && ac.value !== '__pick__') {
     const o = byId(+ac.dataset.o); if (!o) return; const its = itemsOf(o), snap = snapshotCustomerAccess(o.id);
-    its.forEach(x => { const w = S.wart[x.id]; if (!w) return; if (ac.value) w.tech = ac.value; else delete w.tech; });
+    const val = ac.value;
+    if (!val || val === '__none__') {
+      its.forEach(x => { const w = S.wart[x.id]; if (!w) return; if (val) w.tech = val; else delete w.tech; });
+      emitCustomerNotifs(o.id, snap);
+      save(); refresh();
+      toast(its.length + ' Wartung(en) ' + (val === '__none__' ? 'auf „Nicht zugewiesen“ gesetzt.' : 'auf automatische Zuweisung gestellt.'), true);
+      return;
+    }
+    const specs = (USERS[val] && Array.isArray(USERS[val].spec)) ? USERS[val].spec : [];
+    let assignedCnt = 0, unassCnt = 0;
+    its.forEach(x => {
+      const w = S.wart[x.id]; if (!w) return;
+      if (specs.includes(x.cat)) { w.tech = val; assignedCnt++; }
+      else { w.tech = '__none__'; unassCnt++; }
+    });
+    if (assignedCnt > 0) setCustomerFields(o.id, { unassigned: false });
     emitCustomerNotifs(o.id, snap);
-    save(); refresh(); toast(its.length + ' Wartung(en) ' + (ac.value === '__none__' ? 'auf „Nicht zugewiesen“ gesetzt.' : ac.value ? 'fest zugewiesen an ' + tnm(ac.value) + '.' : 'auf automatische Zuweisung gestellt.'), true); return;
+    save(); refresh();
+    if (!assignedCnt) toast(tnm(val) + ' hat keinen passenden Fachbereich (' + (specs.join('/') || '–') + ') für diesen Kunden.', false);
+    else toast(assignedCnt + ' Wartung(en) (' + specs.join('/') + ') zugewiesen an ' + tnm(val) + (unassCnt ? ' · ' + unassCnt + ' andere nicht zugewiesen.' : '.'), true);
+    return;
   }
   const el = e.target.closest('[data-act="settech"]'); if (!el || !me || (me.role !== 'admin' && me.role !== 'lead')) return;
   const it = +el.dataset.it, x = ALLI.find(v => v.id === it), w = S.wart[it]; if (!w || !x) return;
