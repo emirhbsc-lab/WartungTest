@@ -1065,7 +1065,7 @@ function timeChipsHTML(e) {
   const a = e.tw0 || e.d, b = e.tw1 || (a + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000)), [s0, s1] = entSpan(e), day = dayKey(a);
   const tm = t => ftime(t) + (dayKey(t) !== day ? ' <small>(' + new Date(t).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' }) + ')</small>' : '');
   const chip = (ab, name, t) => `<span class="ti"><span class="ab" title="${name}">${ab}</span>${t > 0 ? tm(t) : '–'}</span>`;
-  return `<div class="tl">${chip('FB', 'Fahrtbeginn', e.tf0)}${chip('AB', 'Arbeitsbeginn', a)}${chip('AE', 'Arbeitsende', b)}${chip('FE', 'Fahrtende', e.tf1)}<span class="blk" title="Belegter Zeitraum (Fahrtbeginn bis Fahrtende). Davor und danach kann direkt gebucht werden.">belegt ${ftime(s0)}–${ftime(s1)}</span></div>`;
+  return `<div class="tl">${chip('FB', 'Fahrtbeginn', e.tf0)}${chip('FE', 'Fahrtende', e.tf1)}<span class="blk" title="Belegter Zeitraum (Fahrtbeginn bis Fahrtende). Davor und danach kann direkt gebucht werden.">belegt ${ftime(s0)}–${ftime(s1)}</span></div>`;
 }
 function wipEntryHTML(x, e) {
   const tStart = e.tw0 || e.d, tEnd = e.tw1 || (tStart + Math.round((e.h * 3600000) + (e.pause || 0) * 60000)), driveParts = [];
