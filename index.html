@@ -521,6 +521,7 @@ function seed() {
 
 function loadLocalState() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch(e){} return seed(); }
 let S = loadLocalState(), OBJ = [], ALLI = [], me = null, tab = 'cus', sel = null, mode = 'war', leadTechFilter = null;
+const tabSearch = { war:'', cus:'', heu:'', rep:'' };
 let hCtx = 0, editCtx = null, pendingEditPayload = null, wdCtx = null, vCtx = 0, editCustId = null, rtChannels = [];
 const expandedU = new Set(), expandedCat = new Set(), detailClosedCats = new Set(), expandedDetailItems = new Set(), closedHeuteCats = new Set();
 
@@ -903,7 +904,14 @@ function techCustomers(u) {
 function renderTechTree(q) {
   q = q || '';
   const techs = viewTechs().filter(u => techMatches(u, q));
-  const unassCus = q ? [] : OBJ.filter(o => isCustomerUnassigned(o) && (seesAll(me) || (o.team ? myTeams().includes(o.team) : myRegions().includes(o.region)))).sort((a, b) => a.n.localeCompare(b.n, 'de'));
+  const unassCus = OBJ.map(o => {
+    const inScope = seesAll(me) || (o.team ? myTeams().includes(o.team) : myRegions().includes(o.region));
+    if (!inScope) return null;
+    const allIts = itemsOf(o);
+    let freeIts = allIts.filter(x => !itemTech(x));
+    if (q) freeIts = freeIts.filter(x => itemSearchStr(x, o).includes(q) || 'nicht zugewiesen'.includes(q));
+    return freeIts.length ? { o, its: freeIts, total: allIts.length } : null;
+  }).filter(Boolean).sort((a, b) => a.o.n.localeCompare(b.o.n, 'de'));
   if (!techs.length && !unassCus.length) { $('#list').innerHTML = '<div class="empty">' + (q ? 'Keine Treffer.' : 'Keine Techniker in Ihrem Team / Bereich.') + '</div>'; return; }
   let html = techs.map(u => {
     const cs = techCustomers(u), open = expandedTL.has(u) || (!!q && techs.length <= 3), st = worstState([].concat(...cs.map(c => c.its.map(istate)))), isSelTech = me && me.role === 'lead' && leadTechFilter === u;
@@ -919,13 +927,15 @@ function renderTechTree(q) {
     return h + '</div>';
   }).join('');
   if (unassCus.length) {
-    const openU = expandedTL.has('__unassigned__');
-    html += `<div class="user-node unassigned" style="margin-bottom:4px"><div class="user-hd" data-act="tltoggle" data-u="__unassigned__" style="border-left-color:${UNASS_COL}"><span class="caret">${openU ? '▼' : '▶'}</span><span class="uname">Nicht zugewiesen</span><span class="urole">Virtuell / Offen</span><span class="ustat" style="color:${UNASS_COL};font-weight:700">${unassCus.length} Kunden</span></div>`;
+    const openU = expandedTL.has('__unassigned__') || (!!q && unassCus.length <= 5);
+    const totalFree = unassCus.reduce((a, c) => a + c.its.length, 0);
+    html += `<div class="user-node unassigned" style="margin-bottom:4px"><div class="user-hd" data-act="tltoggle" data-u="__unassigned__" style="border-left-color:${UNASS_COL}"><span class="caret">${openU ? '▼' : '▶'}</span><span class="uname">Nicht zugewiesen</span><span class="urole">Freie Wartungen</span><span class="ustat" style="color:${UNASS_COL};font-weight:700">${unassCus.length} Kunden · ${totalFree} frei</span></div>`;
     if (openU) {
-      html += '<div class="user-items">' + unassCus.map(o => {
-        const its = itemsOf(o), k = '__unassigned__|' + o.id, co = expandedTLC.has(k);
-        let r = `<div class="subcat-node"><div class="subcat-hd" data-act="tlcust" data-k="${k}" data-o="${o.id}"><span class="caret">${co ? '▼' : '▶'}</span><span class="subcat-title">${esc(o.n)}${o.team ? ' · ' + esc(teamName(o.team)) : ''}</span><span class="cat-meta">${its.length} Vertr.</span></div>`;
-        if (co) r += its.map(x => `<div class="tl-item" data-act="tlitem" data-o="${o.id}" data-it="${x.id}"><i class="tl-dot" style="background:${UNASS_COL}"></i><span class="pr">${esc(x.cat)}</span><span>${esc(x.name)}</span><span class="tl-d">nicht zugew.</span></div>`).join('');
+      html += '<div class="user-items">' + unassCus.map(({ o, its, total }) => {
+        const k = '__unassigned__|' + o.id, co = expandedTLC.has(k) || !!q;
+        const cntTxt = its.length < total ? `${its.length} / ${total} frei` : `${its.length} Vertr.`;
+        let r = `<div class="subcat-node"><div class="subcat-hd" data-act="tlcust" data-k="${k}" data-o="${o.id}"><span class="caret">${co ? '▼' : '▶'}</span><span class="subcat-title">${esc(o.n)}${o.team ? ' · ' + esc(teamName(o.team)) : ''}</span><span class="cat-meta" style="color:${UNASS_COL}">${cntTxt}</span></div>`;
+        if (co) r += its.slice().sort((a, b) => CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat) || idue(a) - idue(b)).map(x => `<div class="tl-item" data-act="tlitem" data-o="${o.id}" data-it="${x.id}"><i class="tl-dot" style="background:${UNASS_COL}"></i><span class="pr">${esc(x.cat)}</span><span>${esc(x.name)}</span><span class="tl-d">${fdate(idue(x))}</span></div>`).join('');
         return r + '</div>';
       }).join('') + '</div>';
     }
@@ -989,7 +999,7 @@ function renderSide() {
   $('#tWar').className = tab === 'war' ? 'on' : ''; $('#tCus').className = tab === 'cus' ? 'on' : ''; $('#tHeu').className = tab === 'heu' ? 'on' : ''; $('#tRep').className = tab === 'rep' ? 'on' : '';
   $('#tWar').textContent = 'Suche'; $('#tCus').textContent = (me && me.role !== 'tech') ? 'Techniker (' + viewTechs().length + ')' : 'Kunden (' + OBJ.filter(o => isOwnRegion(o)).length + ')';
   $('#tHeu').textContent = 'Heute (' + visibleWipEntries().length + ')'; $('#tRep').textContent = 'Bericht';
-  $('#q').placeholder = (tab === 'cus' && me && me.role !== 'tech') ? 'Techniker suchen: Name, GID, Team …' : (tab === 'war' ? 'Kunden suchen: Name, Adresse, Vertrag, EQ, Asset-Nr. …' : 'Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …');
+  $('#q').placeholder = (tab === 'cus' && me && me.role !== 'tech') ? 'Techniker oder freie Wartung suchen …' : (tab === 'war' ? 'Kunden suchen: Name, Adresse, Vertrag, EQ, Asset-Nr. …' : 'Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …');
   const allBtn = $('#leadAllBtn');
   if (allBtn) {
     const isLead = !!(me && me.role === 'lead');
@@ -999,7 +1009,8 @@ function renderSide() {
       allBtn.textContent = leadTechFilter ? 'Alle ↺' : 'Alle';
     }
   }
-  const q = $('#q').value.trim().toLowerCase();
+  const q = (tabSearch[tab] || '').trim().toLowerCase();
+  if ($('#q').value !== (tabSearch[tab] || '')) $('#q').value = tabSearch[tab] || '';
   if (tab === 'rep') renderReport(); else if (tab === 'heu') renderHeute(q); else if (tab === 'cus') renderCusList(q); else renderTree(q);
 }
 
@@ -1109,7 +1120,8 @@ $('#tabSignIn').onclick = () => setAuthTab('in'); $('#tabSignUp').onclick = () =
 const AUTH_SCREENS = ['#login', '#pending', '#setpw', '#forgot', '#resetpw'];
 function showAuthScreen(id) { AUTH_SCREENS.forEach(x => { $(x).hidden = x !== id; }); $('#app').hidden = true; }
 function enterAppWithUser(userObj) {
-  me = userObj; leadTechFilter = null; AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge(); updateNotifBadge();
+  me = userObj; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
+  AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge(); updateNotifBadge();
   $('#newcusbtn').hidden = me.role !== 'admin'; $('#reset').hidden = me.role !== 'admin'; $('#settingsbtn').hidden = me.role !== 'lead'; $('#calbtn').hidden = me.role === 'admin'; $('#syncbtn').hidden = !USE_SUPABASE;
   expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); if (me.u) expandedU.add(me.u); requestAnimationFrame(() => { lmap.invalidateSize(); home(); refresh(); });
 }
@@ -1170,14 +1182,16 @@ $('#lgo').onclick = login; $('#lp').onkeydown = e => { if (e.key === 'Enter') lo
 $('#pendCheck').onclick = () => checkSupabaseSessionAndEnter(false); $('#pendOut').onclick = async () => { if (USE_SUPABASE && sb) await sb.auth.signOut(); showAuthScreen('#login'); };
 $('#out').onclick = async () => {
   if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; await sb.auth.signOut(); }
-  me = null; sel = null; leadTechFilter = null; wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear();
+  me = null; sel = null; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
+  wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear();
   ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal','#notifmodal'].forEach(s => $(s).hidden = true);
   $('#notifbtn').hidden = true; showAuthScreen('#login'); $('#lp').value = '';
 };
 $('#syncbtn').onclick = async () => { if (!USE_SUPABASE || !sb) return; await loadProfilesFromSupabase(); await loadAppStateFromSupabase(); if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u }); refresh(); toast('Daten synchronisiert.', true); };
 $('#reset').onclick = async () => {
   if (!confirm('Demo-Aufträge zurücksetzen? (Registrierte Benutzer bleiben erhalten)')) return;
-  S = seed(); await save(); applyDepsFromState(); sel = null; leadTechFilter = null; wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0;
+  S = seed(); await save(); applyDepsFromState(); sel = null; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
+  wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0;
   expandedU.clear(); expandedCat.clear(); detailClosedCats.clear(); expandedDetailItems.clear(); closedHeuteCats.clear(); ['#wdetailmodal','#cfinishmodal','#vmodal','#notifmodal'].forEach(s => $(s).hidden = true); refresh();
 };
 
@@ -1353,7 +1367,7 @@ document.addEventListener('click', e => {
   else if (t === 'cattoggle') { const ck = a.dataset.ck; if (expandedCat.has(ck)) expandedCat.delete(ck); else expandedCat.add(ck); renderSide(); }
   else if (t === 'heucat') { const cat = a.dataset.cat; if (closedHeuteCats.has(cat)) closedHeuteCats.delete(cat); else closedHeuteCats.add(cat); renderSide(); }
   else if (t === 'heufocus') focus(+a.dataset.o, +a.dataset.it);
-  else if (t === 'goheute') { tab = 'heu'; renderSide(); }
+  else if (t === 'goheute') switchTab('heu');
   else if (t === 'dcat') { const k = a.dataset.o + ':' + a.dataset.cat; if (detailClosedCats.has(k)) detailClosedCats.delete(k); else detailClosedCats.add(k); renderDetail(); }
   else if (t === 'itoggle') { const id = String(a.dataset.it); if (expandedDetailItems.has(id)) expandedDetailItems.delete(id); else expandedDetailItems.add(id); renderDetail(); }
   else if (t === 'openvertrag') { e.preventDefault(); openVertragModal(+a.dataset.it); }
@@ -1383,8 +1397,9 @@ function renderCalModal() { $('#calbody').innerHTML = me ? calHTML(me.u) : ''; }
 function renderMyProfile() { if (!me) return; const m = userMeta(me.u); $('#mpmail').textContent = me.email || '–'; $('#mpteam').textContent = me.team ? teamFull(me.team) : (REGIONS[me.region] ? REGIONS[me.region].name : '–'); $('#mpgid').textContent = m.gid || '– (wird später von der Firma vergeben)'; $('#mptel').value = m.tel || ''; }
 $('#mptelsave').onclick = () => { if (!me) return; S.userMeta = S.userMeta || {}; S.userMeta[me.u] = Object.assign({}, S.userMeta[me.u], { tel: $('#mptel').value.trim() }); save(); toast('Telefonnummer gespeichert.', true); };
 $('#calbtn').onclick = () => { renderCalModal(); renderMyProfile(); $('#calmodal').hidden = false; }; $('#calx').onclick = () => { $('#calmodal').hidden = true; };
-$('#tWar').onclick = () => { tab = 'war'; renderSide(); }; $('#tCus').onclick = () => { tab = 'cus'; renderSide(); }; $('#tHeu').onclick = () => { tab = 'heu'; renderSide(); }; $('#tRep').onclick = () => { tab = 'rep'; renderSide(); };
-$('#q').oninput = () => renderSide();
+function switchTab(next) { tab = next; $('#q').value = tabSearch[tab] || ''; renderSide(); }
+$('#tWar').onclick = () => switchTab('war'); $('#tCus').onclick = () => switchTab('cus'); $('#tHeu').onclick = () => switchTab('heu'); $('#tRep').onclick = () => switchTab('rep');
+$('#q').oninput = () => { tabSearch[tab] = $('#q').value; renderSide(); };
 $('#leadAllBtn').onclick = () => { if (!me || me.role !== 'lead') return; leadTechFilter = null; refresh(); };
 
 function addMinToTimeStr(str, delta) {
