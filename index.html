@@ -341,6 +341,11 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div id="vmodal" class="ov" hidden><div class="lbox vbox">
 <button class="x" id="vxclose">×</button><div class="brand" style="font-size:16px">Wartungsvertrag &amp; Komponenten</div>
 <div id="vinfo" class="rep-sec" style="margin-top:8px"></div><div id="vord"></div>
+<div class="rep-sec" style="margin-top:10px"><div class="rep-sec-t">Wartung durchgeführt &amp; nächster Termin</div>
+<div class="two"><div><label for="viv">Prüfintervall</label><select id="viv"><option value="3">3 Monate</option><option value="6">6 Monate</option><option value="9">9 Monate</option><option value="12">Jährlich (12 Monate)</option></select></div><div></div></div>
+<div class="two"><div><label for="vdone">Durchgeführt am *</label><input type="date" id="vdone"></div><div><label for="vnext">Nächste Fälligkeit *</label><input type="date" id="vnext"></div></div>
+<div class="btns" style="margin-top:6px"><button type="button" class="btn ok" id="vdonebtn">✓ Wartung erledigt – nächsten Termin setzen</button></div>
+<div class="hint" style="border:0;margin:4px 0 0;padding:0">Soll/Ist-Stunden bleiben erhalten (gelten für das ganze Vertragsjahr). Das Prüfintervall wird mit „Änderungen speichern“ übernommen.</div></div>
 <div class="comp-sec" style="margin-top:10px"><div class="comp-sec-hd"><span>Komponenten-Tausch (manuell hinzufügen &amp; verwalten)</span><button type="button" class="btn ghost comp-plus" id="vaddcomp" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd vm-hd" id="vmHd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list" id="vcomplist"></div><div id="vempty" class="empty" style="padding:10px" hidden>Noch keine Komponenten hinterlegt. Über „+“ hinzufügen.</div></div>
 <div class="err" id="verr"></div><div class="btns"><button class="btn ghost" id="vcancel">Schließen</button><button class="btn ok" id="vsave">Änderungen speichern</button></div>
 </div></div>
@@ -1091,7 +1096,7 @@ function itemAccordionHTML(x) {
   const contactLinks = [x.tel ? `<a class="lnk" href="tel:${esc(x.tel)}">${esc(x.tel)}</a>` : '', x.email ? `<a class="lnk" href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ''].filter(Boolean).join(' · ');
   const wipHTML = wipEnt.length ? `<div class="ent-tree"><div class="ent-list">${wipEnt.map(e => wipEntryHTML(x, e)).join('')}</div></div>` : '', bookBtnLabel = (me && isTechLike(me) && (me.role !== 'tech' || !mine)) ? 'Stunden auf mich buchen' : 'Stunden buchen';
   const unassBadge = !assigned ? `<span class="badge-unass${(me && me.role !== 'tech') ? ' ind' : ''}">nicht zugew.</span>` : '';
-  return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div><div class="kv"><span>Letzte Wartung:</span> <b>${esc(lastDoneTxt(x))}</b></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button></div></div>` : ''}</div>`;
+  return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div><div class="kv"><span>Letzte Wartung:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartung als durchgeführt eintragen / nächsten Termin setzen"><b>${esc(lastDoneTxt(x))}</b> ✎</a></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button></div></div>` : ''}</div>`;
 }
 function wartBody(o) {
   const allIts = itemsOf(o); if (!allIts.length) return '<div class="empty">Kein Wartungsvertrag.</div>';
@@ -1524,7 +1529,7 @@ function overlapMsg(u, w0, w1, skipEid, f0, f1) {
   const free = Math.max.apply(null, hits.map(h => h.b));
   return '⚠ Zeitraum nicht buchbar – ' + (u === me.u ? 'Sie sind' : tnm(u) + ' ist') + ' bereits gebucht:\n' + hits.slice(0, 4).map(h => dm(h.a) + ' ' + ftime(h.a) + '–' + ftime(h.b) + ' · ' + h.o.n + ' · ' + h.x.name).join('\n') + '\nFrühestens möglich ab ' + ftime(free) + (dayKey(free) !== dayKey(s0) ? ' (' + dm(free) + ')' : '') + '.';
 }
-function lastDoneTs(x) { let m = 0; (wOf(x).ent || []).forEach(e => { if (e.type === 'repl' || e.status !== 'done') return; const t = e.tw1 || e.d || 0; if (t > m) m = t; }); return m; }
+function lastDoneTs(x) { let m = wOf(x).lastDone || 0; (wOf(x).ent || []).forEach(e => { if (e.type === 'repl' || e.status !== 'done') return; const t = e.tw1 || e.d || 0; if (t > m) m = t; }); return m; }
 function lastDoneTxt(x) { const t = lastDoneTs(x); return t ? fdate(t) : 'noch keine'; }
 function validateTimes(f0, w0, w1, f1, pi) {
   if (!w0 || !w1) return 'Bitte Arbeitsbeginn und Arbeitsende eingeben.'; if (f0 && f0 > w0) return 'Fahrtbeginn darf nicht nach Arbeitsbeginn liegen.';
@@ -1692,13 +1697,34 @@ function addVertragCompRow(c = {}, focusNew = false) {
   const yrs = Number(c.years) || (c.installed && c.next ? Math.max(1, Math.round((c.next - c.installed)/(365.25*DAY))) : 5); row.dataset.years = String(yrs);
   row.innerHTML = `<input class="vm-name" value="${esc(c.name || '')}" placeholder="Komponente (z. B. Rauchmelder)"><input class="vm-inst" type="date" value="${esc(fmtDateInput(c.installed != null ? c.installed : (c.next ? addYears(c.next, -yrs) : Date.now())))}" title="Installationsdatum"><input class="vm-next" type="date" value="${esc(c.next ? fmtDateInput(c.next) : '')}" title="Nächster Tausch (optional)"><div class="vm-acts"><button type="button" class="btn ghost xs vm-repl" title="Heute getauscht">↻</button><button type="button" class="comp-del vm-del" title="Löschen">×</button></div>`;
   row.querySelector('.vm-repl').onclick = () => { const todayTs = Date.now(); row.querySelector('.vm-inst').value = fmtDateInput(todayTs); const nextInp = row.querySelector('.vm-next'); if (nextInp.value) nextInp.value = fmtDateInput(addYears(todayTs, parseInt(row.dataset.years || '5', 10) || 5)); row.classList.remove('over', 'soon'); toast('Datum auf heute gesetzt – bitte „Änderungen speichern“ klicken.', true); };
-  row.querySelector('.vm-del').onclick = () => { row.remove(); syncVertragCompUi(); };
+  row.querySelector('.vm-del').onclick = () => { const nm = row.querySelector('.vm-name').value.trim(); if (!confirm('Komponente' + (nm ? ' „' + nm + '“' : '') + ' wirklich löschen?')) return; row.remove(); syncVertragCompUi(); };
   $('#vcomplist').appendChild(row); syncVertragCompUi(); if (focusNew) row.querySelector('.vm-name').focus();
 }
+function renderVinfo(x) {
+  const o = byId(x.o), overb = isOverbooked(x);
+  $('#vinfo').innerHTML = `<div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Anlage</div><div class="rv"><span class="pr">${esc(x.cat)}</span> ${esc(x.name)} (${esc(x.bldg)})</div><div class="rl">Vertrag / EQ / Asset</div><div class="rv"><b>${esc(x.contractNo||'–')}</b> · EQ ${esc(x.eq||'–')} · Asset ${esc(x.asset||'–')}</div><div class="rl">Prüfintervall / Fällig</div><div class="rv">${esc(intervalLabel(iiv(x)))} · ${fdate(idue(x))}</div><div class="rl">Letzte Wartung</div><div class="rv">${esc(lastDoneTxt(x))}</div><div class="rl">Stunden</div><div class="rv">Soll ${fh(isoll(x))} · <span style="${overb ? 'color:var(--red);font-weight:700' : ''}">Ist ${fh(iist(x))}</span>${overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(iist(x)-isoll(x))} überbucht)</span>` : ''}</div></div>`;
+}
+function setItemInterval(x, iv) { if (!iv || iiv(x) === iv) return; const sIdx = S.items.findIndex(v => v.id === x.id); if (sIdx >= 0) S.items[sIdx].interval = iv; else { S.itemEdits = S.itemEdits || {}; S.itemEdits[x.id] = Object.assign({}, S.itemEdits[x.id] || {}, { interval: iv }); } }
+function vSuggestNext() { const d = $('#vdone').value, iv = parseInt($('#viv').value, 10) || 3; if (d) $('#vnext').value = fmtDateInput(addMonths(new Date(d + 'T12:00:00').getTime(), iv)); }
+$('#viv').onchange = vSuggestNext; $('#vdone').onchange = vSuggestNext;
+$('#vdonebtn').onclick = () => {
+  const x = ALLI.find(v => v.id === vCtx); if (!x) return; const er = $('#verr'); er.textContent = '';
+  const dS = $('#vdone').value, nS = $('#vnext').value, iv = parseInt($('#viv').value, 10) || iiv(x);
+  if (!dS || !nS) { er.textContent = 'Bitte „Durchgeführt am“ und „Nächste Fälligkeit“ angeben.'; return; }
+  const dMs = new Date(dS + 'T12:00:00').getTime(), nMs = new Date(nS + 'T12:00:00').getTime();
+  if (nMs <= dMs) { er.textContent = 'Die nächste Fälligkeit muss nach dem Durchführungsdatum liegen.'; return; }
+  if (!confirm('Wartung als durchgeführt am ' + fdate(dMs) + ' eintragen und nächste Fälligkeit auf ' + fdate(nMs) + ' setzen?')) return;
+  const w = S.wart[x.id] = S.wart[x.id] || { due: nMs, ent: [] }, oldDue = w.due;
+  if (oldDue !== nMs) { (w.ent || []).forEach(e => { if (e.pd === oldDue) e.pd = nMs; }); w.due = nMs; }
+  w.lastDone = dMs; setItemInterval(x, iv); save(); refresh();
+  const x2 = ALLI.find(v => v.id === vCtx); if (x2) renderVinfo(x2);
+  toast('Wartung eingetragen. Nächste Fälligkeit: ' + fdate(nMs) + '.', true);
+};
 function openVertragModal(it) {
   const x = ALLI.find(v => v.id === it), o = x && byId(x.o); if (!x || !o) return;
   vCtx = it; $('#verr').textContent = ''; $('#vord').innerHTML = ordHTML(x); const overb = isOverbooked(x);
-  $('#vinfo').innerHTML = `<div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Anlage</div><div class="rv"><span class="pr">${esc(x.cat)}</span> ${esc(x.name)} (${esc(x.bldg)})</div><div class="rl">Vertrag / EQ / Asset</div><div class="rv"><b>${esc(x.contractNo||'–')}</b> · EQ ${esc(x.eq||'–')} · Asset ${esc(x.asset||'–')}</div><div class="rl">Prüfintervall / Fällig</div><div class="rv">${esc(intervalLabel(iiv(x)))} · ${fdate(idue(x))}</div><div class="rl">Letzte Wartung</div><div class="rv">${esc(lastDoneTxt(x))}</div><div class="rl">Stunden</div><div class="rv">Soll ${fh(isoll(x))} · <span style="${overb ? 'color:var(--red);font-weight:700' : ''}">Ist ${fh(iist(x))}</span>${overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(iist(x)-isoll(x))} überbucht)</span>` : ''}</div></div>`;
+  renderVinfo(x);
+  $('#viv').value = String(iiv(x)); $('#vdone').value = fmtDateInput(Date.now()); vSuggestNext();
   $('#vcomplist').innerHTML = ''; irepls(x).forEach(c => addVertragCompRow(c, false)); syncVertragCompUi(); $('#vmodal').hidden = false;
 }
 $('#vaddcomp').onclick = () => addVertragCompRow({ name:'', installed: Date.now(), next: '' }, true);
@@ -1714,7 +1740,7 @@ $('#vsave').onclick = () => {
     newRepl.push({ id: r.dataset.cid ? +r.dataset.cid : genCid++, name, installed: instMs, next: nextMs, years: nextMs ? Math.max(1, Math.round((nextMs - instMs) / (365.25 * DAY))) : (parseInt(r.dataset.years || '5', 10) || 5) });
   }
   const w = S.wart[x.id] = S.wart[x.id] || { due: addMonths(Date.now(), iiv(x)), ent: [] };
-  w.repl = newRepl; save(); $('#vmodal').hidden = true; refresh(); toast('Komponenten für Vertrag ' + (x.contractNo || x.name) + ' gespeichert.', true);
+  w.repl = newRepl; setItemInterval(x, parseInt($('#viv').value, 10) || iiv(x)); save(); $('#vmodal').hidden = true; refresh(); toast('Änderungen für Vertrag ' + (x.contractNo || x.name) + ' gespeichert.', true);
 };
 
 function openWartDetailModal(it, eid) { wdCtx = { it, eid }; renderWartDetailModal(it, eid); $('#wdetailmodal').hidden = false; }
