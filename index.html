@@ -36,6 +36,17 @@ header{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(-
 header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .tag{font-size:11px;border:1px solid var(--amb);color:var(--amb);border-radius:99px;padding:1px 7px}
 .pill-cnt{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:0 5px;font-size:10.5px;margin-left:4px}
+.bell-btn{position:relative;display:inline-flex;align-items:center;gap:2px}
+.bell-btn .pill-cnt{margin-left:2px}
+.bell-btn.has-unread{border-color:var(--acc);color:var(--acc);background:#f0fdfa}
+.notif-item{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:8px 10px;background:var(--panel);margin-bottom:6px;cursor:pointer;transition:background .12s}
+.notif-item:hover{background:var(--soft)}
+.notif-item.unread{background:#f0f9ff;border-color:#bae6fd;border-left-color:#0284c7}
+.notif-top{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:3px}
+.notif-tm{margin-left:auto;font-size:11px;color:var(--mut)}
+.notif-sub{font-size:12px;color:var(--ink);font-weight:500}
+.badge-newc{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#ede9fe;color:#5b21b6;border:1px solid #ddd6fe;flex-shrink:0}
+.badge-neww{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#fef3c7;color:#b45309;border:1px solid #fde68a;flex-shrink:0}
 .main{flex:1;min-height:0;display:flex}
 #side{width:345px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
@@ -250,6 +261,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <section id="app" hidden>
 <header>
 <div class="brand">SERVICE<span>MAP</span></div><span class="tag">Wartung</span><div class="sp"></div><span class="who" id="who"></span>
+<button type="button" class="btn ghost sm bell-btn" id="notifbtn" hidden title="Benachrichtigungen">🔔<span class="pill-cnt" id="notifcnt" hidden>0</span></button>
 <button class="btn sm" id="newcusbtn" hidden>+ Neuer Kunde</button>
 <button class="btn ghost sm" id="usersbtn" hidden>Benutzer</button>
 <button class="btn ghost sm" id="calbtn" title="Mein Profil &amp; Kalender" hidden>⚙</button>
@@ -273,6 +285,13 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 </div>
 </div>
 </section>
+
+<div id="notifmodal" class="ov" hidden><div class="lbox" style="width:min(480px,100%)">
+<button class="x" id="notifx">×</button>
+<div class="brand" style="font-size:16px">Benachrichtigungen</div>
+<div style="display:flex;gap:6px;margin:8px 0 10px;flex-wrap:wrap"><button type="button" class="btn ghost xs" id="notifreadall">Alle als gelesen markieren</button><button type="button" class="btn danger xs" id="notifclear">Alle löschen</button></div>
+<div id="notifbody"></div>
+</div></div>
 
 <div id="calmodal" class="ov" hidden><div class="lbox" style="width:min(460px,100%)"><button class="x" id="calx">×</button><div class="brand" style="font-size:16px">Mein Profil &amp; Kalender</div><div class="cust-info" style="margin:8px 0 10px"><div class="kv"><span>E-Mail:</span> <b id="mpmail"></b></div><div class="kv"><span>Team:</span> <b id="mpteam"></b></div><div class="kv"><span>GID:</span> <b id="mpgid"></b></div><div class="mp-row"><span style="color:var(--mut)">Telefon:</span><input id="mptel" type="tel" placeholder="+49 …"><button class="btn ghost xs" id="mptelsave">Speichern</button></div></div><div id="calbody" style="margin-top:8px"></div></div></div>
 
@@ -334,7 +353,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 
 <div id="cmodal" class="ov" hidden><div class="lbox cbox">
 <div class="brand" id="ctitle" style="font-size:16px">Neuer Kunde mit Wartung</div><div class="hint" id="csub" style="border:0;margin:4px 0 6px;padding:0">Kunde anlegen und Wartungsverträge inkl. Prüfintervall &amp; Komponenten-Tausch hinzufügen.</div>
-<div class="two"><div><label for="cn">Kunde / Objektname *</label><input id="cn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="creg">Region *</label><select id="creg"></select></div></div>
+<div class="three"><div><label for="cn">Kunde / Objektname *</label><input id="cn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="cteam">Team (optional)</label><select id="cteam"></select></div><div><label for="creg">Region *</label><select id="creg"></select></div></div>
 <label for="ca">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="ca" placeholder="z. B. Musterstraße 10, 20095 Hamburg"><button type="button" class="btn ghost sm" id="cgeo">Auf Karte suchen</button></div>
 <div class="two"><div><label for="cla">Breitengrad (Lat)</label><input id="cla" type="number" step="0.0001"></div><div><label for="clo">Längengrad (Lon)</label><input id="clo" type="number" step="0.0001"></div></div>
 <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label style="margin:0;font-weight:700;color:var(--ink)">Wartungsverträge / Anlagen *</label><div class="add-bar"><button type="button" class="btn ghost sm" data-addcat="BMA">+ BMA</button><button type="button" class="btn ghost sm" data-addcat="EMA">+ EMA</button><button type="button" class="btn ghost sm" data-addcat="Comfort">+ Comfort</button></div></div>
@@ -472,14 +491,14 @@ const BASEI = BASE.flatMap(o => {
 function defaultTechForBase(o, cat) {
   if (o && o.unassigned) return '';
   const regTechs = Object.keys(BASE_USERS).filter(u => BASE_USERS[u].role === 'tech' && BASE_USERS[u].region === o.region);
-  return regTechs.find(u => Array.isArray(BASE_USERS[u].spec) && BASE_USERS[u].spec.includes(cat)) || regTechs[0] || 'tech_hhm';
+  return regTechs.find(u => Array.isArray(BASE_USERS[u].spec) && BASE_USERS[u].spec.includes(cat)) || '';
 }
 function seed() {
   const n0 = Date.now(), W = {}; let eseq = 0;
   BASEI.forEach((x, idx) => {
     const o = BASE.find(b => b.id === x.o);
     if (o && o.unassigned) { W[x.id] = { due: n0 + (21 + (x.id % 45)) * DAY, tech: '', ent: [] }; return; }
-    const own = defaultTechForBase(o, x.cat), iv = x.interval || 3;
+    const own = defaultTechForBase(o, x.cat) || 'tech_hhm', iv = x.interval || 3;
     let dd;
     if (x.o === 1 && x.cat === 'EMA') dd = -4; else if (x.o === 1 && x.name === 'Brandmelderzentrale 1') dd = 24;
     else if (x.o === 3 && x.name === 'Brandmelderzentrale 1') dd = -5; else if (x.o === 13 && x.name === 'Brandmelderzentrale 1') dd = 3;
@@ -494,7 +513,7 @@ function seed() {
     if (ist > 0) { const h1 = ist >= 2 ? Math.floor(ist/2) : ist, h2 = ist - h1; ent.push({ id:++eseq, who:own, d:ps+(n0-ps)*0.3, h:h1, pause:0, note:'Wartung begonnen', pd:due, status:'done' }); if (h2 > 0) ent.push({ id:++eseq, who:own, d:ps+(n0-ps)*0.8, h:h2, pause:15, note:'Zwischenprüfung dokumentiert', pd:due, status:'done' }); }
     W[x.id] = { due, tech: '', ent };
   });
-  return { oseq:0, iseq:10000, eseq, obj:[], objEdits:{}, items:[], itemEdits:{}, delItems:[], deps:{}, wart:W };
+  return { oseq:0, iseq:10000, eseq, nseq:0, obj:[], objEdits:{}, items:[], itemEdits:{}, delItems:[], deps:{}, notifs:[], wart:W };
 }
 
 function loadLocalState() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch(e){} return seed(); }
@@ -532,6 +551,30 @@ function updateUsersBtnBadge() {
   if (!USE_SUPABASE || !me || me.role !== 'admin') { btn.hidden = true; return; }
   btn.hidden = false; const pend = ALL_PROFILES.filter(p => p.status === 'pending').length;
   btn.innerHTML = pend ? `Benutzer <span class="pill-cnt">${pend}</span>` : 'Benutzer';
+}
+function myNotifs() {
+  if (!me) return [];
+  return (S.notifs || []).filter(n => n.to === me.u).sort((a, b) => b.ts - a.ts);
+}
+function updateNotifBadge() {
+  const btn = $('#notifbtn'), cnt = $('#notifcnt'); if (!btn || !cnt) return;
+  const show = !!(me && (me.role === 'lead' || me.role === 'tech'));
+  btn.hidden = !show;
+  if (!show) return;
+  const unread = myNotifs().filter(n => !n.read).length;
+  cnt.hidden = unread === 0;
+  cnt.textContent = unread > 99 ? '99+' : String(unread);
+  btn.classList.toggle('has-unread', unread > 0);
+}
+function renderNotifModal() {
+  if (!me) return;
+  const list = myNotifs();
+  if (!list.length) { $('#notifbody').innerHTML = '<div class="empty">Keine Benachrichtigungen vorhanden.</div>'; return; }
+  $('#notifbody').innerHTML = list.map(n => {
+    const bCls = n.kind === 'new_wartung' ? 'badge-neww' : 'badge-newc';
+    const bTxt = n.kind === 'new_wartung' ? 'Neue Wartung' : 'Neuer Kunde';
+    return `<div class="notif-item${n.read ? '' : ' unread'}" data-act="opennotif" data-nid="${n.id}"><div class="notif-top"><span class="${bCls}">${bTxt}</span>${n.read ? '' : '<span class="badge-wip">Neu</span>'}<span class="notif-tm">${fdate(n.ts)} · ${ftime(n.ts)}</span></div><div class="notif-sub">${esc(n.sub)}</div></div>`;
+  }).join('');
 }
 function setupRealtime() {
   if (!USE_SUPABASE || !sb) return;
@@ -586,9 +629,11 @@ function techTeamBadge(u) { const usr = USERS[u]; if (!usr) return ''; return [t
 function userTagShort(u) { const usr = USERS[u]; if (!usr) return ''; return teamName(usr.team) || (REGIONS[usr.region] || {}).short || ''; }
 function techOf(o, cat) {
   if (!o || o.unassigned) return '';
-  const regTechs = techList().filter(u => USERS[u].region === o.region); if (!regTechs.length) return '';
-  if (cat) { const specMatch = regTechs.find(u => Array.isArray(USERS[u].spec) && USERS[u].spec.includes(cat)); if (specMatch) return specMatch; }
-  return regTechs[0];
+  const pool = o.team
+    ? techList().filter(u => USERS[u].team === o.team)
+    : techList().filter(u => USERS[u].region === o.region);
+  if (!pool.length || !cat) return '';
+  return pool.find(u => Array.isArray(USERS[u].spec) && USERS[u].spec.includes(cat)) || '';
 }
 function itemTech(x) { const w = wOf(x); if (w.tech === '__none__') return ''; if (w.tech && USERS[w.tech]) return w.tech; const o = byId(x.o); return (o && o.unassigned) ? '' : techOf(o, x.cat); }
 function isCustomerUnassigned(o) { if (!o) return true; const its = itemsOf(o); return !its.length || its.every(x => !itemTech(x)); }
@@ -609,6 +654,47 @@ function visibleWipEntries() {
   return res.sort((a,b) => b.e.d - a.e.d);
 }
 
+function setCustomerFields(oid, patch) {
+  S.obj = S.obj || []; S.objEdits = S.objEdits || {};
+  const idx = S.obj.findIndex(v => v.id === oid);
+  if (idx >= 0) S.obj[idx] = Object.assign({}, S.obj[idx], patch);
+  else S.objEdits[oid] = Object.assign({}, S.objEdits[oid] || {}, patch);
+}
+function leadsForTeam(teamKey) {
+  if (!teamKey) return [];
+  return leadList().filter(u => USERS[u].team === teamKey);
+}
+function snapshotCustomerAccess(oid) {
+  syncObj();
+  const o = byId(oid), prevTeam = o ? (o.team || '') : '', prevLeads = new Set(leadsForTeam(prevTeam)), prevTechItems = new Map();
+  if (o) itemsOf(o).forEach(x => { const t = itemTech(x); if (!t) return; if (!prevTechItems.has(t)) prevTechItems.set(t, new Set()); prevTechItems.get(t).add(x.id); });
+  return { prevTeam, prevLeads, prevTechItems };
+}
+function pushNotif(to, kind, oid, itemId, title, sub) {
+  if (!to || !USERS[to] || (me && to === me.u)) return;
+  S.notifs = S.notifs || []; S.nseq = (S.nseq || 0) + 1;
+  S.notifs.unshift({ id: S.nseq, to, kind, oid, itemId: itemId || null, title, sub, ts: Date.now(), read: false });
+  if (S.notifs.length > 200) S.notifs.length = 200;
+}
+function emitCustomerNotifs(oid, snap) {
+  syncObj();
+  const o = byId(oid); if (!o) return;
+  const newTeam = o.team || '';
+  if (newTeam && newTeam !== snap.prevTeam) {
+    leadsForTeam(newTeam).forEach(u => {
+      if (!snap.prevLeads.has(u)) pushNotif(u, 'new_customer', o.id, null, 'Neuer Kunde', `${o.n} · ${teamName(newTeam)}`);
+    });
+  }
+  const nowByTech = new Map();
+  itemsOf(o).forEach(x => { const t = itemTech(x); if (!t) return; if (!nowByTech.has(t)) nowByTech.set(t, []); nowByTech.get(t).push(x); });
+  nowByTech.forEach((its, u) => {
+    const prevSet = snap.prevTechItems.get(u), added = its.filter(x => !prevSet || !prevSet.has(x.id));
+    if (!added.length) return;
+    if (!prevSet || prevSet.size === 0) pushNotif(u, 'new_customer', o.id, added[0].id, 'Neuer Kunde', `${o.n} (${added.length} Wartung${added.length > 1 ? 'en' : ''})`);
+    else added.forEach(x => pushNotif(u, 'new_wartung', o.id, x.id, 'Neue Wartung', `${o.n} · ${x.name}${x.contractNo ? ' (' + x.contractNo + ')' : ''}`));
+  });
+}
+
 function leadForDeputy(u) { return Object.keys(USERS).find(k => USERS[k].role === 'lead' && USERS[k].deputy === u); }
 function myRegions() {
   if (!me) return []; const set = new Set(); if (me.region) set.add(me.region);
@@ -625,8 +711,9 @@ function myTeams() {
 function isOwnRegion(o) {
   if (!o) return false; if (!me || seesAll(me)) return true;
   if (me.role === 'tech') return itemsOf(o).some(x => itemTech(x) === me.u);
-  if (myRegions().indexOf(o.region) >= 0) return true;
   const mt = myTeams();
+  if (o.team) { if (mt.includes(o.team)) return true; }
+  else if (myRegions().indexOf(o.region) >= 0) return true;
   return itemsOf(o).some(x => { const t = itemTech(x); if (!t || !USERS[t]) return false; return mt.length ? mt.includes(USERS[t].team) : myRegions().indexOf(USERS[t].region) >= 0; });
 }
 const canExpandUser = () => !!me;
@@ -671,8 +758,8 @@ function markerState(o) {
       return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
     }
     if (unass) {
-      const inMyReg = myRegions().includes(o.region);
-      return { mode: inMyReg ? 'full' : 'faded', color: UNASS_COL, blink: inMyReg ? 'blink-2s' : '' };
+      const mine = o.team ? myTeams().includes(o.team) : myRegions().includes(o.region);
+      return { mode: mine ? 'full' : 'faded', color: UNASS_COL, blink: mine ? 'blink-2s' : '' };
     }
     const myTechSet = new Set(leadTechs()), myIts = itemsOf(o).filter(x => myTechSet.has(itemTech(x)));
     if (myIts.length) {
@@ -716,8 +803,7 @@ function renderLegend() {
   else if (me && me.role === 'lead') extra = leadTechFilter ? dot('#9ca3af', 'nicht ausgewählt / nicht zugewiesen') : (dot(UNASS_COL, 'nicht zugewiesen (blinkt)') + dot('#64748b', 'andere Techniker (70% fade)', '.32'));
   $('#legend').innerHTML = dot(WCOL.ok, 'alles in Ordnung') + dot(WCOL.soon, 'fällig in ≤ 14 Tg.') + dot(WCOL.urg, 'fällig in ≤ 5 Tg. (blinkt langsam)') + dot(WCOL.over, 'überfällig (blinkt)') + extra;
 }
-function itemSearchStr(x, o) { const replNames = irepls(x).map(c => c.name).join(' '); return [o.n, o.a, o.eq, x.name, x.bldg, x.cat, x.contractNo, x.eq, x.asset, x.email, x.tel, replNames].concat(Object.values(x.ord || {})).filter(Boolean).join(' ').toLowerCase(); }
-
+function itemSearchStr(x, o) { const replNames = irepls(x).map(c => c.name).join(' '); return [o.n, o.a, o.eq, teamFull(o.team), x.name, x.bldg, x.cat, x.contractNo, x.eq, x.asset, x.email, x.tel, replNames].concat(Object.values(x.ord || {})).filter(Boolean).join(' ').toLowerCase(); }
 function itemsOwnedBy(u) {
   const usr = USERS[u]; if (!usr) return [];
   if (usr.role === 'lead') return ALLI.filter(x => { const o = byId(x.o), t = itemTech(x); if (!t && o && o.unassigned) return false; if (usr.team && t && USERS[t] && USERS[t].team) return USERS[t].team === usr.team; return (o && o.region === usr.region && !!t) || (t && USERS[t] && USERS[t].region === usr.region); });
@@ -812,7 +898,8 @@ function techCustomers(u) {
 }
 function renderTechTree(q) {
   q = q || '';
-  const techs = viewTechs().filter(u => techMatches(u, q)), unassCus = q ? [] : OBJ.filter(o => (seesAll(me) || myRegions().includes(o.region)) && isCustomerUnassigned(o)).sort((a, b) => a.n.localeCompare(b.n, 'de'));
+  const techs = viewTechs().filter(u => techMatches(u, q));
+  const unassCus = q ? [] : OBJ.filter(o => isCustomerUnassigned(o) && (seesAll(me) || (o.team ? myTeams().includes(o.team) : myRegions().includes(o.region)))).sort((a, b) => a.n.localeCompare(b.n, 'de'));
   if (!techs.length && !unassCus.length) { $('#list').innerHTML = '<div class="empty">' + (q ? 'Keine Treffer.' : 'Keine Techniker in Ihrem Team / Bereich.') + '</div>'; return; }
   let html = techs.map(u => {
     const cs = techCustomers(u), open = expandedTL.has(u) || (!!q && techs.length <= 3), st = worstState([].concat(...cs.map(c => c.its.map(istate)))), isSelTech = me && me.role === 'lead' && leadTechFilter === u;
@@ -833,7 +920,7 @@ function renderTechTree(q) {
     if (openU) {
       html += '<div class="user-items">' + unassCus.map(o => {
         const its = itemsOf(o), k = '__unassigned__|' + o.id, co = expandedTLC.has(k);
-        let r = `<div class="subcat-node"><div class="subcat-hd" data-act="tlcust" data-k="${k}" data-o="${o.id}"><span class="caret">${co ? '▼' : '▶'}</span><span class="subcat-title">${esc(o.n)}</span><span class="cat-meta">${its.length} Vertr.</span></div>`;
+        let r = `<div class="subcat-node"><div class="subcat-hd" data-act="tlcust" data-k="${k}" data-o="${o.id}"><span class="caret">${co ? '▼' : '▶'}</span><span class="subcat-title">${esc(o.n)}${o.team ? ' · ' + esc(teamName(o.team)) : ''}</span><span class="cat-meta">${its.length} Vertr.</span></div>`;
         if (co) r += its.map(x => `<div class="tl-item" data-act="tlitem" data-o="${o.id}" data-it="${x.id}"><i class="tl-dot" style="background:${UNASS_COL}"></i><span class="pr">${esc(x.cat)}</span><span>${esc(x.name)}</span><span class="tl-d">nicht zugew.</span></div>`).join('');
         return r + '</div>';
       }).join('') + '</div>';
@@ -844,11 +931,11 @@ function renderTechTree(q) {
 }
 function custInfoHTML(o) {
   const its = itemsOf(o), uniq = f => Array.from(new Set(its.map(f).filter(Boolean))), cap = (arr, fmt) => arr.slice(0, 4).map(fmt).join(' · ') + (arr.length > 4 ? ' · +' + (arr.length - 4) : ''), row = (l, v) => v ? `<div class="kv"><span>${l}:</span> ${v}</div>` : '';
-  return `<div class="cust-info">${row('Adresse', esc(o.a) + ' · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(o.a) + '">Route</a>')}${row('Telefon', cap(uniq(x => x.tel), t => `<a class="lnk" href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t)}</a>`))}${row('E-Mail', cap(uniq(x => x.email), m => `<a class="lnk" href="mailto:${esc(m)}">${esc(m)}</a>`))}${row('Ansprechpartner', cap(uniq(x => (x.ord || {}).kontakt), esc))}${row('EQ-Nr.', esc(o.eq || ''))}${row('Region', esc((REGIONS[o.region] || {}).name || o.region || ''))}${row('Verträge', String(its.length))}</div>`;
+  return `<div class="cust-info">${row('Adresse', esc(o.a) + ' · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(o.a) + '">Route</a>')}${row('Telefon', cap(uniq(x => x.tel), t => `<a class="lnk" href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t)}</a>`))}${row('E-Mail', cap(uniq(x => x.email), m => `<a class="lnk" href="mailto:${esc(m)}">${esc(m)}</a>`))}${row('Ansprechpartner', cap(uniq(x => (x.ord || {}).kontakt), esc))}${row('EQ-Nr.', esc(o.eq || ''))}${row('Team', o.team ? esc(teamFull(o.team)) : '')}${row('Region', esc((REGIONS[o.region] || {}).name || o.region || ''))}${row('Verträge', String(its.length))}</div>`;
 }
 function custListFor(q) {
   const pool = q ? OBJ : OBJ.filter(o => isOwnRegion(o));
-  return pool.filter(o => !q || (o.n + ' ' + o.a + ' ' + (o.eq||'')).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q)))
+  return pool.filter(o => !q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q)))
     .sort((a,b) => { const ownDiff = (isOwnRegion(b)?1:0)-(isOwnRegion(a)?1:0); if (q && ownDiff !== 0) return ownDiff; const unDiff = (isCustomerUnassigned(a)?1:0)-(isCustomerUnassigned(b)?1:0); if (unDiff !== 0) return unDiff; return earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'); });
 }
 function renderCusList(q) {
@@ -870,7 +957,7 @@ function custCardsHTML(list) {
     const stCol = showIndigo ? UNASS_COL : (isGray ? '#64748b' : WCOL[st]);
     const stTxt = unass ? 'nicht zugew.' : (isGray ? 'fremd / offen' : (st==='over' ? 'überf.' : st==='urg' ? '≤ 5 Tg.' : st==='soon' ? 'bald' : st==='ok' ? 'ok' : 'normal'));
     const nextDue = earliestDueForViewer(o), dueTxt = (!unass && Number.isFinite(nextDue)) ? ' · fällig ' + fdate(nextDue) : '', wipTotal = allIt.reduce((a,x) => a + wipEntriesCount(x), 0), wipPill = wipTotal ? `<span class="badge-wip">${wipTotal}× i.B.</span>` : '';
-    return `<div class="user-node${isGray && !showIndigo ? ' unassigned' : ''}" style="margin-bottom:4px"><div class="user-hd" data-act="fitemobj" data-o="${o.id}" style="border-left-color:${showIndigo ? UNASS_COL : (isGray ? '#94a3b8' : RC(o.region))}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span>${wipPill}<span class="ustat" style="color:${stCol};font-weight:700">${stTxt}</span>${isAdmin ? `<button type="button" class="btn ghost sm opt-btn" data-act="editcus" data-o="${o.id}">Optionen</button>` : ''}</div><div style="padding:0 10px 7px;font-size:11px;color:var(--mut)">${esc(o.a)}<br>${unass ? (allIt.length + ' Verträge · kein Techniker zugewiesen') : (it.length + ' eigene / ' + allIt.length + ' Verträge' + dueTxt)}<div class="bar"><i style="width:${hasOverb ? 100 : (it.length ? Math.min(100, Math.round(ist/soll*100)) : 0)}%;background:${barCol}"></i></div></div></div>`;
+    return `<div class="user-node${isGray && !showIndigo ? ' unassigned' : ''}" style="margin-bottom:4px"><div class="user-hd" data-act="fitemobj" data-o="${o.id}" style="border-left-color:${showIndigo ? UNASS_COL : (isGray ? '#94a3b8' : RC(o.region))}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span>${wipPill}<span class="ustat" style="color:${stCol};font-weight:700">${stTxt}</span>${isAdmin ? `<button type="button" class="btn ghost sm opt-btn" data-act="editcus" data-o="${o.id}">Optionen</button>` : ''}</div><div style="padding:0 10px 7px;font-size:11px;color:var(--mut)">${esc(o.a)}${o.team ? ' · ' + esc(teamName(o.team)) : ''}<br>${unass ? (allIt.length + ' Verträge · kein Techniker zugewiesen') : (it.length + ' eigene / ' + allIt.length + ' Verträge' + dueTxt)}<div class="bar"><i style="width:${hasOverb ? 100 : (it.length ? Math.min(100, Math.round(ist/soll*100)) : 0)}%;background:${barCol}"></i></div></div></div>`;
   }).join('');
 }
 
@@ -938,7 +1025,7 @@ function wartBody(o) {
   const allIts = itemsOf(o); if (!allIts.length) return '<div class="empty">Kein Wartungsvertrag.</div>';
   const myIts = (me && me.role === 'tech') ? allIts.filter(x => itemTech(x) === me.u) : allIts, statIts = (me && me.role === 'tech' && myIts.length > 0) ? myIts : allIts;
   const S0 = statIts.reduce((a,x) => a + isoll(x), 0), I0 = statIts.reduce((a,x) => a + iist(x), 0);
-  let body = `<div class="stats"><div class="stat"><b>${fh(S0)}</b><span>Soll</span></div><div class="stat"><b style="${I0 > S0 + 0.001 ? 'color:var(--red)' : ''}">${fh(I0)}</b><span>Ist</span></div><div class="stat"><b>${fh(Math.max(0, S0-I0))}</b><span>Rest</span></div><div class="stat"><b style="font-size:14px">${esc(REGIONS[o.region] ? REGIONS[o.region].short : '–')}</b><span>Region</span></div></div>`;
+  let body = `<div class="stats"><div class="stat"><b>${fh(S0)}</b><span>Soll</span></div><div class="stat"><b style="${I0 > S0 + 0.001 ? 'color:var(--red)' : ''}">${fh(I0)}</b><span>Ist</span></div><div class="stat"><b>${fh(Math.max(0, S0-I0))}</b><span>Rest</span></div><div class="stat"><b style="font-size:14px">${esc(o.team ? teamName(o.team) : (REGIONS[o.region] ? REGIONS[o.region].short : '–'))}</b><span>${o.team ? 'Team' : 'Region'}</span></div></div>`;
   CAT_ORDER.concat(Array.from(new Set(allIts.map(x => x.cat).filter(c => !CAT_ORDER.includes(c))))).forEach(cat => {
     const list = allIts.filter(x => x.cat === cat).sort((a,b) => idue(a) - idue(b)); if (!list.length) return;
     const cSoll = list.reduce((a,x) => a + isoll(x), 0), cIst = list.reduce((a,x) => a + iist(x), 0), closed = detailClosedCats.has(o.id + ':' + cat);
@@ -955,9 +1042,11 @@ function renderDetail() {
   const d = $('#detail'); if (!sel || !byId(sel)) { d.hidden = true; return; }
   const o = byId(sel); d.hidden = false; const totalHist = visibleHistEvents(o).length;
   const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
-  const assignAllBar = (me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden zuweisen:</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Automatisch (nach Region)</option><option value="__none__">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>` : '';
+  const teamBar = (me && me.role === 'admin') ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', true)}</select></div>` : '';
+  const assignAllBar = (me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden zuweisen:</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Automatisch (nach Team/Fach)</option><option value="__none__">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>` : '';
   const unassCol = (me && me.role !== 'tech') ? UNASS_COL : '#64748b';
-  d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${isCustomerUnassigned(o) ? ` · <span style="color:${unassCol};font-weight:700">nicht zugewiesen</span>` : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${assignAllBar}<div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='his'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="his">Historie (${totalHist})</button></div>${mode === 'war' ? wartBody(o) : histBody(o)}`;
+  const teamTag = o.team ? ` · <span style="color:${teamColor(o.team)};font-weight:700">${esc(teamName(o.team))}</span>` : '';
+  d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${teamTag}${isCustomerUnassigned(o) ? ` · <span style="color:${unassCol};font-weight:700">nicht zugewiesen</span>` : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${teamBar}${assignAllBar}<div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='his'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="his">Historie (${totalHist})</button></div>${mode === 'war' ? wartBody(o) : histBody(o)}`;
 }
 function updateHeaderWho() {
   if (!me) return;
@@ -977,7 +1066,13 @@ function syncObj() {
   OBJ.forEach(o => { const cats = Array.from(new Set(ALLI.filter(x => x.o === o.id).map(x => x.cat))); if (cats.length) o.cs = cats; });
   if (leadTechFilter && !USERS[leadTechFilter]) leadTechFilter = null;
 }
-function refresh() { syncObj(); updateHeaderWho(); updateUsersBtnBadge(); if (sel && !byId(sel)) sel = null; drawMap(); renderLegend(); renderSide(); renderDetail(); if (wdCtx && !$('#wdetailmodal').hidden) renderWartDetailModal(wdCtx.it, wdCtx.eid); }
+function refresh() {
+  syncObj(); updateHeaderWho(); updateUsersBtnBadge(); updateNotifBadge();
+  if (sel && !byId(sel)) sel = null;
+  drawMap(); renderLegend(); renderSide(); renderDetail();
+  if (!$('#notifmodal').hidden) renderNotifModal();
+  if (wdCtx && !$('#wdetailmodal').hidden) renderWartDetailModal(wdCtx.it, wdCtx.eid);
+}
 function toast(t, ok) { const e = document.createElement('div'); e.id = 'toast'; e.textContent = t; if (ok) e.style.background = 'var(--grn)'; document.body.appendChild(e); setTimeout(() => e.remove(), 5500); }
 
 $('#rreg').innerHTML = teamOptionsHTML('TOP_2_2', false);
@@ -986,7 +1081,7 @@ $('#tabSignIn').onclick = () => setAuthTab('in'); $('#tabSignUp').onclick = () =
 const AUTH_SCREENS = ['#login', '#pending', '#setpw', '#forgot', '#resetpw'];
 function showAuthScreen(id) { AUTH_SCREENS.forEach(x => { $(x).hidden = x !== id; }); $('#app').hidden = true; }
 function enterAppWithUser(userObj) {
-  me = userObj; leadTechFilter = null; AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge();
+  me = userObj; leadTechFilter = null; AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge(); updateNotifBadge();
   $('#newcusbtn').hidden = me.role !== 'admin'; $('#reset').hidden = me.role !== 'admin'; $('#settingsbtn').hidden = me.role !== 'lead'; $('#calbtn').hidden = me.role === 'admin'; $('#syncbtn').hidden = !USE_SUPABASE;
   expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); if (me.u) expandedU.add(me.u); requestAnimationFrame(() => { lmap.invalidateSize(); home(); refresh(); });
 }
@@ -1048,13 +1143,14 @@ $('#pendCheck').onclick = () => checkSupabaseSessionAndEnter(false); $('#pendOut
 $('#out').onclick = async () => {
   if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; await sb.auth.signOut(); }
   me = null; sel = null; leadTechFilter = null; wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear();
-  ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal'].forEach(s => $(s).hidden = true); showAuthScreen('#login'); $('#lp').value = '';
+  ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal','#notifmodal'].forEach(s => $(s).hidden = true);
+  $('#notifbtn').hidden = true; showAuthScreen('#login'); $('#lp').value = '';
 };
 $('#syncbtn').onclick = async () => { if (!USE_SUPABASE || !sb) return; await loadProfilesFromSupabase(); await loadAppStateFromSupabase(); if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u }); refresh(); toast('Daten synchronisiert.', true); };
 $('#reset').onclick = async () => {
   if (!confirm('Demo-Aufträge zurücksetzen? (Registrierte Benutzer bleiben erhalten)')) return;
   S = seed(); await save(); applyDepsFromState(); sel = null; leadTechFilter = null; wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0;
-  expandedU.clear(); expandedCat.clear(); detailClosedCats.clear(); expandedDetailItems.clear(); closedHeuteCats.clear(); ['#wdetailmodal','#cfinishmodal','#vmodal'].forEach(s => $(s).hidden = true); refresh();
+  expandedU.clear(); expandedCat.clear(); detailClosedCats.clear(); expandedDetailItems.clear(); closedHeuteCats.clear(); ['#wdetailmodal','#cfinishmodal','#vmodal','#notifmodal'].forEach(s => $(s).hidden = true); refresh();
 };
 
 const pageUrl = () => location.href.split('#')[0].split('?')[0];
@@ -1137,21 +1233,57 @@ $('#usersBody').addEventListener('click', async e => {
   renderUsersModal(); refresh(); toast(act === 'reject' ? 'Benutzer abgelehnt / gesperrt.' : 'Benutzer freigegeben & gespeichert.', true);
 });
 
+$('#notifbtn').onclick = () => { if (!me) return; renderNotifModal(); $('#notifmodal').hidden = false; };
+$('#notifx').onclick = () => { $('#notifmodal').hidden = true; };
+$('#notifreadall').onclick = () => {
+  if (!me || !S.notifs) return;
+  let changed = false;
+  S.notifs.forEach(n => { if (n.to === me.u && !n.read) { n.read = true; changed = true; } });
+  if (changed) save();
+  updateNotifBadge(); renderNotifModal();
+};
+$('#notifclear').onclick = () => {
+  if (!me || !S.notifs) return;
+  S.notifs = S.notifs.filter(n => n.to !== me.u);
+  save(); updateNotifBadge(); renderNotifModal();
+};
+
 document.addEventListener('change', e => {
+  const tm = e.target.closest('[data-act="setcusteam"]');
+  if (tm && me && me.role === 'admin') {
+    const o = byId(+tm.dataset.o); if (!o) return;
+    const newTeam = tm.value || '', snap = snapshotCustomerAccess(o.id);
+    const patch = newTeam ? { team: newTeam, region: teamRegion(newTeam), unassigned: false } : { team: '' };
+    setCustomerFields(o.id, patch);
+    emitCustomerNotifs(o.id, snap);
+    save(); refresh();
+    toast(newTeam ? ('Kunde zugewiesen an ' + teamName(newTeam) + '.') : 'Team-Zuweisung entfernt.', true);
+    return;
+  }
   const ac = e.target.closest('[data-act="setcustech"]');
   if (ac && me && (me.role === 'admin' || me.role === 'lead') && ac.value !== '__pick__') {
-    const o = byId(+ac.dataset.o); if (!o) return; const its = itemsOf(o);
+    const o = byId(+ac.dataset.o); if (!o) return; const its = itemsOf(o), snap = snapshotCustomerAccess(o.id);
     its.forEach(x => { const w = S.wart[x.id]; if (!w) return; if (ac.value) w.tech = ac.value; else delete w.tech; });
+    emitCustomerNotifs(o.id, snap);
     save(); refresh(); toast(its.length + ' Wartung(en) ' + (ac.value === '__none__' ? 'auf „Nicht zugewiesen“ gesetzt.' : ac.value ? 'fest zugewiesen an ' + tnm(ac.value) + '.' : 'auf automatische Zuweisung gestellt.'), true); return;
   }
   const el = e.target.closest('[data-act="settech"]'); if (!el || !me || (me.role !== 'admin' && me.role !== 'lead')) return;
-  const it = +el.dataset.it, w = S.wart[it]; if (!w) return;
+  const it = +el.dataset.it, x = ALLI.find(v => v.id === it), w = S.wart[it]; if (!w || !x) return;
+  const snap = snapshotCustomerAccess(x.o);
   if (el.value) w.tech = el.value; else delete w.tech;
+  emitCustomerNotifs(x.o, snap);
   save(); refresh(); toast(el.value === '__none__' ? 'Wartung auf „Nicht zugewiesen“ gesetzt.' : (el.value ? 'Wartung fest zugewiesen an ' + tnm(el.value) + '.' : 'Wartung auf automatische Zuweisung gestellt.'), true);
 });
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return; const t = a.dataset.act;
-  if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
+  if (t === 'opennotif') {
+    const nid = +a.dataset.nid, n = (S.notifs || []).find(v => v.id === nid && v.to === (me && me.u));
+    if (!n) return;
+    if (!n.read) { n.read = true; save(); updateNotifBadge(); }
+    $('#notifmodal').hidden = true;
+    focus(n.oid, n.itemId || null);
+  }
+  else if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
   else if (t === 'tltoggle') {
     const u = a.dataset.u;
     if (me && me.role === 'lead' && u !== '__unassigned__') {
@@ -1520,7 +1652,7 @@ function addCompRow(card, c = {}, focusNew = false) {
 function addCItemRow(opts = {}) {
   const cat = opts.cat || 'BMA', cnt = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s.value === cat).length + 1;
   const iv = opts.interval != null ? Number(opts.interval) : 3, iid = opts.id ? String(opts.id) : '', istHours = opts.ist != null ? opts.ist : 0, selTech = opts.tech || '';
-  const techOpts = `<option value=""${!selTech ? ' selected' : ''}>Automatisch (Region &amp; Fachbereich)</option><option value="__none__"${selTech === '__none__' ? ' selected' : ''}>Nicht zugewiesen</option>` + techList().map(u => `<option value="${u}"${selTech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('');
+  const techOpts = `<option value=""${!selTech ? ' selected' : ''}>Automatisch (Team &amp; Fachbereich)</option><option value="__none__"${selTech === '__none__' ? ' selected' : ''}>Nicht zugewiesen</option>` + techList().map(u => `<option value="${u}"${selTech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('');
   const card = document.createElement('div'); card.className = 'ci-card'; if (iid) card.dataset.iid = iid;
   card.innerHTML = `<button type="button" class="ci-rm" title="Entfernen">×</button><div class="ci-grid"><div><label>Kategorie *</label><select class="ci-cat"><option value="BMA"${cat==='BMA'?' selected':''}>BMA</option><option value="EMA"${cat==='EMA'?' selected':''}>EMA</option><option value="Comfort"${cat==='Comfort'?' selected':''}>Comfort</option></select></div><div><label>Gebäude</label><input class="ci-bldg" value="${esc(opts.bldg != null ? opts.bldg : 'Gebäude A')}"></div></div><div class="ci-grid"><div><label>Anlagenname / Bezeichnung *</label><input class="ci-name" value="${esc(opts.name != null ? opts.name : `${ZN[cat] || cat} ${cnt}`)}"></div><div><label>Wartungsvertrag-Nr. *</label><input class="ci-cno" value="${esc(opts.contractNo != null ? opts.contractNo : randContract())}"></div></div><div class="ci-grid"><div><label>EQ-Nr. *</label><input class="ci-eq" value="${esc(opts.eq != null ? opts.eq : String(1000200 + $('#citems').children.length + 1))}"></div><div><label>Asset-Nr. *</label><input class="ci-asset" value="${esc(opts.asset != null ? opts.asset : randAsset())}"></div></div><div class="ci-grid"><div><label>E-Mail (Vertrag)</label><input class="ci-email" type="email" value="${esc(opts.email || '')}"></div><div><label>Telefon (Vertrag)</label><input class="ci-tel" type="tel" value="${esc(opts.tel || '')}"></div></div><details class="ci-ord"${(!iid || Object.keys(opts.ord || {}).length) ? ' open' : ''}><summary>Auftragsdaten (nur Leitstelle, für Techniker schreibgeschützt)</summary><div class="ci-grid">${ORD_FIELDS.map(([k, l]) => `<div><label>${l}${k === 'titel' ? ' *' : ''}</label><input class="co-${k}" value="${esc((opts.ord || {})[k] || '')}"></div>`).join('')}</div></details><div class="ci-grid"><div><label>Soll (h) *</label><input class="ci-soll" type="number" min="0.5" max="500" step="0.5" value="${esc(opts.soll != null ? opts.soll : 12)}"></div><div><label>Techniker (fest)</label><select class="ci-tech">${techOpts}</select></div></div><div class="ci-grid"><div><label>Prüfintervall *</label><select class="ci-iv"><option value="3"${iv===3?' selected':''}>3 Monate</option><option value="6"${iv===6?' selected':''}>6 Monate</option><option value="9"${iv===9?' selected':''}>9 Monate</option><option value="12"${iv===12?' selected':''}>Jährlich (12 Monate)</option></select></div><div><label>Fällig am *</label><input class="ci-due" type="date" value="${esc(fmtDateInput(opts.due || addMonths(Date.now(), iv)))}"></div></div><div class="comp-sec"><div class="comp-sec-hd"><span>Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list"></div></div>${iid ? `<div class="ci-ist">Bestehender Vertrag · Bereits gebucht: <b>${fh(istHours)}</b></div>` : ''}`;
   (opts.repl || []).forEach(c => addCompRow(card, c, false)); syncCompHeaders(card); card.querySelector('.comp-plus').onclick = () => addCompRow(card, { name:'', installed:Date.now(), next:'' }, true);
@@ -1533,18 +1665,21 @@ function addCItemRow(opts = {}) {
 function setCoordsForRegion(regKey) { const r = REGIONS[regKey]; if (!r) return; $('#cla').value = (r.center[0] + (Math.random()-0.5)*0.04).toFixed(4); $('#clo').value = (r.center[1] + (Math.random()-0.5)*0.04).toFixed(4); }
 function openCustomerModal(oid = null, jumpAddBma = false) {
   if (!me || me.role !== 'admin') return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid;
+  $('#cteam').innerHTML = teamOptionsHTML('', true);
   $('#creg').innerHTML = Object.keys(REGIONS).map(k => `<option value="${k}">${esc(REGIONS[k].name)} (${esc(REGIONS[k].short)})</option>`).join(''); $('#citems').innerHTML = ''; $('#cerr').textContent = '';
   if (oid) {
     const o = byId(oid); if (!o) return;
-    $('#ctitle').textContent = 'Kunde bearbeiten & Wartungsverträge verwalten'; $('#cn').value = o.n || ''; $('#creg').value = nreg(o.region); $('#ca').value = o.a || ''; $('#cla').value = Number(o.la).toFixed(4); $('#clo').value = Number(o.lo).toFixed(4);
+    $('#ctitle').textContent = 'Kunde bearbeiten & Wartungsverträge verwalten'; $('#cn').value = o.n || ''; $('#cteam').value = o.team || ''; $('#creg').value = nreg(o.region); $('#ca').value = o.a || ''; $('#cla').value = Number(o.la).toFixed(4); $('#clo').value = Number(o.lo).toFixed(4);
     const existing = itemsOf(o);
     if (existing.length) existing.forEach(x => addCItemRow({ id:x.id, cat:x.cat, bldg:x.bldg, name:x.name, contractNo:x.contractNo||randContract(), eq:x.eq||'', asset:x.asset||randAsset(), email:x.email||'', tel:x.tel||'', ord:x.ord||{}, soll:isoll(x), interval:iiv(x), due:idue(x), ist:iist(x), tech:wOf(x).tech||'', repl:irepls(x) }));
     else addCItemRow({ cat:'BMA' });
     if (jumpAddBma) { const nc = addCItemRow({ cat:'BMA' }); $('#cmodal').hidden = false; requestAnimationFrame(() => nc.scrollIntoView({ behavior:'smooth', block:'center' })); return; }
-  } else { $('#ctitle').textContent = 'Neuer Kunde mit Wartungsvertrag'; $('#creg').value = 'HH'; $('#cn').value = ''; $('#ca').value = ''; setCoordsForRegion('HH'); addCItemRow({ cat:'BMA' }); }
+  } else { $('#ctitle').textContent = 'Neuer Kunde mit Wartungsvertrag'; $('#cteam').value = ''; $('#creg').value = 'HH'; $('#cn').value = ''; $('#ca').value = ''; setCoordsForRegion('HH'); addCItemRow({ cat:'BMA' }); }
   $('#cmodal').hidden = false;
 }
-$('#newcusbtn').onclick = () => openCustomerModal(null, false); $('#creg').onchange = e => { if (!editCustId) setCoordsForRegion(e.target.value); };
+$('#newcusbtn').onclick = () => openCustomerModal(null, false);
+$('#cteam').onchange = e => { if (e.target.value && TEAMS[e.target.value]) { $('#creg').value = teamRegion(e.target.value); if (!editCustId) setCoordsForRegion($('#creg').value); } };
+$('#creg').onchange = e => { if (!editCustId) setCoordsForRegion(e.target.value); };
 $$('[data-addcat]').forEach(btn => { btn.onclick = () => { $('#cerr').textContent = ''; addCItemRow({ cat:btn.dataset.addcat }).scrollIntoView({ behavior:'smooth', block:'nearest' }); }; });
 $('#cgeo').onclick = async () => {
   const addr = $('#ca').value.trim(), er = $('#cerr'); if (!addr) { er.textContent = 'Bitte zuerst eine Adresse eingeben.'; return; }
@@ -1563,7 +1698,7 @@ $('#cdel').onclick = () => {
 $('#ccancel').onclick = () => { $('#cmodal').hidden = true; };
 $('#csave').onclick = () => {
   if (!me || me.role !== 'admin') return;
-  const n = $('#cn').value.trim(), a = $('#ca').value.trim(), region = $('#creg').value, la = parseFloat($('#cla').value), lo = parseFloat($('#clo').value), er = $('#cerr');
+  const n = $('#cn').value.trim(), a = $('#ca').value.trim(), team = $('#cteam').value || '', region = team ? teamRegion(team) : $('#creg').value, la = parseFloat($('#cla').value), lo = parseFloat($('#clo').value), er = $('#cerr');
   if (!n || !a) { er.textContent = 'Bitte Kunde / Objektname und Adresse ausfüllen.'; return; }
   if (!Number.isFinite(la) || !Number.isFinite(lo)) { er.textContent = 'Bitte gültige Koordinaten eingeben.'; return; }
   const cards = Array.from($('#citems').querySelectorAll('.ci-card')); if (!cards.length) { er.textContent = 'Mindestens ein Wartungsvertrag anlegen.'; return; }
@@ -1583,10 +1718,13 @@ $('#csave').onclick = () => {
     if (!name || !eq || !Number.isFinite(soll) || soll <= 0 || !due) { er.textContent = 'Bitte bei allen Verträgen Name, EQ-Nr., Soll-Stunden (> 0) und Fälligkeitsdatum angeben.'; return; }
     parsedItems.push({ iid, cat, bldg, name, contractNo, eq, asset, email, tel, ord:ordv, soll, interval, due, tech, repl });
   }
+  const snap = editCustId ? snapshotCustomerAccess(editCustId) : { prevTeam:'', prevLeads:new Set(), prevTechItems:new Map() };
   S.obj = S.obj || []; S.objEdits = S.objEdits || {}; S.items = S.items || []; S.itemEdits = S.itemEdits || {}; S.delItems = S.delItems || []; S.wart = S.wart || {}; S.iseq = Math.max(S.iseq || 10000, ...S.items.map(x => x.id));
   const cs = Array.from(new Set(parsedItems.map(x => x.cat))), firstEq = parsedItems[0].eq; let targetOid = editCustId;
   if (targetOid) {
-    const idxInCustom = S.obj.findIndex(o => o.id === targetOid); if (idxInCustom >= 0) S.obj[idxInCustom] = Object.assign({}, S.obj[idxInCustom], { n, a, la, lo, eq:firstEq, region, cs }); else S.objEdits[targetOid] = { n, a, la, lo, eq:firstEq, region, cs };
+    const patch = { n, a, la, lo, eq:firstEq, region, team, cs };
+    if (team) patch.unassigned = false;
+    setCustomerFields(targetOid, patch);
     const keptIds = new Set(parsedItems.filter(p => p.iid).map(p => p.iid));
     itemsOf({ id:targetOid }).forEach(old => { if (!keptIds.has(old.id)) { const sIdx = S.items.findIndex(x => x.id === old.id); if (sIdx >= 0) S.items.splice(sIdx, 1); else if (!S.delItems.includes(old.id)) S.delItems.push(old.id); delete S.wart[old.id]; delete S.itemEdits[old.id]; } });
     parsedItems.forEach(p => {
@@ -1595,9 +1733,11 @@ $('#csave').onclick = () => {
       else { const nid = ++S.iseq; S.items.push(Object.assign({ id:nid, o:targetOid }, fields)); S.wart[nid] = { due:p.due, ent:[], repl:p.repl, tech:p.tech || '' }; }
     });
   } else {
-    S.oseq = Math.max(1000 + (S.oseq || 0), ...S.obj.map(o => o.id)) - 1000 + 1; targetOid = 1000 + S.oseq; S.obj.push({ id:targetOid, n, a, la, lo, eq:firstEq, region, cs });
+    S.oseq = Math.max(1000 + (S.oseq || 0), ...S.obj.map(o => o.id)) - 1000 + 1; targetOid = 1000 + S.oseq;
+    S.obj.push({ id:targetOid, n, a, la, lo, eq:firstEq, region, team, unassigned:false, cs });
     parsedItems.forEach(p => { const nid = ++S.iseq; S.items.push({ id:nid, o:targetOid, cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, ord:p.ord, soll:p.soll, interval:p.interval, repl:p.repl }); S.wart[nid] = { due:p.due, ent:[], repl:p.repl, tech:p.tech || '' }; });
   }
+  emitCustomerNotifs(targetOid, snap);
   save(); syncObj(); $('#cmodal').hidden = true; focus(targetOid); toast((editCustId ? 'Änderungen gespeichert: „' : 'Kunde angelegt: „') + n + '“ (' + parsedItems.length + ' Verträge).', true);
 };
 </script>
