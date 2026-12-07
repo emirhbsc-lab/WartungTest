@@ -1,29 +1,3 @@
-Evo ažuriranog koda sa svim traženim izmjenama:
-
-Šta je urađeno:
-
-1.  nicht zugewiesen kupci u Indigo boji (#7C6EE6) sa blinkanjem svake 2
-    sekunde:
-      - Dodana je boja #7C6EE6 i CSS animacija .dot.blink-2s
-        (animation-duration: 2s).
-2.  Leitstelle (admin):
-      - Vidi sve dodijeljene kupce u njihovim statusnim bojama i sve nicht
-        zugewiesen kupce u Indigo boji (#7C6EE6) koji blinkaju svake 2 sekunde.
-3.  Šefovi (lead):
-      - Kada kliknu na nekog tehničara u listi, na mapi ostaju obojeni samo
-        kupci tog tehničara, dok svi ostali (uključujući i nicht zugewiesen)
-        postaju sivi sve dok ne kliknu na novo dugme Alle (ili izaberu drugog
-        tehničara).
-      - Dodano je malo dugme Alle pored polja za pretragu samo za šefove
-        (me.role === 'lead'). Kada je Alle aktivno, šef vidi sve kupce svojih
-        tehničara u punoj boji (100%), nicht zugewiesen iz svoje regije u
-        blinkajućoj Indigo boji, a kupce svih drugih tehničara u njihovim
-        statusnim bojama ali izblijeđene (~70% fade / opacity: 0.32).
-4.  Tehničari (tech):
-      - Vide samo boje svojih dodijeljenih kupaca; svi ostali (bilo da su kod
-        drugog tehničara ili nicht zugewiesen) ostaju sivi (#9ca3af, bez
-        blinkanja) sve dok im se ne dodijele.
-
 <!doctype html>
 <html lang="de">
 <head>
