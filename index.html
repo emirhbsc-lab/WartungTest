@@ -808,7 +808,6 @@ function renderLegend() {
   $('#legend').innerHTML = dot(WCOL.ok, 'alles in Ordnung') + dot(WCOL.soon, 'fällig in ≤ 14 Tg.') + dot(WCOL.urg, 'fällig in ≤ 5 Tg. (blinkt langsam)') + dot(WCOL.over, 'überfällig (blinkt)') + extra;
 }
 function itemSearchStr(x, o) { const replNames = irepls(x).map(c => c.name).join(' '); return [o.n, o.a, o.eq, teamFull(o.team), x.name, x.bldg, x.cat, x.contractNo, x.eq, x.asset, x.email, x.tel, replNames].concat(Object.values(x.ord || {})).filter(Boolean).join(' ').toLowerCase(); }
-
 function itemsOwnedBy(u) {
   const usr = USERS[u]; if (!usr) return [];
   if (usr.role === 'lead') return ALLI.filter(x => { const o = byId(x.o), t = itemTech(x); if (!t && o && o.unassigned) return false; if (usr.team && t && USERS[t] && USERS[t].team) return USERS[t].team === usr.team; return (o && o.region === usr.region && !!t) || (t && USERS[t] && USERS[t].region === usr.region); });
