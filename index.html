@@ -398,16 +398,27 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <label for="ibsbd" style="margin-top:8px">Abnahme-Termin *</label><input type="date" id="ibsbd"><label for="ibsbt">Mitarbeiter</label><select id="ibsbt"></select>
 <div class="err" id="ibsbe"></div><div class="btns"><button class="btn ghost" id="ibsbcancel">Abbrechen</button><button class="btn ok" id="ibsbsave">Senden</button></div></div></div>
 
-<div id="ibsmodal" class="ov" hidden><div class="lbox" style="width:min(590px,100%)">
+<div id="ibsmodal" class="ov" hidden><div class="lbox" style="width:min(820px,100%)">
 <button class="x" id="ibsx">×</button><div class="brand" id="ibsmtitle" style="font-size:16px">Neuer IBS-Auftrag</div><div id="ibscust" class="hint" style="border:0;padding:0;margin:4px 0 8px"></div>
 <div class="three"><div><label for="ibsnr">Auftrags-Nr.</label><input type="text" id="ibsnr"></div><div><label for="ibsterm">Termin *</label><input type="date" id="ibsterm"></div><div><label for="ibssoll">Soll-Stunden (h)</label><input type="number" id="ibssoll" min="0" max="1000" step="0.5" placeholder="optional"></div></div>
 <div class="comp-sec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>eShare</span><button type="button" class="btn ghost comp-plus" id="ibseshareadd" title="Weiteren eShare-Link hinzufügen">+</button></div><div id="ibsesharelist"></div><div id="ibsesharelinks" hidden></div></div>
 <label for="ibstitle">Bezeichnung *</label><input type="text" id="ibstitle" placeholder="z. B. IBS BMA Neubau Gebäude C">
+<div class="three" style="margin-top:2px"><div><label for="ibsbevoll">Bevollmächtigter des Kunden</label><input type="text" id="ibsbevoll" autocomplete="off"></div><div><label for="ibsprojekt">Projekt</label><input type="text" id="ibsprojekt" autocomplete="off"></div><div><label for="ibsaussteller">Aussteller</label><input type="text" id="ibsaussteller" autocomplete="off"></div></div>
 <div class="comp-sec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>Mitarbeiter *</span><button type="button" class="btn ghost comp-plus" id="ibsmemberadd" title="Weiteren Mitarbeiter hinzufügen">+</button></div><div id="ibsmemberlist"></div><div id="ibsmemberbadges" class="ibs-pos-chips"></div></div>
 <label for="ibsinfo">Infos zum Auftrag</label><textarea id="ibsinfo" class="ibs-fixed-ta" placeholder="Ansprechpartner, Zugang, Umfang, Besonderheiten …"></textarea>
 <div id="ibskomwrap"><label for="ibskom">Kommentar (Techniker / Team)</label><textarea id="ibskom" class="ibs-fixed-ta" placeholder="Fortschritt, Rückmeldung, Hinweise vom Einsatz …"></textarea></div>
 <div id="ibsfilewrap"><label for="ibsfile">Bauauftrag (PDF/Bild, max. 3 MB)</label><input type="file" id="ibsfile" accept=".pdf,image/*"></div><div id="ibsfilecur" style="margin-top:4px;font-size:12px" hidden></div>
 <div class="err" id="ibserr"></div><div class="btns"><button class="btn ghost" id="ibscancel">Abbrechen</button><button class="btn ok" id="ibssave">Auftrag anlegen &amp; Mitarbeiter informieren</button></div>
+</div></div>
+
+<div id="szmodal" class="ov" style="z-index:25" hidden><div class="lbox" style="width:min(680px,100%)">
+<button class="x" id="szx">×</button><div class="brand" style="font-size:16px;padding-right:24px">📝 Stundenzettel erstellen</div>
+<div id="szsub" class="hint" style="border:0;padding:0;margin:4px 0 8px"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><label style="margin:0;font-weight:700;color:var(--ink)">Buchungen aus der Historie auswählen</label><button type="button" class="btn ghost xs" id="szall">Alle / keine</button></div>
+<div id="szlist" class="ibs-chat-box" style="max-height:46vh"></div>
+<div id="sztotal" style="margin-top:8px;font-weight:700"></div>
+<div class="err" id="szerr"></div>
+<div class="btns"><button type="button" class="btn ghost" id="szcancel">Abbrechen</button><button type="button" class="btn ok" id="szcreate">Stundenzettel (PDF) erstellen</button></div>
 </div></div>
 
 <div id="ibschatmodal" class="ov" style="z-index:25" hidden><div class="lbox" style="width:min(540px,100%);display:flex;flex-direction:column;max-height:86vh">
@@ -794,10 +805,11 @@ function itemTech(x) {
   return USERS[w.tech] ? w.tech : '';
 }
 function isCustomerUnassigned(o) { if (!o) return true; const its = itemsOf(o); return !its.length || its.every(x => !itemTech(x)); }
-const wipEntriesCount = x => curEnt(x).filter(e => e.status === 'wip').length, isMyTodo = x => (!me || me.role !== 'tech') ? true : (itemTech(x) === me.u || isDeputyCustomer(byId(x.o)));
+const wipEntriesCount = x => curEnt(x).filter(e => e.status === 'wip').length, isMyTodo = x => (me && me.role === 'projektleiter') ? false : (!me || me.role !== 'tech') ? true : (itemTech(x) === me.u || isDeputyCustomer(byId(x.o)));
 const istate = x => { if (wipEntriesCount(x) === 0 && iist(x) >= isoll(x)) return 'ok'; const d = idue(x); if (!d) return 'ok'; const t = (d - Date.now()) / DAY; return t < 0 ? 'over' : t <= URG ? 'urg' : t <= SOON ? 'soon' : 'ok'; };
 function wstateForViewer(o) {
   const it = itemsOf(o); if (!it.length || isCustomerUnassigned(o)) return 'normal';
+  if (me && me.role === 'projektleiter') return 'normal';
   if (me && me.role === 'tech' && !isDeputyCustomer(o)) { const mine = it.filter(x => itemTech(x) === me.u); return mine.length ? worstState(mine.map(istate)) : 'normal'; }
   const assigned = it.filter(x => !!itemTech(x)); return worstState((assigned.length ? assigned : it).map(istate));
 }
@@ -1488,7 +1500,7 @@ function wartBody(o) {
       }
       return idue(a) - idue(b);
     });
-    const hasMine = !isTech || hasDepCus || list.some(x => itemTech(x) === me.u);
+    const isPLv = !!(me && me.role === 'projektleiter'), hasMine = !isPLv && (!isTech || hasDepCus || list.some(x => itemTech(x) === me.u));
     const cSoll = list.reduce((a,x) => a + isoll(x), 0), cIst = list.reduce((a,x) => a + iist(x), 0), closed = detailClosedCats.has(o.id + ':' + cat);
     body += `<div class="cat-node${hasMine ? '' : ' muted'}"><div class="cat-hd" data-act="dcat" data-o="${o.id}" data-cat="${esc(cat)}"><span class="caret">${closed ? '▶' : '▼'}</span><span class="pr">${esc(cat)}</span><b>${esc(ZN[cat] || cat)}</b><span class="cat-meta">${list.length} Vertr. · ${fh(cIst)}/${fh(cSoll)}</span></div>${closed ? '' : `<div class="cat-body">${list.map(itemAccordionHTML).join('')}</div>`}</div>`;
   });
@@ -1503,9 +1515,9 @@ function renderDetail() {
   const d = $('#detail'); if (!sel || !byId(sel)) { d.hidden = true; return; }
   const o = byId(sel); d.hidden = false;
   if (mode !== 'war' && mode !== 'ibs') mode = 'war';
-  const adminBar = me && isAdm() ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
-  const teamBar = (me && isAdm()) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', true)}</select></div>` : '';
-  const assignAllBar = (me && (isAdm() || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>` : '';
+  const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
+  const teamBar = (me && (me.role === 'admin' || me.role === 'lead')) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', true)}</select></div>` : '';
+  const assignAllBar = (me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>` : '';
   const unassCol = (me && me.role !== 'tech') ? UNASS_COL : '#64748b';
   const teamTag = o.team ? ` · <span style="color:${teamColor(o.team)};font-weight:700">${esc(teamName(o.team))}</span>` : '';
   d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${teamTag}${isCustomerUnassigned(o) ? ` · <span style="color:${unassCol};font-weight:700">nicht zugewiesen</span>` : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${teamBar}${assignAllBar}<div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='ibs'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="ibs">IBS (${ibsOf(o).length})</button></div>${mode === 'war' ? wartBody(o) : ibsBody(o)}`;
@@ -1805,7 +1817,7 @@ document.addEventListener('change', e => {
     return;
   }
   const tm = e.target.closest('[data-act="setcusteam"]');
-  if (tm && me && isAdm()) {
+  if (tm && me && (me.role === 'admin' || me.role === 'lead')) {
     const o = byId(+tm.dataset.o); if (!o) return;
     const newTeam = tm.value || '', snap = snapshotCustomerAccess(o.id);
     const patch = newTeam ? { team: newTeam, region: teamRegion(newTeam), unassigned: false } : { team: '' };
@@ -1816,7 +1828,7 @@ document.addEventListener('change', e => {
     return;
   }
   const ac = e.target.closest('[data-act="setcustech"]');
-  if (ac && me && (isAdm() || me.role === 'lead') && ac.value !== '__pick__') {
+  if (ac && me && (me.role === 'admin' || me.role === 'lead') && ac.value !== '__pick__') {
     const o = byId(+ac.dataset.o); if (!o) return; const its = itemsOf(o), snap = snapshotCustomerAccess(o.id);
     const val = ac.value;
     if (!val || val === '__none__') {
@@ -1904,6 +1916,7 @@ document.addEventListener('click', e => {
   else if (t === 'mode') { mode = a.dataset.m; renderDetail(); }
   else if (t === 'ibsnew') { openIbsModal(+a.dataset.o, null); }
   else if (t === 'ibsopen' || t === 'ibsedit') { openIbsModal(+a.dataset.o, +a.dataset.a); }
+  else if (t === 'ibssz') { openStundenzettelModal(+a.dataset.a); }
   else if (t === 'ibschat') { openIbsChatModal(+a.dataset.o, +a.dataset.a); }
   else if (t === 'ibsstep') { const ab = (S.ibs || []).find(v => v.id === +a.dataset.a); if (ab) ibsSetStatus(ab, a.dataset.s); }
   else if (t === 'ibsback') { openIbsBack(+a.dataset.a); }
@@ -2367,10 +2380,10 @@ function ibsBody(o) {
     const editBtnLbl = canMgr ? '✎ Bearbeiten / + Mitarbeiter' : (isAssigned ? '✎ Kommentar' : 'Auftrag ansehen');
     return `<div class="acc-item" style="padding:9px 11px;margin-bottom:7px;border-left:3px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.title)}</b>${a.nr ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:10px;color:#fff;background:${st[1]}">${st[0]}</span></div>
 <div class="sub" style="margin-top:4px">Termin: <b>${fdate(a.term)}</b> · Angelegt von <b>${esc(tnm(a.by))}</b> (${esc(userPositionLabel(a.by))})</div>${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
-${memChips}${linkHtml}${a.info ? `<div style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:11.5px"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
+${memChips}${(a.bevoll || a.projekt || a.aussteller) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:11.5px"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
 ${a.file ? `<div style="margin-top:6px"><a class="lnk" href="${a.file.data}" download="${esc(a.file.name)}" target="_blank" rel="noopener">📎 Bauauftrag: ${esc(a.file.name)}</a></div>` : ''}
 ${hoursHtml}${wipHTML}
-<div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button><button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button><button class="btn ghost sm" data-act="ibsedit" data-o="${o.id}" data-a="${a.id}">${editBtnLbl}</button>${statusSel}${acts}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div></div>`;
+<div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button>${(canMgr || isAssigned) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button><button class="btn ghost sm" data-act="ibsedit" data-o="${o.id}" data-a="${a.id}">${editBtnLbl}</button>${statusSel}${acts}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div></div>`;
   }).join('');
 }
 function ibsNotify(a, txt) {
@@ -2608,6 +2621,8 @@ function openIbsModal(oid, aid = null) {
   $('#ibsterm').value = a ? fmtDateInput(a.term) : '';
   $('#ibssoll').value = (a && a.soll > 0) ? a.soll : '';
   $('#ibstitle').value = a ? (a.title || '') : '';
+  $('#ibsbevoll').value = a ? (a.bevoll || '') : ''; $('#ibsprojekt').value = a ? (a.projekt || '') : ''; $('#ibsaussteller').value = a ? (a.aussteller || '') : '';
+  ['#ibsbevoll', '#ibsprojekt', '#ibsaussteller'].forEach(id => { $(id).readOnly = !editable; });
   $('#ibsinfo').value = a ? (a.info || '') : '';
   $('#ibskom').value = a ? (a.kommentar || '') : '';
   $('#ibsnr').readOnly = !editable;
@@ -2673,10 +2688,11 @@ $('#ibssave').onclick = async () => {
   let file = existing ? (existing.file || null) : null;
   if (f) { try { file = { name: f.name, type: f.type, data: await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }) }; } catch (e) { er.textContent = 'Datei konnte nicht gelesen werden.'; return; } }
   const term = new Date(tS + 'T12:00:00').getTime(), nr = $('#ibsnr').value.trim(), info = $('#ibsinfo').value.trim(), kommentar = $('#ibskom').value.trim();
+  const bevoll = $('#ibsbevoll').value.trim(), projekt = $('#ibsprojekt').value.trim(), aussteller = $('#ibsaussteller').value.trim();
   if (existing) {
     const prevMembers = new Set(ibsMembers(existing));
     existing.nr = nr; existing.eshare = eshare; existing.title = title; existing.term = term; existing.soll = soll;
-    existing.members = members; existing.tech = members[0] || ''; existing.info = info; existing.kommentar = kommentar; existing.file = file;
+    existing.members = members; existing.tech = members[0] || ''; existing.info = info; existing.kommentar = kommentar; existing.file = file; existing.bevoll = bevoll; existing.projekt = projekt; existing.aussteller = aussteller;
     existing.ent = existing.ent || [];
     members.forEach(u => {
       if (!prevMembers.has(u)) pushNotif(u, 'new_ibs', o.id, null, 'Neuer IBS-Auftrag', `${o.n} · ${title} · Termin ${fdate(term)}`, existing.id);
@@ -2687,7 +2703,7 @@ $('#ibssave').onclick = async () => {
   } else {
     S.ibs = S.ibs || []; S.ibseq = (S.ibseq || 0) + 1;
     const newId = S.ibseq;
-    S.ibs.push({ id: newId, o: o.id, nr, eshare, title, term, soll, ent: [], members, tech: members[0] || '', info, kommentar, file, chat: [], by: me.u, ts: Date.now(), status: 'offen' });
+    S.ibs.push({ id: newId, o: o.id, nr, eshare, title, term, soll, ent: [], members, tech: members[0] || '', info, kommentar, file, bevoll, projekt, aussteller, chat: [], by: me.u, ts: Date.now(), status: 'offen' });
     members.forEach(u => pushNotif(u, 'new_ibs', o.id, null, 'Neuer IBS-Auftrag', `${o.n} · ${title} · Termin ${fdate(term)}`, newId));
     ibsEditId = null;
     save(); $('#ibsmodal').hidden = true; mode = 'ibs'; refresh();
@@ -2714,7 +2730,7 @@ function renderIbsWartDetailModal(aid, eid) {
   const tStart = ent.tw0 || ent.d, pauseMin = ent.pause || 0, tEnd = ent.tw1 || (tStart + Math.round((ent.h * 3600000) + pauseMin * 60000));
   const anfahrtMin = ent.tf0 ? Math.max(0, Math.round((tStart - ent.tf0) / 60000)) : null, rueckMin = ent.tf1 ? Math.max(0, Math.round((ent.tf1 - tEnd) / 60000)) : null, totalHrs = ent.h + (anfahrtMin ? anfahrtMin / 60 : 0) + (rueckMin ? rueckMin / 60 : 0);
   const pauseDisp = pauseMin + ' Min.' + (ent.tp0 && ent.tp1 ? ` (${ftime(ent.tp0)}–${ftime(ent.tp1)})` : '');
-  $('#wdbody').innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:22px"><div class="brand" style="font-size:16px">IBS-Arbeitsbericht <span>Nr. ${String(ent.id).padStart(4,'0')}</span></div>${isWip ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}</div><div style="font-size:11.5px;color:var(--mut);margin-top:2px">${fdate(ent.d)}, ${ftime(ent.d)} · ${esc(o.n)}</div><div class="rep-sec"><div class="rep-sec-t">Kunde &amp; IBS-Auftrag</div><div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Adresse</div><div class="rv">${esc(o.a)}</div><div class="rl">IBS-Auftrag</div><div class="rv"><span class="pr">IBS</span> ${esc(ab.title)}${ab.nr ? ' (' + esc(ab.nr) + ')' : ''}</div><div class="rl">Termin</div><div class="rv">${fdate(ab.term)}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Einsatz</div><div class="rep-grid"><div class="rl">Verantwortlich</div><div class="rv"><b>${esc(tnm(ent.who))}</b></div><div class="rl">Mitarbeiter</div><div class="rv">${esc(ibsMembers(ab).map(tnm).join(', ') || '–')}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Zeiten</div><div class="rep-grid"><div class="rl">Fahrtbeginn</div><div class="rv">${ent.tf0 ? fdate(ent.tf0) + ', ' + ftime(ent.tf0) : '–'}</div><div class="rl">Arbeitsbeginn</div><div class="rv">${fdate(tStart)}, ${ftime(tStart)}</div><div class="rl">Arbeitsende</div><div class="rv">${fdate(tEnd)}, ${ftime(tEnd)}</div><div class="rl">Ende der Fahrt</div><div class="rv">${ent.tf1 ? fdate(ent.tf1) + ', ' + ftime(ent.tf1) : '–'}</div><div class="rl">Anfahrt / Pause / Rückf.</div><div class="rv">${anfahrtMin != null ? anfahrtMin + ' Min.' : '–'} · Pause ${pauseDisp} · ${rueckMin != null ? rueckMin + ' Min.' : '–'}</div><div class="rl">Arbeitszeit / Gesamt</div><div class="rv"><b>${fh(ent.h)}</b> · Gesamt ${fh(totalHrs)}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Kommentar</div><div class="rep-kom">${esc(ent.note || '–')}</div></div><div class="btns" style="margin-top:14px">${!isWip ? `<button type="button" class="btn" data-act="pdfibsreport" data-a="${ab.id}" data-eid="${ent.id}">⬇ Arbeitsbericht (PDF)</button>` : '<span class="hint" style="border:0;margin:0;padding:6px 0">Arbeitsbericht (PDF) erst nach dem Abschluss verfügbar.</span>'}${(isWip || canAdminOrLead) ? `<button type="button" class="btn ghost" data-act="editibse" data-a="${ab.id}" data-eid="${ent.id}">✎ Bearbeiten</button>` : ''}${(canAdminOrLead || (isWip && ent.who === me.u)) ? `<button type="button" class="btn danger" data-act="delibse" data-a="${ab.id}" data-eid="${ent.id}">🗑 Löschen</button>` : ''}</div>`;
+  $('#wdbody').innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:22px"><div class="brand" style="font-size:16px">IBS-Arbeitsbericht <span>Nr. ${String(ent.id).padStart(4,'0')}</span></div>${isWip ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}</div><div style="font-size:11.5px;color:var(--mut);margin-top:2px">${fdate(ent.d)}, ${ftime(ent.d)} · ${esc(o.n)}</div><div class="rep-sec"><div class="rep-sec-t">Kunde &amp; IBS-Auftrag</div><div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Adresse</div><div class="rv">${esc(o.a)}</div><div class="rl">IBS-Auftrag</div><div class="rv"><span class="pr">IBS</span> ${esc(ab.title)}${ab.nr ? ' (' + esc(ab.nr) + ')' : ''}</div><div class="rl">Termin</div><div class="rv">${fdate(ab.term)}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Einsatz</div><div class="rep-grid"><div class="rl">Verantwortlich</div><div class="rv"><b>${esc(tnm(ent.who))}</b></div><div class="rl">Mitarbeiter</div><div class="rv">${esc(ibsMembers(ab).map(tnm).join(', ') || '–')}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Zeiten</div><div class="rep-grid"><div class="rl">Fahrtbeginn</div><div class="rv">${ent.tf0 ? fdate(ent.tf0) + ', ' + ftime(ent.tf0) : '–'}</div><div class="rl">Arbeitsbeginn</div><div class="rv">${fdate(tStart)}, ${ftime(tStart)}</div><div class="rl">Arbeitsende</div><div class="rv">${fdate(tEnd)}, ${ftime(tEnd)}</div><div class="rl">Ende der Fahrt</div><div class="rv">${ent.tf1 ? fdate(ent.tf1) + ', ' + ftime(ent.tf1) : '–'}</div><div class="rl">Anfahrt / Pause / Rückf.</div><div class="rv">${anfahrtMin != null ? anfahrtMin + ' Min.' : '–'} · Pause ${pauseDisp} · ${rueckMin != null ? rueckMin + ' Min.' : '–'}</div><div class="rl">Arbeitszeit / Gesamt</div><div class="rv"><b>${fh(ent.h)}</b> · Gesamt ${fh(totalHrs)}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Kommentar</div><div class="rep-kom">${esc(ent.note || '–')}</div></div><div class="btns" style="margin-top:14px">${(isWip || canAdminOrLead) ? `<button type="button" class="btn ghost" data-act="editibse" data-a="${ab.id}" data-eid="${ent.id}">✎ Bearbeiten</button>` : ''}${(canAdminOrLead || (isWip && ent.who === me.u)) ? `<button type="button" class="btn danger" data-act="delibse" data-a="${ab.id}" data-eid="${ent.id}">🗑 Löschen</button>` : ''}</div>`;
 }
 $('#wdclose').onclick = () => { wdCtx = null; $('#wdetailmodal').hidden = true; };
 
@@ -2770,6 +2786,55 @@ function generateIbsArbeitsberichtPDF(ab, o, ent) {
   if (y > 248) { doc.addPage(); y = 40; } const sigY = Math.max(y + 22, 258);
   doc.setDrawColor(88, 112, 128); doc.setLineWidth(0.35); doc.line(18, sigY, 88, sigY); doc.line(122, sigY, 192, sigY); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(88, 112, 128); doc.text('Unterschrift Techniker', 18, sigY + 4.5); doc.text('Unterschrift Kunde', 122, sigY + 4.5);
   doc.save(`IBS_Arbeitsbericht_${nr}_${String(o.n || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_')}.pdf`); toast(`IBS-Arbeitsbericht Nr. ${nr} als PDF gespeichert.`, true);
+}
+
+// ===== IBS-Stundenzettel (Auswahl aus Historie → PDF; Layout folgt nach Vorlage) =====
+let szAid = null;
+function szEntries(a) { return (a.ent || []).filter(e => e.status !== 'wip' && canSeeEntry(e)).sort((x, y) => x.d - y.d); }
+function szUpdateTotal() {
+  const a = ibsById(szAid); if (!a) return;
+  const sel = Array.from($('#szlist').querySelectorAll('input[type=checkbox]:checked')).map(c => +c.value);
+  const sum = szEntries(a).filter(e => sel.includes(e.id)).reduce((t, e) => t + (e.h || 0), 0);
+  $('#sztotal').textContent = 'Ausgewählt: ' + sel.length + ' Buchung(en) · ' + fh(sum);
+}
+function openStundenzettelModal(aid) {
+  const a = ibsById(aid), o = a && byId(a.o); if (!a || !o) return;
+  szAid = aid; $('#szerr').textContent = '';
+  $('#szsub').textContent = o.n + ' · ' + a.title + (a.nr ? ' (' + a.nr + ')' : '');
+  const ev = szEntries(a);
+  $('#szlist').innerHTML = ev.length ? ev.map(e => { const t0 = e.tw0 || e.d, t1 = e.tw1 || (t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000)); return `<label class="ibs-msg" style="display:flex;gap:8px;align-items:center;cursor:pointer;margin:0"><input type="checkbox" value="${e.id}" checked style="width:auto;margin:0"><span style="flex:1"><b>${fdate(e.d)}</b> · ${esc(tnm(e.who))} · ${ftime(t0)}–${ftime(t1)}${e.note ? '<br><span style="color:var(--mut);font-size:11.5px">' + esc(e.note) + '</span>' : ''}</span><b>${fh(e.h)}</b></label>`; }).join('') : '<div class="empty" style="padding:16px">Noch keine abgeschlossenen Buchungen in der Historie dieses Auftrags.</div>';
+  $('#szcreate').disabled = !ev.length; szUpdateTotal(); $('#szmodal').hidden = false;
+}
+$('#szlist').addEventListener('change', szUpdateTotal);
+$('#szall').onclick = () => { const cb = Array.from($('#szlist').querySelectorAll('input[type=checkbox]')); const all = cb.every(c => c.checked); cb.forEach(c => c.checked = !all); szUpdateTotal(); };
+$('#szx').onclick = $('#szcancel').onclick = () => { szAid = null; $('#szmodal').hidden = true; };
+$('#szcreate').onclick = () => {
+  const a = ibsById(szAid), o = a && byId(a.o); if (!a || !o) return;
+  const sel = Array.from($('#szlist').querySelectorAll('input[type=checkbox]:checked')).map(c => +c.value), rows = szEntries(a).filter(e => sel.includes(e.id));
+  if (!rows.length) { $('#szerr').textContent = 'Bitte mindestens eine Buchung auswählen.'; return; }
+  generateStundenzettelPDF(a, o, rows); $('#szmodal').hidden = true; szAid = null;
+};
+function generateStundenzettelPDF(a, o, rows) {
+  if (!window.jspdf || !window.jspdf.jsPDF) { toast('PDF-Bibliothek nicht geladen.'); return; }
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ unit:'mm', format:'a4' }), fmt = h => (Math.round(h * 100) / 100).toLocaleString('de-DE');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(19, 34, 43); doc.text('Stundenzettel', 18, 22);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text('Erstellt: ' + fdate2(Date.now()), 192, 22, { align:'right' });
+  let y = 34;
+  const row = (l, v) => { const lines = doc.splitTextToSize(String(v || '-'), 120); doc.setFont('helvetica', 'bold'); doc.text(l, 18, y); doc.setFont('helvetica', 'normal'); doc.text(lines, 70, y); y += lines.length * 4.8 + 1.2; };
+  doc.setFontSize(9.5);
+  row('Kunde', o.n); row('Adresse', o.a); row('EQ-Nummer', o.eq); row('Auftrags-Nr.', a.nr); row('Bezeichnung', a.title); row('Projekt', a.projekt); row('Bevollmächtigter des Kunden', a.bevoll); row('Aussteller', a.aussteller);
+  y += 4; doc.setFont('helvetica', 'bold'); doc.setFillColor(238, 243, 246); doc.rect(18, y - 4.5, 174, 7, 'F');
+  doc.text('Datum', 20, y); doc.text('Mitarbeiter', 45, y); doc.text('von', 105, y); doc.text('bis', 122, y); doc.text('Pause', 140, y); doc.text('Std.', 190, y, { align:'right' }); y += 7;
+  doc.setFont('helvetica', 'normal'); let total = 0;
+  rows.forEach(e => {
+    if (y > 262) { doc.addPage(); y = 20; }
+    const t0 = e.tw0 || e.d, t1 = e.tw1 || (t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000)); total += e.h || 0;
+    doc.text(fdate2(e.d), 20, y); doc.text(doc.splitTextToSize(String(tnm(e.who)), 55)[0], 45, y); doc.text(ftime(t0), 105, y); doc.text(ftime(t1), 122, y); doc.text((e.pause || 0) + ' Min.', 140, y); doc.text(fmt(e.h || 0), 190, y, { align:'right' });
+    doc.setDrawColor(217, 225, 230); doc.line(18, y + 2, 192, y + 2); y += 7;
+  });
+  doc.setFont('helvetica', 'bold'); doc.text('Summe', 140, y + 2); doc.text(fmt(total) + ' Std.', 190, y + 2, { align:'right' });
+  const sy = Math.max(y + 30, 255); doc.setDrawColor(88, 112, 128); doc.line(18, sy, 88, sy); doc.line(122, sy, 192, sy); doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(88, 112, 128); doc.text('Unterschrift Techniker', 18, sy + 4.5); doc.text('Unterschrift Kunde', 122, sy + 4.5);
+  doc.save('Stundenzettel_' + String(o.n || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_') + (a.nr ? '_' + a.nr : '') + '.pdf'); toast('Stundenzettel als PDF gespeichert.', true);
 }
 
 $('#settingsbtn').onclick = () => {
