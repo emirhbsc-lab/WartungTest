@@ -54,6 +54,9 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
 .tabs button{flex:1;background:none;border:0;border-bottom:2.5px solid transparent;padding:7px 2px;font-size:11.5px;color:var(--mut);font-weight:600;white-space:nowrap}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.tech-subtabs{display:flex;background:#e5ebef;border-radius:8px;padding:3px;margin:6px 8px 0;gap:3px}
+.tech-subtabs button{flex:1;border:0;border-radius:6px;padding:5px 6px;font-weight:700;font-size:12px;background:none;color:var(--mut)}
+.tech-subtabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
 #searchbox{padding:6px 8px 0;display:flex;gap:5px;align-items:center}
 #searchbox input{flex:1;min-width:0}
 #leadAllBtn{flex-shrink:0;padding:5px 9px;font-size:11.5px;white-space:nowrap}
@@ -195,12 +198,19 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .ibs-pos-chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
 .ibs-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}
 .ibs-chip b{font-weight:700}.ibs-chip span{color:var(--acc);font-weight:700;font-size:10px}
+.ibs-fixed-ta{height:118px;min-height:118px;max-height:118px;resize:none;overflow-y:auto;line-height:1.4;padding:8px 10px}
 .ibs-chat-box{overflow-y:auto;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:8px;display:flex;flex-direction:column;gap:6px}
-.ibs-msg{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:var(--panel);font-size:12px}
+.ibs-msg{border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:var(--panel);font-size:12.5px}
 .ibs-msg.mine{background:#f0fdfa;border-color:#99f6e4}
-.ibs-msg-hd{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;margin-bottom:2px}
-.ibs-msg-hd .tm{margin-left:auto;color:var(--mut)}
+.ibs-msg-hd{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11.5px;margin-bottom:2px}
+.ibs-msg-hd .tm{margin-left:auto;color:var(--mut);font-size:11px}
 .ibs-msg-txt{white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.chat-mention{color:var(--acc);font-weight:700;background:#ccfbf1;padding:0 3px;border-radius:3px}
+.ibs-chat-wrap{position:relative;margin-top:8px}
+.ibs-mention-menu{position:absolute;left:0;right:68px;bottom:100%;margin-bottom:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);max-height:165px;overflow-y:auto;z-index:30}
+.ibs-mention-item{display:flex;align-items:center;gap:7px;padding:7px 10px;font-size:12px;cursor:pointer;border-bottom:1px solid var(--line)}
+.ibs-mention-item:last-child{border-bottom:0}
+.ibs-mention-item:hover,.ibs-mention-item.on{background:#f0fdfa}
 .ibs-chat-inp{display:flex;gap:6px;align-items:center}
 .ibs-chat-inp input{flex:1;min-width:0;background:#fff}
 .ibs-st-sel{width:auto;padding:3px 7px;font-size:11.5px;font-weight:600;border-radius:6px;background:var(--panel);border:1px solid var(--line)}
@@ -305,7 +315,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 </header>
 <div class="main">
 <aside id="side">
-<div class="tabs"><button id="tWar">Suche</button><button id="tCus" class="on">Team</button><button id="tHeu">Heute</button><button id="tRep">Bericht</button></div>
+<div class="tabs"><button id="tWar">Suche</button><button id="tCus" class="on">Team</button><button id="tHeu">Buchungen</button><button id="tRep">Bericht</button></div>
+<div id="techSubTabs" class="tech-subtabs" hidden></div>
 <div id="searchbox"><input id="q" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"><button type="button" id="leadAllBtn" class="btn xs" hidden title="Alle Teammitglieder auf der Karte anzeigen">Alle</button><button type="button" id="plAllBtn" class="btn xs" hidden title="Alle Teams voll sichtbar (sonst 30 %)">Alle sichtbar</button></div>
 <div id="list"></div>
 </aside>
@@ -384,25 +395,28 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <label for="ibsbd" style="margin-top:8px">Abnahme-Termin *</label><input type="date" id="ibsbd"><label for="ibsbt">Mitarbeiter</label><select id="ibsbt"></select>
 <div class="err" id="ibsbe"></div><div class="btns"><button class="btn ghost" id="ibsbcancel">Abbrechen</button><button class="btn ok" id="ibsbsave">Senden</button></div></div></div>
 
-<div id="ibsmodal" class="ov" hidden><div class="lbox" style="width:min(560px,100%)">
+<div id="ibsmodal" class="ov" hidden><div class="lbox" style="width:min(590px,100%)">
 <button class="x" id="ibsx">×</button><div class="brand" id="ibsmtitle" style="font-size:16px">Neuer IBS-Auftrag</div><div id="ibscust" class="hint" style="border:0;padding:0;margin:4px 0 8px"></div>
 <div class="two"><div><label for="ibsnr">Auftrags-Nr.</label><input type="text" id="ibsnr"></div><div><label for="ibsterm">Termin *</label><input type="date" id="ibsterm"></div></div>
 <div class="comp-sec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>eShare</span><button type="button" class="btn ghost comp-plus" id="ibseshareadd" title="Weiteren eShare-Link hinzufügen">+</button></div><div id="ibsesharelist"></div><div id="ibsesharelinks" hidden></div></div>
 <label for="ibstitle">Bezeichnung *</label><input type="text" id="ibstitle" placeholder="z. B. IBS BMA Neubau Gebäude C">
 <div class="comp-sec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>Mitarbeiter *</span><button type="button" class="btn ghost comp-plus" id="ibsmemberadd" title="Weiteren Mitarbeiter hinzufügen">+</button></div><div id="ibsmemberlist"></div><div id="ibsmemberbadges" class="ibs-pos-chips"></div></div>
-<label for="ibsinfo">Infos zum Auftrag</label><textarea id="ibsinfo" rows="3" placeholder="Ansprechpartner, Zugang, Umfang, Besonderheiten …"></textarea>
-<div id="ibskomwrap"><label for="ibskom">Kommentar (Techniker / Team)</label><textarea id="ibskom" rows="3" placeholder="Fortschritt, Rückmeldung, Hinweise vom Einsatz …"></textarea></div>
+<label for="ibsinfo">Infos zum Auftrag</label><textarea id="ibsinfo" class="ibs-fixed-ta" placeholder="Ansprechpartner, Zugang, Umfang, Besonderheiten …"></textarea>
+<div id="ibskomwrap"><label for="ibskom">Kommentar (Techniker / Team)</label><textarea id="ibskom" class="ibs-fixed-ta" placeholder="Fortschritt, Rückmeldung, Hinweise vom Einsatz …"></textarea></div>
 <div id="ibsfilewrap"><label for="ibsfile">Bauauftrag (PDF/Bild, max. 3 MB)</label><input type="file" id="ibsfile" accept=".pdf,image/*"></div><div id="ibsfilecur" style="margin-top:4px;font-size:12px" hidden></div>
 <div class="err" id="ibserr"></div><div class="btns"><button class="btn ghost" id="ibscancel">Abbrechen</button><button class="btn ok" id="ibssave">Auftrag anlegen &amp; Mitarbeiter informieren</button></div>
 </div></div>
 
-<div id="ibschatmodal" class="ov" style="z-index:25" hidden><div class="lbox" style="width:min(520px,100%);display:flex;flex-direction:column;max-height:86vh">
+<div id="ibschatmodal" class="ov" style="z-index:25" hidden><div class="lbox" style="width:min(540px,100%);display:flex;flex-direction:column;max-height:86vh">
 <button class="x" id="ibschatx">×</button>
 <div class="brand" id="ibschattitle" style="font-size:16px;padding-right:24px">💬 Chat</div>
 <div id="ibschatsub" class="hint" style="border:0;padding:0;margin:3px 0 6px"></div>
 <div id="ibschatbadges" class="ibs-pos-chips" style="margin-bottom:8px"></div>
-<div id="ibschatmsgs" class="ibs-chat-box" style="flex:1;min-height:220px;max-height:48vh"></div>
-<div class="ibs-chat-inp" style="margin-top:8px"><input type="text" id="ibschatinput" placeholder="Nachricht an das Auftrag-Team schreiben …"><button type="button" class="btn sm" id="ibschatsend">Senden</button></div>
+<div id="ibschatmsgs" class="ibs-chat-box" style="flex:1;min-height:230px;max-height:48vh"></div>
+<div class="ibs-chat-wrap">
+  <div id="ibschatmention" class="ibs-mention-menu" hidden></div>
+  <div class="ibs-chat-inp"><input type="text" id="ibschatinput" placeholder="Nachricht schreiben … (@Name für Benachrichtigung)" autocomplete="off"><button type="button" class="btn sm" id="ibschatsend">Senden</button></div>
+</div>
 <div class="btns" style="margin-top:10px"><button type="button" class="btn ghost sm" id="ibschatclose">Schließen</button></div>
 </div></div>
 
@@ -427,7 +441,6 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="ci-wrap" id="citems"></div><div class="err" id="cerr"></div>
 <div class="btns"><button class="btn danger" id="cdel" hidden style="margin-right:auto">Kunde löschen</button><button class="btn ghost" id="ccancel">Abbrechen</button><button class="btn ok" id="csave">Speichern</button></div>
 </div></div>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -631,9 +644,9 @@ function seed() {
 }
 
 function loadLocalState() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch(e){} return seed(); }
-let S = loadLocalState(), OBJ = [], ALLI = [], me = null, tab = 'cus', sel = null, mode = 'war', leadTechFilter = null;
+let S = loadLocalState(), OBJ = [], ALLI = [], me = null, tab = 'cus', techCusTab = 'war', sel = null, mode = 'war', leadTechFilter = null;
 const tabSearch = { war:'', cus:'', heu:'', rep:'' };
-let hCtx = 0, editCtx = null, pendingEditPayload = null, wdCtx = null, vCtx = 0, editCustId = null, rtChannels = [], ibsEditId = null, ibsChatId = null;
+let hCtx = 0, editCtx = null, pendingEditPayload = null, wdCtx = null, vCtx = 0, editCustId = null, rtChannels = [], ibsEditId = null, ibsChatId = null, activeChatMentions = [], mentionSelIdx = 0;
 const expandedU = new Set(), expandedCat = new Set(), detailClosedCats = new Set(), expandedDetailItems = new Set(), closedHeuteCats = new Set(), expandedUserCards = new Set();
 
 function applyDepsFromState() { const deps = S.deps || {}, pt = S.plTeams || {}; Object.keys(USERS).forEach(u => { USERS[u].deputy = deps[u] || null; USERS[u].teams = Array.isArray(pt[u]) ? pt[u].filter(t => TEAMS[t]) : []; }); }
@@ -764,15 +777,11 @@ function compareUsersByTeamAndTitle(a, b) {
   if (ra !== rb) return ra - rb;
   return (ua.name || '').localeCompare(ub.name || '', 'de');
 }
-function techOf(o, cat) {
-  if (!o || o.unassigned) return '';
-  const pool = o.team
-    ? techList().filter(u => USERS[u].team === o.team)
-    : techList().filter(u => USERS[u].region === o.region);
-  if (!pool.length || !cat) return '';
-  return pool.find(u => Array.isArray(USERS[u].spec) && USERS[u].spec.includes(cat)) || '';
+function itemTech(x) {
+  const w = wOf(x);
+  if (!w.tech || w.tech === '__none__') return '';
+  return USERS[w.tech] ? w.tech : '';
 }
-function itemTech(x) { const w = wOf(x); if (w.tech === '__none__') return ''; if (w.tech && USERS[w.tech]) return w.tech; const o = byId(x.o); return (o && o.unassigned) ? '' : techOf(o, x.cat); }
 function isCustomerUnassigned(o) { if (!o) return true; const its = itemsOf(o); return !its.length || its.every(x => !itemTech(x)); }
 const wipEntriesCount = x => curEnt(x).filter(e => e.status === 'wip').length, isMyTodo = x => (!me || me.role !== 'tech') ? true : itemTech(x) === me.u;
 const istate = x => { if (wipEntriesCount(x) === 0 && iist(x) >= isoll(x)) return 'ok'; const d = idue(x); if (!d) return 'ok'; const t = (d - Date.now()) / DAY; return t < 0 ? 'over' : t <= URG ? 'urg' : t <= SOON ? 'soon' : 'ok'; };
@@ -944,9 +953,14 @@ const layer = L.layerGroup().addTo(lmap), home = () => lmap.fitBounds([[52.95, 8
 function markerState(o) {
   const unass = isCustomerUnassigned(o);
   if (me && me.role === 'tech') {
-    if (unass || !isOwnRegion(o)) return { mode: 'dim', color: '#9ca3af', blink: '' };
-    const wst = wstateForViewer(o) || 'normal';
-    return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
+    const hasMyWar = itemsOf(o).some(x => itemTech(x) === me.u);
+    const hasMyIbs = (S.ibs || []).some(a => a.o === o.id && isOnIbs(a, me.u) && a.status !== 'erledigt');
+    if (!hasMyWar && !hasMyIbs) return { mode: 'dim', color: '#9ca3af', blink: '' };
+    if (hasMyWar) {
+      const wst = wstateForViewer(o) || 'normal';
+      return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
+    }
+    return { mode: 'full', color: '#007f86', blink: '' };
   }
   if (me && (me.role === 'lead' || plLimited())) {
     if (leadTechFilter) {
@@ -989,15 +1003,15 @@ function drawMap() {
 }
 function updateZoomClasses() { const z = lmap.getZoom(); $('#lmap').classList.toggle('nolbl', z < 12); $('#lmap').classList.toggle('hiderlbl', z >= 10); }
 lmap.on('zoomend', updateZoomClasses); new ResizeObserver(() => { if (me) lmap.invalidateSize(); }).observe($('#map'));
-function focus(id, openItemId = null) {
-  syncObj(); const o = byId(id); if (!o) return; sel = id; mode = 'war';
+function focus(id, openItemId = null, targetMode = 'war') {
+  syncObj(); const o = byId(id); if (!o) return; sel = id; mode = targetMode || 'war';
   if (openItemId) { const it = ALLI.find(v => v.id === openItemId); if (it) { detailClosedCats.delete(o.id + ':' + it.cat); expandedDetailItems.add(String(it.id)); } }
   lmap.setView([o.la, o.lo], Math.max(lmap.getZoom(), 13)); refresh();
 }
 function renderLegend() {
   const dot = (c, t, op) => `<span><i style="background:${c}${op ? ';opacity:' + op : ''}"></i>${t}</span>`;
   let extra = dot(UNASS_COL, 'nicht zugewiesen (blinkt)');
-  if (me && me.role === 'tech') extra = dot('#9ca3af', 'anderer Techniker / nicht zugewiesen');
+  if (me && me.role === 'tech') extra = dot('#007f86', 'IBS-Auftrag') + dot('#9ca3af', 'anderer Techniker / nicht zugewiesen');
   else if (me && (me.role === 'lead' || plLimited())) extra = leadTechFilter ? dot('#9ca3af', 'nicht ausgewählt / nicht zugewiesen') : (dot(UNASS_COL, 'nicht zugewiesen (blinkt)') + dot('#64748b', 'andere Teams (70% fade)', '.55'));
   $('#legend').innerHTML = dot(WCOL.ok, 'alles in Ordnung') + dot(WCOL.soon, 'fällig in ≤ 14 Tg.') + dot(WCOL.urg, 'fällig in ≤ 5 Tg. (blinkt langsam)') + dot(WCOL.over, 'überfällig (blinkt)') + extra;
 }
@@ -1190,11 +1204,40 @@ function custListFor(q) {
   return pool.filter(o => !q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q)))
     .sort((a,b) => { const ownDiff = (isOwnRegion(b)?1:0)-(isOwnRegion(a)?1:0); if (q && ownDiff !== 0) return ownDiff; const unDiff = (isCustomerUnassigned(a)?1:0)-(isCustomerUnassigned(b)?1:0); if (unDiff !== 0) return unDiff; return earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'); });
 }
+function techWartCusList(q) {
+  return OBJ.filter(o => itemsOf(o).some(x => itemTech(x) === me.u) && (!q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))))
+    .sort((a, b) => earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'));
+}
+function techIbsCusList(q) {
+  const list = [];
+  OBJ.forEach(o => {
+    const orders = (S.ibs || []).filter(a => a.o === o.id && isOnIbs(a, me.u));
+    if (!orders.length) return;
+    if (q) {
+      const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q);
+      const mOrd = orders.some(a => [a.title, a.nr, a.info].filter(Boolean).join(' ').toLowerCase().includes(q));
+      if (!mObj && !mOrd) return;
+    }
+    list.push({ o, orders: orders.slice().sort((a,b) => (a.status==='erledigt')-(b.status==='erledigt') || a.term - b.term) });
+  });
+  return list.sort((a, b) => a.orders[0].term - b.orders[0].term || a.o.n.localeCompare(b.o.n, 'de'));
+}
 function renderCusList(q) {
   if (me && me.role !== 'tech') { renderTeamTree(q); return; }
-  const list = custListFor(q);
-  if (!list.length) { $('#list').innerHTML = '<div class="empty">Keine Treffer.</div>'; return; }
-  $('#list').innerHTML = custCardsHTML(list);
+  const warList = techWartCusList(q), ibsList = techIbsCusList(q);
+  if (techCusTab === 'ibs') {
+    if (!ibsList.length) { $('#list').innerHTML = '<div class="empty">Keine zugewiesenen IBS-Aufträge.</div>'; return; }
+    $('#list').innerHTML = ibsList.map(({ o, orders }) => {
+      const rows = orders.map(a => {
+        const st = IBS_ST[a.status || 'offen'] || IBS_ST.offen;
+        return `<div class="tl-item" style="padding:5px 9px" data-act="openibs" data-o="${o.id}" data-a="${a.id}"><i class="tl-dot" style="background:${st[1]}"></i><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span>${a.nr ? `<span class="pr">${esc(a.nr)}</span>` : ''}<span class="tl-d">${fdate(a.term)} · <b style="color:${st[1]}">${st[0]}</b></span></div>`;
+      }).join('');
+      return `<div class="user-node" style="margin-bottom:4px"><div class="user-hd" data-act="fitemibs" data-o="${o.id}" style="border-left-color:#007f86"><span class="caret">›</span><span class="uname">${esc(o.n)}</span><span class="ustat" style="color:var(--acc);font-weight:700">${orders.length} IBS</span></div><div style="padding:0 10px 4px;font-size:11px;color:var(--mut)">${esc(o.a)}</div>${rows}</div>`;
+    }).join('');
+    return;
+  }
+  if (!warList.length) { $('#list').innerHTML = '<div class="empty">Keine zugewiesenen Wartungs-Kunden.</div>'; return; }
+  $('#list').innerHTML = custCardsHTML(warList);
 }
 function custCardsHTML(list) {
   const isAdmin = me && isAdm(), isTech = me && me.role === 'tech';
@@ -1229,14 +1272,24 @@ function renderReport() {
   const hs = V.reduce((a,x) => a + isoll(x), 0), hi = V.reduce((a,x) => a + Math.min(iist(x), isoll(x)), 0), ov = V.filter(x => istate(x) === 'over').length, soon = V.filter(x => ['soon','urg'].indexOf(istate(x)) >= 0).length, wips = visibleWipEntries();
   const mt = myTeams();
   const rows = techList().filter(u => !me || seesAll(me) ? true : (me.role === 'tech' ? u === me.u : (mt.length ? mt.includes(USERS[u].team) : myRegions().includes(USERS[u].region)))).map(u => { const its = itemsOwnedBy(u), s0 = its.reduce((a,x) => a + isoll(x), 0), i0 = its.reduce((a,x) => a + iist(x), 0); return `<div class="kv"><span>${esc(USERS[u].name)} (${esc(techTeamBadge(u))}):</span> ${fh(i0)} / ${fh(s0)} · Rest ${fh(Math.max(0, s0-i0))}</div>`; }).join('');
-  const wipBanner = wips.length ? `<div class="heu-card" style="margin-bottom:8px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><b>Meine laufenden Buchungen (${wips.length})</b><button type="button" class="btn xs" data-act="goheute">Zu Heute wechseln →</button></div><div class="heu-sub">${wips.slice(0,3).map(w => esc(w.o.n) + ' (' + esc(w.x.cat) + ' · ' + fh(w.e.h) + ')').join(' · ')}</div></div>` : '';
+  const wipBanner = wips.length ? `<div class="heu-card" style="margin-bottom:8px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><b>Meine laufenden Buchungen (${wips.length})</b><button type="button" class="btn xs" data-act="goheute">Zu Buchungen wechseln →</button></div><div class="heu-sub">${wips.slice(0,3).map(w => esc(w.o.n) + ' (' + esc(w.x.cat) + ' · ' + fh(w.e.h) + ')').join(' · ')}</div></div>` : '';
   $('#list').innerHTML = `${wipBanner}<div class="stats"><div class="stat"><b style="font-size:14px">${fh(hi)} / ${fh(hs)}</b><span>Wartung</span></div><div class="stat"><b>${ov}</b><span>überfällig</span></div><div class="stat"><b>${soon}</b><span>bald fällig</span></div><div class="stat"><b>${V.length}</b><span>Anlagen</span></div></div><h4 style="margin:6px 0 4px;font-size:12px">Pro Techniker</h4>${rows || '<div class="empty">Noch keine freigegebenen Techniker.</div>'}`;
 }
 function renderSide() {
   $('#tWar').className = tab === 'war' ? 'on' : ''; $('#tCus').className = tab === 'cus' ? 'on' : ''; $('#tHeu').className = tab === 'heu' ? 'on' : ''; $('#tRep').className = tab === 'rep' ? 'on' : '';
   $('#tWar').textContent = 'Suche'; $('#tCus').textContent = (me && me.role !== 'tech') ? 'Team (' + viewTeamMembers(false).length + ')' : 'Kunden (' + OBJ.filter(o => isOwnRegion(o)).length + ')';
-  $('#tHeu').textContent = 'Heute (' + visibleWipEntries().length + ')'; $('#tRep').textContent = 'Bericht';
+  $('#tHeu').textContent = 'Buchungen (' + visibleWipEntries().length + ')'; $('#tRep').textContent = 'Bericht';
   $('#q').placeholder = (tab === 'cus' && me && me.role !== 'tech') ? 'Alle Teams: Name, Position, Team oder freie Wartung …' : (tab === 'war' ? 'Kunden suchen: Name, Adresse, Vertrag, EQ, Asset-Nr. …' : 'Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …');
+  const q = (tabSearch[tab] || '').trim().toLowerCase();
+  const tsBox = $('#techSubTabs');
+  if (tsBox) {
+    const showSub = !!(me && me.role === 'tech' && tab === 'cus');
+    tsBox.hidden = !showSub;
+    if (showSub) {
+      const wCnt = techWartCusList(q).length, iCnt = techIbsCusList(q).length;
+      tsBox.innerHTML = `<button type="button" class="${techCusTab==='war'?'on':''}" data-act="techcustab" data-t="war">Wartung (${wCnt})</button><button type="button" class="${techCusTab==='ibs'?'on':''}" data-act="techcustab" data-t="ibs">IBS (${iCnt})</button>`;
+    }
+  }
   const allBtn = $('#leadAllBtn');
   if (allBtn) {
     const isLead = !!(me && me.role === 'lead');
@@ -1247,7 +1300,6 @@ function renderSide() {
     }
   }
   const plBtn = $('#plAllBtn'); if (plBtn) { const isPL = !!(me && me.role === 'projektleiter'); plBtn.hidden = !isPL; plBtn.className = 'btn xs' + (plShowAll ? '' : ' off'); plBtn.textContent = plShowAll ? 'Alle sichtbar ✓' : 'Alle sichtbar'; }
-  const q = (tabSearch[tab] || '').trim().toLowerCase();
   if ($('#q').value !== (tabSearch[tab] || '')) $('#q').value = tabSearch[tab] || '';
   if (tab === 'rep') renderReport(); else if (tab === 'heu') renderHeute(q); else if (tab === 'cus') renderCusList(q); else renderTree(q);
 }
@@ -1270,14 +1322,14 @@ const ORD_FIELDS = [['titel','Anfragetitel'],['anfNr','Anfragenummer'],['bestNr'
 function ordHTML(x) { const ord = x.ord || {}; return `<details class="ord-box"><summary>🔒 Auftragsdaten</summary><div class="ord-grid">${ORD_FIELDS.map(([k, l]) => `<span>${l}</span><b>${esc(ord[k] || '–')}</b>`).join('')}</div></details>`; }
 function itemAccordionHTML(x) {
   const o = byId(x.o), w = wOf(x), d = idue(x), wipEnt = curEnt(x).filter(e => e.status === 'wip').sort((a,b) => b.d - a.d);
-  const canEdit = me && (isAdm() || me.role === 'lead'), assigned = itemTech(x), autoTech = (o && o.unassigned) ? '' : techOf(o, x.cat);
+  const canEdit = me && (isAdm() || me.role === 'lead'), assigned = itemTech(x);
   const ist = iist(x), soll = isoll(x), overb = isOverbooked(x), mine = isMyTodo(x), active = (mine && !!assigned), st = active ? istate(x) : 'normal', open = expandedDetailItems.has(String(x.id));
   let statusText = 'im Plan';
   if (!assigned) statusText = 'nicht zugewiesen'; else if (!mine) statusText = 'fester Auftrag von ' + tnm(assigned);
   else if (st === 'over') statusText = 'überfällig seit ' + Math.max(1, Math.ceil((Date.now()-d)/DAY)) + ' Tg.'; else if (st === 'soon' || st === 'urg') statusText = 'fällig in ' + Math.max(0, Math.ceil((d-Date.now())/DAY)) + ' Tg.';
-  const autoLabel = autoTech ? `Automatisch (${esc(tnm(autoTech))})` : 'Automatisch (nicht zugewiesen)';
+  const selVal = (w.tech && USERS[w.tech]) ? w.tech : '';
   let techControl = canEdit
-    ? `<div class="tech-inline"><span>Fest zugewiesen:</span><select data-act="settech" data-it="${x.id}"><option value=""${!w.tech ? ' selected' : ''}>${autoLabel}</option><option value="__none__"${w.tech === '__none__' ? ' selected' : ''}>Nicht zugewiesen</option>${techList().map(u => `<option value="${u}"${w.tech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>`
+    ? `<div class="tech-inline"><span>Fest zugewiesen:</span><select data-act="settech" data-it="${x.id}"><option value=""${!selVal ? ' selected' : ''}>Nicht zugewiesen</option>${techList().map(u => `<option value="${u}"${selVal === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>`
     : `<div class="kv"><span>Fest zugewiesen:</span> <b>${esc(assigned ? tnm(assigned) : 'nicht zugewiesen')}</b>${assigned ? ' (' + esc(techTeamBadge(assigned)) + ')' : ''}</div>`;
   const contactLinks = [x.tel ? `<a class="lnk" href="tel:${esc(x.tel)}">${esc(x.tel)}</a>` : '', x.email ? `<a class="lnk" href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ''].filter(Boolean).join(' · ');
   const wipHTML = wipEnt.length ? `<div class="ent-tree"><div class="ent-list">${wipEnt.map(e => wipEntryHTML(x, e)).join('')}</div></div>` : '', bookBtnLabel = (me && isTechLike(me) && (me.role !== 'tech' || !mine)) ? 'Stunden auf mich buchen' : 'Stunden buchen';
@@ -1326,7 +1378,7 @@ function renderDetail() {
   const o = byId(sel); d.hidden = false; const totalHist = visibleHistEvents(o).length;
   const adminBar = me && isAdm() ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
   const teamBar = (me && isAdm()) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', true)}</select></div>` : '';
-  const assignAllBar = (me && (isAdm() || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden zuweisen:</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Automatisch (nach Team/Fach)</option><option value="__none__">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>` : '';
+  const assignAllBar = (me && (isAdm() || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>` : '';
   const unassCol = (me && me.role !== 'tech') ? UNASS_COL : '#64748b';
   const teamTag = o.team ? ` · <span style="color:${teamColor(o.team)};font-weight:700">${esc(teamName(o.team))}</span>` : '';
   d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${teamTag}${isCustomerUnassigned(o) ? ` · <span style="color:${unassCol};font-weight:700">nicht zugewiesen</span>` : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${teamBar}${assignAllBar}<div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='ibs'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="ibs">IBS (${ibsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='his'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="his">Historie (${totalHist})</button></div>${mode === 'war' ? wartBody(o) : mode === 'ibs' ? ibsBody(o) : histBody(o)}`;
@@ -1369,7 +1421,7 @@ $('#tabSignIn').onclick = () => setAuthTab('in'); $('#tabSignUp').onclick = () =
 const AUTH_SCREENS = ['#login', '#pending', '#setpw', '#forgot', '#resetpw'];
 function showAuthScreen(id) { AUTH_SCREENS.forEach(x => { $(x).hidden = x !== id; }); $('#app').hidden = true; }
 function enterAppWithUser(userObj) {
-  me = userObj; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
+  me = userObj; leadTechFilter = null; techCusTab = 'war'; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
   AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge(); updateNotifBadge();
   startSessionWatch(userObj.u);
   const sInfo = getLoginTs();
@@ -1445,7 +1497,7 @@ $('#pendOut').onclick = async () => { stopSessionWatch(); clearLoginTs(); if (US
 $('#out').onclick = async () => {
   stopSessionWatch(); clearLoginTs();
   if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; await sb.auth.signOut(); }
-  me = null; sel = null; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
+  me = null; sel = null; leadTechFilter = null; techCusTab = 'war'; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
   wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; ibsEditId = null; ibsChatId = null; expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear();
   ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal','#notifmodal','#ibsmodal','#ibsbmodal','#ibschatmodal'].forEach(s => $(s).hidden = true);
   $('#notifbtn').hidden = true; $('#out').title = ''; showAuthScreen('#login'); $('#lp').value = '';
@@ -1454,7 +1506,7 @@ $('#syncbtn').onclick = async () => { if (!USE_SUPABASE || !sb) return; await lo
 $('#reset').onclick = async () => {
   if (!confirm('Demo-Aufträge zurücksetzen? (Registrierte Benutzer bleiben erhalten)')) return;
   S = seed(); await save(); applyDepsFromState(); sel = null; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
-  wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; ibsEditId = null; ibsChatId = null;z
+  wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; ibsEditId = null; ibsChatId = null;
   expandedU.clear(); expandedCat.clear(); detailClosedCats.clear(); expandedDetailItems.clear(); closedHeuteCats.clear();
   ['#wdetailmodal','#cfinishmodal','#vmodal','#notifmodal','#ibsmodal','#ibsbmodal','#ibschatmodal'].forEach(s => $(s).hidden = true);
   refresh();
@@ -1614,7 +1666,6 @@ $('#notifclear').onclick = () => {
   S.notifs = S.notifs.filter(n => n.to !== me.u);
   save(); updateNotifBadge(); renderNotifModal();
 };
-
 document.addEventListener('change', e => {
   const ibsStSel = e.target.closest('[data-act="ibssetstatus"]');
   if (ibsStSel) {
@@ -1638,32 +1689,31 @@ document.addEventListener('change', e => {
     const o = byId(+ac.dataset.o); if (!o) return; const its = itemsOf(o), snap = snapshotCustomerAccess(o.id);
     const val = ac.value;
     if (!val || val === '__none__') {
-      its.forEach(x => { const w = S.wart[x.id]; if (!w) return; if (val) w.tech = val; else delete w.tech; });
+      its.forEach(x => { const w = S.wart[x.id]; if (!w) return; delete w.tech; });
       emitCustomerNotifs(o.id, snap);
       save(); refresh();
-      toast(its.length + ' Wartung(en) ' + (val === '__none__' ? 'auf „Nicht zugewiesen“ gesetzt.' : 'auf automatische Zuweisung gestellt.'), true);
+      toast(its.length + ' Wartung(en) auf „Nicht zugewiesen“ gesetzt.', true);
       return;
     }
-    const specs = (USERS[val] && Array.isArray(USERS[val].spec)) ? USERS[val].spec : [];
-    let assignedCnt = 0, unassCnt = 0;
     its.forEach(x => {
-      const w = S.wart[x.id]; if (!w) return;
-      if (specs.includes(x.cat)) { w.tech = val; assignedCnt++; }
-      else { w.tech = '__none__'; unassCnt++; }
+      const w = S.wart[x.id] = S.wart[x.id] || { due: addMonths(Date.now(), iiv(x)), ent: [] };
+      w.tech = val;
     });
-    if (assignedCnt > 0) setCustomerFields(o.id, { unassigned: false });
+    setCustomerFields(o.id, { unassigned: false });
     emitCustomerNotifs(o.id, snap);
     save(); refresh();
-    if (!assignedCnt) toast(tnm(val) + ' hat keinen passenden Fachbereich (' + (specs.join('/') || '–') + ') für diesen Kunden.', false);
-    else toast(assignedCnt + ' Wartung(en) (' + specs.join('/') + ') zugewiesen an ' + tnm(val) + (unassCnt ? ' · ' + unassCnt + ' andere nicht zugewiesen.' : '.'), true);
+    toast('Kompletter Kunde (alle ' + its.length + ' Wartungen) zugewiesen an ' + tnm(val) + '.', true);
     return;
   }
   const el = e.target.closest('[data-act="settech"]'); if (!el || !me || (!isAdm() && me.role !== 'lead')) return;
   const it = +el.dataset.it, x = ALLI.find(v => v.id === it), w = S.wart[it]; if (!w || !x) return;
   const snap = snapshotCustomerAccess(x.o);
-  if (el.value) w.tech = el.value; else delete w.tech;
+  if (el.value && el.value !== '__none__') {
+    w.tech = el.value;
+    setCustomerFields(x.o, { unassigned: false });
+  } else delete w.tech;
   emitCustomerNotifs(x.o, snap);
-  save(); refresh(); toast(el.value === '__none__' ? 'Wartung auf „Nicht zugewiesen“ gesetzt.' : (el.value ? 'Wartung fest zugewiesen an ' + tnm(el.value) + '.' : 'Wartung auf automatische Zuweisung gestellt.'), true);
+  save(); refresh(); toast(el.value ? 'Wartung fest zugewiesen an ' + tnm(el.value) + '.' : 'Wartung auf „Nicht zugewiesen“ gesetzt.', true);
 });
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return; const t = a.dataset.act;
@@ -1672,10 +1722,11 @@ document.addEventListener('click', e => {
     if (!n) return;
     if (!n.read) { n.read = true; save(); updateNotifBadge(); }
     $('#notifmodal').hidden = true;
-    focus(n.oid, n.itemId || null);
-    if (n.kind === 'ibs_chat' && n.ibsId) { mode = 'ibs'; renderDetail(); openIbsChatModal(n.oid, n.ibsId); }
-    else if (n.kind === 'new_ibs' || n.kind === 'ibs_upd') { mode = 'ibs'; renderDetail(); if (n.ibsId) openIbsModal(n.oid, n.ibsId); }
+    focus(n.oid, n.itemId || null, (n.kind === 'ibs_chat' || n.kind === 'new_ibs' || n.kind === 'ibs_upd') ? 'ibs' : 'war');
+    if (n.kind === 'ibs_chat' && n.ibsId) openIbsChatModal(n.oid, n.ibsId);
+    else if ((n.kind === 'new_ibs' || n.kind === 'ibs_upd') && n.ibsId) openIbsModal(n.oid, n.ibsId);
   }
+  else if (t === 'techcustab') { techCusTab = a.dataset.t === 'ibs' ? 'ibs' : 'war'; renderSide(); }
   else if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
   else if (t === 'tltoggle') {
     const u = a.dataset.u;
@@ -1691,7 +1742,7 @@ document.addEventListener('click', e => {
   else if (t === 'tlfocususer') { const mu = a.dataset.u; if (mu) { expandedTL.add(mu); renderSide(); } }
   else if (t === 'tlcust') { const k = a.dataset.k, id = +a.dataset.o; if (expandedTLC.has(k)) { expandedTLC.delete(k); renderSide(); } else { expandedTLC.add(k); focus(id); } }
   else if (t === 'tlitem') focus(+a.dataset.o, +a.dataset.it);
-  else if (t === 'openibs') { focus(+a.dataset.o); mode = 'ibs'; renderDetail(); openIbsModal(+a.dataset.o, +a.dataset.a); }
+  else if (t === 'openibs') { focus(+a.dataset.o, null, 'ibs'); openIbsModal(+a.dataset.o, +a.dataset.a); }
   else if (t === 'custinfo') { if (expandedCustInfo.has(sel)) expandedCustInfo.delete(sel); else expandedCustInfo.add(sel); renderDetail(); }
   else if (t === 'calprev' || t === 'calnext' || t === 'caltoday') {
     const u = a.dataset.u, v = calMonthOf(u);
@@ -1709,6 +1760,7 @@ document.addEventListener('click', e => {
   else if (t === 'openhist') openWartDetailModal(+a.dataset.it, +a.dataset.eid);
   else if (t === 'fitem') { const x = ALLI.find(v => v.id === +a.dataset.it); if (x) focus(x.o, x.id); }
   else if (t === 'fitemobj') focus(+a.dataset.o);
+  else if (t === 'fitemibs') focus(+a.dataset.o, null, 'ibs');
   else if (t === 'editcus') openCustomerModal(+a.dataset.o, false);
   else if (t === 'addwar') openCustomerModal(+a.dataset.o, true);
   else if (t === 'close') { sel = null; refresh(); }
@@ -2017,7 +2069,7 @@ $('#vsave').onclick = () => {
 const isIbsManager = u => !!u && (u.role === 'admin' || u.role === 'projektleiter' || u.role === 'bauleiter' || u.role === 'lead');
 const canIbsCreate = () => isIbsManager(me);
 const canIbsManagePeople = a => isIbsManager(me) || (!!me && !!a && a.by === me.u);
-const ibsOf = o => (S.ibs || []).filter(a => a.o === o.id && (!me || me.role !== 'tech' || isOnIbs(a, me.u))).sort((a, b) => (a.status === 'erledigt') - (b.status === 'erledigt') || (a.abn && a.back ? a.abn : a.term) - (b.abn && b.back ? b.abn : b.term));
+const ibsOf = o => (S.ibs || []).filter(a => a.o === o.id && (!me || me.role !== 'tech' || isOnIbs(a, me.u))).sort((a, b) => (a.status === 'erledigt') - (b.status === 'erledigt') || (a.abn && a.back ? a.abn : a.term) - (b.abn && b.back ? a.abn : b.term));
 const IBS_ST = { offen:['Offen', '#64748b'], bearb:['In Bearbeitung', '#0369a1'], ibs:['IBS erledigt', '#b45309'], abn:['Abnahme erledigt', '#0f766e'], erledigt:['Erledigt ✓', '#15803d'] };
 function ibsActions(a) {
   const isT = !!me && isOnIbs(a, me.u), isPL = isIbsManager(me), st = a.status || 'offen', r = [];
@@ -2091,13 +2143,16 @@ $('#ibsbsave').onclick = () => {
   save(); $('#ibsbmodal').hidden = true; renderDetail(); toast('An Mitarbeiter zur Abnahme gesendet.', true);
 };
 
-// ===== Separates IBS-Chat-Fenster (nur 1 Chat aktiv) =====
+// ===== Separates IBS-Chat-Fenster (nur 1 Chat aktiv, @Erwähnungen, keine Titel im Chat) =====
+function formatChatText(txt) {
+  return esc(txt || '').replace(/@([A-Za-zÄÖÜäöüß0-9_.-]+(?:\s+[A-Za-zÄÖÜäöüß0-9_.-]+)?)/g, '<span class="chat-mention">@$1</span>');
+}
 function renderIbsChatList(msgs) {
   const box = $('#ibschatmsgs'), list = Array.isArray(msgs) ? msgs : [];
   if (!list.length) { box.innerHTML = '<div class="empty" style="padding:16px">Noch keine Nachrichten im Auftrags-Chat.</div>'; return; }
   box.innerHTML = list.map(m => {
     const mine = me && m.who === me.u;
-    return `<div class="ibs-msg${mine ? ' mine' : ''}"><div class="ibs-msg-hd"><b>${esc(tnm(m.who))}</b><span class="urole" style="color:var(--acc)">${esc(userPositionLabel(m.who))}</span><span class="tm">${fdate(m.ts)} · ${ftime(m.ts)}</span></div><div class="ibs-msg-txt">${esc(m.text)}</div></div>`;
+    return `<div class="ibs-msg${mine ? ' mine' : ''}"><div class="ibs-msg-hd"><b>${esc(tnm(m.who))}</b><span class="tm">${fdate(m.ts)} · ${ftime(m.ts)}</span></div><div class="ibs-msg-txt">${formatChatText(m.text)}</div></div>`;
   }).join('');
   box.scrollTop = box.scrollHeight;
 }
@@ -2108,13 +2163,13 @@ function renderIbsChatModalLive() {
   $('#ibschattitle').textContent = '💬 Chat: ' + a.title + (a.nr ? ' (' + a.nr + ')' : '');
   $('#ibschatsub').textContent = o.n + ' · ' + ((a.chat || []).length) + ' Nachrichten';
   const mems = ibsAllParticipants(a);
-  $('#ibschatbadges').innerHTML = mems.map(u => `<span class="ibs-chip"><b>${esc(tnm(u))}</b><span>${esc(userPositionLabel(u))}</span></span>`).join('');
+  $('#ibschatbadges').innerHTML = mems.map(u => `<span class="ibs-chip"><b>${esc(tnm(u))}</b></span>`).join('');
   renderIbsChatList(a.chat || []);
 }
 function openIbsChatModal(oid, aid) {
   const a = (S.ibs || []).find(v => v.id === aid && v.o === oid);
   if (!a) return;
-  ibsChatId = a.id;
+  ibsChatId = a.id; activeChatMentions = []; hideMentionMenu();
   if (markIbsChatNotifsRead(a.id)) save();
   updateNotifBadge();
   $('#ibschatinput').value = '';
@@ -2122,9 +2177,62 @@ function openIbsChatModal(oid, aid) {
   $('#ibschatmodal').hidden = false;
   setTimeout(() => $('#ibschatinput').focus(), 40);
 }
-function closeIbsChatModal() { ibsChatId = null; $('#ibschatmodal').hidden = true; }
+function closeIbsChatModal() { ibsChatId = null; activeChatMentions = []; hideMentionMenu(); $('#ibschatmodal').hidden = true; }
 $('#ibschatx').onclick = closeIbsChatModal;
 $('#ibschatclose').onclick = closeIbsChatModal;
+
+function currentMentionCandidates() {
+  if (!ibsChatId) return [];
+  const a = (S.ibs || []).find(v => v.id === ibsChatId); if (!a) return [];
+  const inp = $('#ibschatinput'), pos = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
+  const before = inp.value.slice(0, pos);
+  const m = /(?:^|\s)@([^\s@]*)$/.exec(before);
+  if (!m) return null;
+  const q = m[1].toLowerCase();
+  const pool = ibsAllParticipants(a).filter(u => !me || u !== me.u).sort(compareUsersByTeamAndTitle);
+  const filtered = pool.filter(u => !q || tnm(u).toLowerCase().includes(q) || userPositionLabel(u).toLowerCase().includes(q));
+  return { query: m[1], start: pos - m[1].length - 1, end: pos, list: filtered };
+}
+function hideMentionMenu() { const el = $('#ibschatmention'); if (el) { el.hidden = true; el.innerHTML = ''; } mentionSelIdx = 0; }
+function renderMentionMenu() {
+  const res = currentMentionCandidates(), menu = $('#ibschatmention');
+  if (!res || !res.list.length) { hideMentionMenu(); return; }
+  if (mentionSelIdx >= res.list.length) mentionSelIdx = 0;
+  menu.innerHTML = res.list.map((u, idx) => `<div class="ibs-mention-item${idx === mentionSelIdx ? ' on' : ''}" data-muid="${esc(u)}"><b>${esc(tnm(u))}</b><span class="urole" style="margin-left:auto">${esc(userPositionLabel(u))}${USERS[u] && USERS[u].team ? ' · ' + esc(teamName(USERS[u].team)) : ''}</span></div>`).join('');
+  menu.hidden = false;
+}
+function applyMentionPick(uid) {
+  const res = currentMentionCandidates(), inp = $('#ibschatinput');
+  if (!res || !uid) return;
+  const label = '@' + tnm(uid), v = inp.value;
+  inp.value = v.slice(0, res.start) + label + ' ' + v.slice(res.end);
+  const caret = res.start + label.length + 1;
+  inp.setSelectionRange(caret, caret);
+  activeChatMentions.push({ uid, label });
+  hideMentionMenu();
+  inp.focus();
+}
+$('#ibschatmention').addEventListener('mousedown', e => {
+  const item = e.target.closest('.ibs-mention-item');
+  if (!item) return;
+  e.preventDefault();
+  applyMentionPick(item.dataset.muid);
+});
+$('#ibschatinput').addEventListener('input', () => { mentionSelIdx = 0; renderMentionMenu(); });
+$('#ibschatinput').addEventListener('click', renderMentionMenu);
+$('#ibschatinput').addEventListener('blur', () => setTimeout(hideMentionMenu, 150));
+$('#ibschatinput').addEventListener('keydown', e => {
+  const menu = $('#ibschatmention');
+  if (!menu.hidden) {
+    const items = menu.querySelectorAll('.ibs-mention-item');
+    if (e.key === 'ArrowDown') { e.preventDefault(); mentionSelIdx = (mentionSelIdx + 1) % items.length; renderMentionMenu(); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); mentionSelIdx = (mentionSelIdx - 1 + items.length) % items.length; renderMentionMenu(); return; }
+    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); const cur = items[mentionSelIdx]; if (cur) applyMentionPick(cur.dataset.muid); return; }
+    if (e.key === 'Escape') { e.preventDefault(); hideMentionMenu(); return; }
+  }
+  if (e.key === 'Enter') { e.preventDefault(); sendIbsChatMsg(); }
+});
+
 function sendIbsChatMsg() {
   const inp = $('#ibschatinput'), txt = inp.value.trim();
   if (!txt || !me || !ibsChatId) return;
@@ -2133,16 +2241,35 @@ function sendIbsChatMsg() {
   a.chat = a.chat || [];
   S.ibcseq = (S.ibcseq || 0) + 1;
   a.chat.push({ id: S.ibcseq, who: me.u, ts: Date.now(), text: txt });
-  ibsAllParticipants(a).forEach(to => {
-    if (to && to !== me.u) upsertIbsChatNotif(to, o, a, txt);
+
+  const recipients = new Set(), low = txt.toLowerCase();
+  const pickedLabels = new Set();
+  activeChatMentions.forEach(m => {
+    if (m.uid && m.uid !== me.u && low.includes(m.label.toLowerCase())) {
+      recipients.add(m.uid);
+      pickedLabels.add(m.label.toLowerCase());
+    }
   });
+  const regex = /@([A-Za-zÄÖÜäöüß0-9_.-]+(?:\s+[A-Za-zÄÖÜäöüß0-9_.-]+)?)/g;
+  let match;
+  while ((match = regex.exec(txt)) !== null) {
+    const token = match[1].trim().toLowerCase();
+    if (!token || pickedLabels.has('@' + token)) continue;
+    const pool = ibsAllParticipants(a).filter(u => u !== me.u);
+    const exactFull = pool.filter(u => tnm(u).toLowerCase() === token);
+    const byFirst = exactFull.length ? exactFull : pool.filter(u => tnm(u).toLowerCase().split(/\s+/)[0] === token);
+    byFirst.forEach(u => recipients.add(u));
+  }
+  recipients.forEach(to => upsertIbsChatNotif(to, o, a, txt));
+
   inp.value = '';
+  activeChatMentions = [];
+  hideMentionMenu();
   renderIbsChatModalLive();
   save();
   renderDetail();
 }
 $('#ibschatsend').onclick = sendIbsChatMsg;
-$('#ibschatinput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); sendIbsChatMsg(); } };
 
 // ===== IBS-Auftrag Modal (Erstellen / Bearbeiten / Kommentar) =====
 let ibsCtx = 0;
@@ -2390,8 +2517,8 @@ function addCompRow(card, c = {}, focusNew = false) {
 }
 function addCItemRow(opts = {}) {
   const cat = opts.cat || 'BMA', cnt = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s.value === cat).length + 1;
-  const iv = opts.interval != null ? Number(opts.interval) : 3, iid = opts.id ? String(opts.id) : '', istHours = opts.ist != null ? opts.ist : 0, selTech = opts.tech || '';
-  const techOpts = `<option value=""${!selTech ? ' selected' : ''}>Automatisch (Team &amp; Fachbereich)</option><option value="__none__"${selTech === '__none__' ? ' selected' : ''}>Nicht zugewiesen</option>` + techList().map(u => `<option value="${u}"${selTech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('');
+  const iv = opts.interval != null ? Number(opts.interval) : 3, iid = opts.id ? String(opts.id) : '', istHours = opts.ist != null ? opts.ist : 0, selTech = (opts.tech && USERS[opts.tech]) ? opts.tech : '';
+  const techOpts = `<option value=""${!selTech ? ' selected' : ''}>Nicht zugewiesen</option>` + techList().map(u => `<option value="${u}"${selTech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('');
   const card = document.createElement('div'); card.className = 'ci-card'; if (iid) card.dataset.iid = iid;
   card.innerHTML = `<button type="button" class="ci-rm" title="Entfernen">×</button><div class="ci-grid"><div><label>Kategorie *</label><select class="ci-cat"><option value="BMA"${cat==='BMA'?' selected':''}>BMA</option><option value="EMA"${cat==='EMA'?' selected':''}>EMA</option><option value="Comfort"${cat==='Comfort'?' selected':''}>Comfort</option></select></div><div><label>Gebäude</label><input class="ci-bldg" value="${esc(opts.bldg != null ? opts.bldg : 'Gebäude A')}"></div></div><div class="ci-grid"><div><label>Anlagenname / Bezeichnung *</label><input class="ci-name" value="${esc(opts.name != null ? opts.name : `${ZN[cat] || cat} ${cnt}`)}"></div><div><label>Wartungsvertrag-Nr. *</label><input class="ci-cno" value="${esc(opts.contractNo != null ? opts.contractNo : randContract())}"></div></div><div class="ci-grid"><div><label>EQ-Nr. *</label><input class="ci-eq" value="${esc(opts.eq != null ? opts.eq : String(1000200 + $('#citems').children.length + 1))}"></div><div><label>Asset-Nr. *</label><input class="ci-asset" value="${esc(opts.asset != null ? opts.asset : randAsset())}"></div></div><div class="ci-grid"><div><label>E-Mail (Vertrag)</label><input class="ci-email" type="email" value="${esc(opts.email || '')}"></div><div><label>Telefon (Vertrag)</label><input class="ci-tel" type="tel" value="${esc(opts.tel || '')}"></div></div><details class="ci-ord"${(!iid || Object.keys(opts.ord || {}).length) ? ' open' : ''}><summary>Auftragsdaten (nur Admin, für Techniker schreibgeschützt)</summary><div class="ci-grid">${ORD_FIELDS.map(([k, l]) => `<div><label>${l}${k === 'titel' ? ' *' : ''}</label><input class="co-${k}" value="${esc((opts.ord || {})[k] || '')}"></div>`).join('')}</div></details><div class="ci-grid"><div><label>Soll (h) *</label><input class="ci-soll" type="number" min="0.5" max="500" step="0.5" value="${esc(opts.soll != null ? opts.soll : 12)}"></div><div><label>Techniker (fest)</label><select class="ci-tech">${techOpts}</select></div></div><div class="ci-grid"><div><label>Prüfintervall *</label><select class="ci-iv"><option value="3"${iv===3?' selected':''}>3 Monate</option><option value="6"${iv===6?' selected':''}>6 Monate</option><option value="9"${iv===9?' selected':''}>9 Monate</option><option value="12"${iv===12?' selected':''}>Jährlich (12 Monate)</option></select></div><div><label>Fällig am *</label><input class="ci-due" type="date" value="${esc(fmtDateInput(opts.due || addMonths(Date.now(), iv)))}"></div></div><div class="comp-sec"><div class="comp-sec-hd"><span>Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list"></div></div>${iid ? `<div class="ci-ist">Bestehender Vertrag · Bereits gebucht: <b>${fh(istHours)}</b></div>` : ''}`;
   (opts.repl || []).forEach(c => addCompRow(card, c, false)); syncCompHeaders(card); card.querySelector('.comp-plus').onclick = () => addCompRow(card, { name:'', installed:Date.now(), next:'' }, true);
@@ -2460,9 +2587,10 @@ $('#csave').onclick = () => {
   const snap = editCustId ? snapshotCustomerAccess(editCustId) : { prevTeam:'', prevLeads:new Set(), prevTechItems:new Map() };
   S.obj = S.obj || []; S.objEdits = S.objEdits || {}; S.items = S.items || []; S.itemEdits = S.itemEdits || {}; S.delItems = S.delItems || []; S.wart = S.wart || {}; S.iseq = Math.max(S.iseq || 10000, ...S.items.map(x => x.id));
   const cs = Array.from(new Set(parsedItems.map(x => x.cat))), firstEq = parsedItems[0].eq; let targetOid = editCustId;
+  const anyExplicitTech = parsedItems.some(p => p.tech && USERS[p.tech]);
   if (targetOid) {
     const patch = { n, a, la, lo, eq:firstEq, region, team, cs };
-    if (team) patch.unassigned = false;
+    if (anyExplicitTech) patch.unassigned = false;
     setCustomerFields(targetOid, patch);
     const keptIds = new Set(parsedItems.filter(p => p.iid).map(p => p.iid));
     itemsOf({ id:targetOid }).forEach(old => { if (!keptIds.has(old.id)) { const sIdx = S.items.findIndex(x => x.id === old.id); if (sIdx >= 0) S.items.splice(sIdx, 1); else if (!S.delItems.includes(old.id)) S.delItems.push(old.id); delete S.wart[old.id]; delete S.itemEdits[old.id]; } });
@@ -2473,7 +2601,7 @@ $('#csave').onclick = () => {
     });
   } else {
     S.oseq = Math.max(1000 + (S.oseq || 0), ...S.obj.map(o => o.id)) - 1000 + 1; targetOid = 1000 + S.oseq;
-    S.obj.push({ id:targetOid, n, a, la, lo, eq:firstEq, region, team, unassigned:false, cs });
+    S.obj.push({ id:targetOid, n, a, la, lo, eq:firstEq, region, team, unassigned:!anyExplicitTech, cs });
     parsedItems.forEach(p => { const nid = ++S.iseq; S.items.push({ id:nid, o:targetOid, cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, ord:p.ord, soll:p.soll, interval:p.interval, repl:p.repl }); S.wart[nid] = { due:p.due, ent:[], repl:p.repl, tech:p.tech || '' }; });
   }
   emitCustomerNotifs(targetOid, snap);
