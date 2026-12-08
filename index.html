@@ -59,6 +59,9 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .tech-subtabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
 .sub-tabs{display:flex;background:var(--soft);border-radius:7px;padding:3px;margin:0 0 8px;gap:3px}
 .sub-tabs button{flex:1;border:0;border-radius:5px;padding:4px 6px;font-weight:600;font-size:11.5px;background:none;color:var(--mut)}
+.sub-mini{display:flex;justify-content:flex-end;margin:0 0 6px}
+.sub-mini button{border:1px solid var(--line);background:var(--soft);color:var(--mut);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600;cursor:pointer}
+.sub-mini button.on{background:var(--panel);color:var(--ink);border-color:var(--acc)}
 .sub-tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
 #searchbox{padding:6px 8px 0;display:flex;gap:5px;align-items:center}
 #searchbox input{flex:1;min-width:0}
@@ -759,6 +762,7 @@ function replState(c) { if (!c || !c.next) return 'ok'; const days = (c.next - D
 function hasUrgentRepl(x) { return irepls(x).some(c => replState(c) !== 'ok'); }
 function leadTitle(uOrObj) { const usr = typeof uOrObj === 'string' ? USERS[uOrObj] : uOrObj; if (!usr) return 'Chef / Führungskraft'; const sp = Array.isArray(usr.spec) ? usr.spec : []; return (usr.role === 'projektleiter' || sp.includes('Projektleiter')) ? 'Projektleiter' : (usr.role === 'bauleiter' || sp.includes('Bauleiter')) ? 'Bauleiter' : 'Chef / Führungskraft'; }
 function techShortSpec(u) { const usr = USERS[u]; if (!usr || usr.role !== 'tech') return ''; const sp = Array.isArray(usr.spec) ? usr.spec.filter(s => CAT_ORDER.includes(s)) : []; return sp.length ? sp.join('/') : 'Techniker'; }
+function techCoversCat(u, cat) { const usr = USERS[u]; if (!usr) return true; const sp = Array.isArray(usr.spec) ? usr.spec.filter(c => CAT_ORDER.includes(c)) : []; return !sp.length || sp.includes(cat); }
 function techSpecLabel(u) { const usr = USERS[u]; if (!usr || usr.role !== 'tech') return ''; const sp = Array.isArray(usr.spec) ? usr.spec.filter(s => CAT_ORDER.includes(s)) : []; return (!sp.length || sp.length >= 3) ? 'Techniker' : 'Techniker · ' + sp.join('/'); }
 function userPositionLabel(u) {
   const usr = USERS[u] || BASE_USERS[u]; if (!usr) return 'Mitarbeiter';
@@ -1457,7 +1461,7 @@ function itemAccordionHTML(x) {
 }
 function wartBody(o) {
   const allIts = itemsOf(o), warHistCount = visibleHistEvents(o).length;
-  const subNav = `<div class="sub-tabs"><button type="button" class="${warSubTab==='list'?'on':''}" data-act="warsub" data-t="list">Verträge (${allIts.length})</button><button type="button" class="${warSubTab==='his'?'on':''}" data-act="warsub" data-t="his">Historie (${warHistCount})</button></div>`;
+  const subNav = `<div class="sub-mini">${warSubTab==='his' ? `<button type="button" class="on" data-act="warsub" data-t="list">← Zurück</button>` : `<button type="button" data-act="warsub" data-t="his">🕘 Historie (${warHistCount})</button>`}</div>`;
   if (warSubTab === 'his') return subNav + histBody(o);
   if (!allIts.length) return subNav + '<div class="empty">Kein Wartungsvertrag.</div>';
   const isTech = me && me.role === 'tech', hasDepCus = isDeputyCustomer(o);
@@ -1822,14 +1826,16 @@ document.addEventListener('change', e => {
       toast(its.length + ' Wartung(en) auf „Nicht zugewiesen“ gesetzt.', true);
       return;
     }
-    its.forEach(x => {
+    const matching = its.filter(x => techCoversCat(val, x.cat));
+    if (!matching.length) { refresh(); toast(tnm(val) + ' (' + techShortSpec(val) + ') passt zu keiner Wartung dieses Kunden.', false); return; }
+    matching.forEach(x => {
       const w = S.wart[x.id] = S.wart[x.id] || { due: addMonths(Date.now(), iiv(x)), ent: [] };
       w.tech = val;
     });
     setCustomerFields(o.id, { unassigned: false });
     emitCustomerNotifs(o.id, snap);
     save(); refresh();
-    toast('Kompletter Kunde (alle ' + its.length + ' Wartungen) zugewiesen an ' + tnm(val) + '.', true);
+    toast(matching.length + ' von ' + its.length + ' Wartungen zugewiesen an ' + tnm(val) + ' (' + techShortSpec(val) + ').', true);
     return;
   }
   const el = e.target.closest('[data-act="settech"]'); if (!el || !me || (!isAdm() && me.role !== 'lead')) return;
@@ -2336,7 +2342,7 @@ function ibsHistBody(o) {
 }
 function ibsBody(o) {
   const list = ibsOf(o), ibsHistCount = visibleIbsHistEvents(o).length;
-  const subNav = `<div class="sub-tabs"><button type="button" class="${ibsSubTab==='list'?'on':''}" data-act="ibssub" data-t="list">Aufträge (${list.length})</button><button type="button" class="${ibsSubTab==='his'?'on':''}" data-act="ibssub" data-t="his">Historie (${ibsHistCount})</button></div>`;
+  const subNav = `<div class="sub-mini">${ibsSubTab==='his' ? `<button type="button" class="on" data-act="ibssub" data-t="list">← Zurück</button>` : `<button type="button" data-act="ibssub" data-t="his">🕘 Historie (${ibsHistCount})</button>`}</div>`;
   if (ibsSubTab === 'his') return subNav + ibsHistBody(o);
   const add = canIbsCreate() ? `<button class="btn ok sm" data-act="ibsnew" data-o="${o.id}" style="margin-bottom:8px">+ Neuer IBS-Auftrag</button>` : '';
   if (!list.length) return subNav + add + '<div class="empty" style="padding:18px 10px">Keine IBS-Aufträge vorhanden.</div>';
@@ -2406,7 +2412,13 @@ function renderIbsChatList(msgs) {
     const mine = me && m.who === me.u;
     return `<div class="ibs-msg${mine ? ' mine' : ''}"><div class="ibs-msg-hd"><b>${esc(tnm(m.who))}</b><span class="tm">${fdate(m.ts)} · ${ftime(m.ts)}</span></div><div class="ibs-msg-txt">${formatChatText(m.text)}</div></div>`;
   }).join('');
+  scrollIbsChatBottom();
+}
+function scrollIbsChatBottom() {
+  const box = $('#ibschatmsgs'); if (!box) return;
   box.scrollTop = box.scrollHeight;
+  requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+  setTimeout(() => { box.scrollTop = box.scrollHeight; }, 60);
 }
 function renderIbsChatModalLive() {
   if (!ibsChatId) return;
@@ -2427,6 +2439,7 @@ function openIbsChatModal(oid, aid) {
   $('#ibschatinput').value = '';
   renderIbsChatModalLive();
   $('#ibschatmodal').hidden = false;
+  scrollIbsChatBottom();
   setTimeout(() => $('#ibschatinput').focus(), 40);
 }
 function closeIbsChatModal() { ibsChatId = null; activeChatMentions = []; hideMentionMenu(); $('#ibschatmodal').hidden = true; }
