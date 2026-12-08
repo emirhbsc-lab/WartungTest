@@ -115,7 +115,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .pr{font-weight:700;font-size:10.5px;border-radius:4px;padding:0 5px;background:var(--soft);color:var(--ink);border:1px solid var(--line);flex-shrink:0}
 .pr.nr-lnk{cursor:pointer;color:var(--acc);border-color:rgba(0,127,134,.35);background:#f0fdfa}.pr.nr-lnk:hover{background:#ccfbf1;text-decoration:underline}
 .badge-wip{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;flex-shrink:0}
-.badge-done{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#dcfce7;color:#15803d;border:1px solid #bbf7d0;flex-shrink:0}
+.badge-done{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#dcfce7;color:#15803d;border:1px solid #bbf700;border-color:#bbf7d0;flex-shrink:0}
 .badge-repl{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#fef3c7;color:#b45309;border:1px solid #fde68a;flex-shrink:0}
 .badge-over{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#fee2e2;color:var(--red);border:1px solid #fecaca;flex-shrink:0}
 #mapwrap{flex:1;position:relative;min-width:0;background:var(--land)}#map,#lmap{position:absolute;inset:0;overflow:hidden;z-index:0}
@@ -426,7 +426,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="brand" style="font-size:16px;margin-bottom:6px">Einstellungen</div><div class="hint" id="depinfo" style="border:0;margin:0 0 6px;padding:0"></div>
 <div id="depCurrent" style="font-size:12px;font-weight:600;color:var(--acc);margin-bottom:10px"></div>
 <div id="plTeamsBox" hidden><label>Meine Teams (mehrere möglich)</label><div id="plTeamsList" class="pl-teams-grid"></div></div>
-<label id="depAllWrap" hidden style="display:flex;align-items:center;gap:6px;margin:2px 0 8px;font-size:12px;color:var(--ink);cursor:pointer"><input type="checkbox" id="depShowAll" style="width:auto;margin:0"> Auch andere Mitarbeiter (Bauleiter, Führungskräfte, Techniker) anzeigen</label>
+<label id="depAllWrap" hidden style="display:flex;align-items:center;gap:6px;margin:2px 0 8px;font-size:12px;color:var(--ink);cursor:pointer"><input type="checkbox" id="depShowAll" style="width:auto;margin:0"> Auch Mitarbeiter aus anderen Teams anzeigen</label>
 <label for="depSearch">Vertreter suchen</label><input type="text" id="depSearch" class="search-input" placeholder="Name, Rolle oder Team eingeben...">
 <label>Vertreter auswählen</label><div class="dep-list" id="depList"></div>
 <div class="btns"><button type="button" class="btn ghost" id="depCancel">Abbrechen</button><button type="button" class="btn" id="depSave">Speichern</button></div>
@@ -783,15 +783,15 @@ function itemTech(x) {
   return USERS[w.tech] ? w.tech : '';
 }
 function isCustomerUnassigned(o) { if (!o) return true; const its = itemsOf(o); return !its.length || its.every(x => !itemTech(x)); }
-const wipEntriesCount = x => curEnt(x).filter(e => e.status === 'wip').length, isMyTodo = x => (!me || me.role !== 'tech') ? true : itemTech(x) === me.u;
+const wipEntriesCount = x => curEnt(x).filter(e => e.status === 'wip').length, isMyTodo = x => (!me || me.role !== 'tech') ? true : (itemTech(x) === me.u || isDeputyCustomer(byId(x.o)));
 const istate = x => { if (wipEntriesCount(x) === 0 && iist(x) >= isoll(x)) return 'ok'; const d = idue(x); if (!d) return 'ok'; const t = (d - Date.now()) / DAY; return t < 0 ? 'over' : t <= URG ? 'urg' : t <= SOON ? 'soon' : 'ok'; };
 function wstateForViewer(o) {
   const it = itemsOf(o); if (!it.length || isCustomerUnassigned(o)) return 'normal';
-  if (me && me.role === 'tech') { const mine = it.filter(x => itemTech(x) === me.u); return mine.length ? worstState(mine.map(istate)) : 'normal'; }
+  if (me && me.role === 'tech' && !isDeputyCustomer(o)) { const mine = it.filter(x => itemTech(x) === me.u); return mine.length ? worstState(mine.map(istate)) : 'normal'; }
   const assigned = it.filter(x => !!itemTech(x)); return worstState((assigned.length ? assigned : it).map(istate));
 }
 function earliestDueForViewer(o) {
-  const allIt = itemsOf(o), it = (me && me.role === 'tech') ? allIt.filter(x => itemTech(x) === me.u) : allIt; if (!it.length) return Infinity;
+  const allIt = itemsOf(o), it = (me && me.role === 'tech' && !isDeputyCustomer(o)) ? allIt.filter(x => itemTech(x) === me.u) : allIt; if (!it.length) return Infinity;
   const open = it.filter(x => wipEntriesCount(x) > 0 || iist(x) < isoll(x)); return Math.min(...(open.length ? open : it).map(idue));
 }
 function visibleWipEntries() {
@@ -896,26 +896,76 @@ function emitCustomerNotifs(oid, snap) {
   });
 }
 
-function leadForDeputy(u) { return Object.keys(USERS).find(k => (USERS[k].role === 'lead' || USERS[k].role === 'projektleiter') && USERS[k].deputy === u); }
+function userOwnTeams(u) {
+  const usr = USERS[u]; if (!usr) return [];
+  const set = new Set();
+  if (usr.team && TEAMS[usr.team]) set.add(usr.team);
+  if (Array.isArray(usr.teams)) usr.teams.forEach(t => { if (TEAMS[t]) set.add(t); });
+  return Array.from(set);
+}
+function leadsForDeputy(u) {
+  if (!u) return [];
+  return Object.keys(USERS).filter(k => (USERS[k].role === 'lead' || USERS[k].role === 'projektleiter') && USERS[k].deputy === u);
+}
+function leadForDeputy(u) { return leadsForDeputy(u)[0]; }
+function deputyLeads() { return me ? leadsForDeputy(me.u) : []; }
+function deputyTeamSet() {
+  const set = new Set();
+  deputyLeads().forEach(l => userOwnTeams(l).forEach(t => set.add(t)));
+  return set;
+}
+function deputyRegionSet() {
+  const set = new Set();
+  deputyLeads().forEach(l => {
+    if (USERS[l] && USERS[l].region) set.add(USERS[l].region);
+    userOwnTeams(l).forEach(t => set.add(teamRegion(t)));
+  });
+  return set;
+}
+function isCustomerInTeamsOrRegions(o, teamSet, regSet) {
+  if (!o) return false;
+  if (o.team) { if (teamSet.has(o.team)) return true; }
+  else if (regSet.has(o.region)) return true;
+  if (itemsOf(o).some(x => { const t = itemTech(x); return t && USERS[t] && (teamSet.size ? teamSet.has(USERS[t].team) : regSet.has(USERS[t].region)); })) return true;
+  if ((S.ibs || []).some(a => a.o === o.id && ibsMembers(a).some(u => USERS[u] && (teamSet.size ? teamSet.has(USERS[u].team) : regSet.has(USERS[u].region))))) return true;
+  return false;
+}
+function isDeputyCustomer(o) {
+  const dLeads = deputyLeads();
+  if (!dLeads.length || !o) return false;
+  if (isCustomerInTeamsOrRegions(o, deputyTeamSet(), deputyRegionSet())) return true;
+  if ((S.ibs || []).some(a => a.o === o.id && dLeads.some(l => isOnIbs(a, l)))) return true;
+  return false;
+}
+function isDeputyIbs(a) {
+  const dLeads = deputyLeads();
+  if (!dLeads.length || !a) return false;
+  if (dLeads.some(l => isOnIbs(a, l))) return true;
+  const o = byId(a.o);
+  return o ? isDeputyCustomer(o) : false;
+}
 function myRegions() {
   if (!me) return []; const set = new Set(); if (me.region) set.add(me.region); ((USERS[me.u] && USERS[me.u].teams) || []).forEach(t => { if (TEAMS[t]) set.add(teamRegion(t)); });
-  if (me.role === 'lead' && me.deputy && USERS[me.deputy]) set.add(USERS[me.deputy].region);
-  const lead = leadForDeputy(me.u); if (lead && USERS[lead].region) set.add(USERS[lead].region);
+  if ((me.role === 'lead' || me.role === 'projektleiter') && me.deputy && USERS[me.deputy]) set.add(USERS[me.deputy].region);
+  deputyRegionSet().forEach(r => set.add(r));
   return Array.from(set);
 }
 function myTeams() {
   if (!me) return []; const set = new Set(); if (me.team && TEAMS[me.team]) set.add(me.team); ((USERS[me.u] && USERS[me.u].teams) || []).forEach(t => { if (TEAMS[t]) set.add(t); });
-  if (me.role === 'lead' && me.deputy && USERS[me.deputy] && USERS[me.deputy].team) set.add(USERS[me.deputy].team);
-  const lead = leadForDeputy(me.u); if (lead && USERS[lead].team) set.add(USERS[lead].team);
+  if ((me.role === 'lead' || me.role === 'projektleiter') && me.deputy && USERS[me.deputy] && USERS[me.deputy].team) set.add(USERS[me.deputy].team);
+  deputyTeamSet().forEach(t => set.add(t));
   return Array.from(set);
 }
 function isOwnRegion(o) {
   if (!o) return false; if (!me || seesAll(me)) return true;
-  if (me.role === 'tech') return itemsOf(o).some(x => itemTech(x) === me.u) || (S.ibs || []).some(a => a.o === o.id && isOnIbs(a, me.u));
+  if (me.role === 'tech') {
+    if (itemsOf(o).some(x => itemTech(x) === me.u) || (S.ibs || []).some(a => a.o === o.id && isOnIbs(a, me.u))) return true;
+    return isDeputyCustomer(o);
+  }
   const mt = myTeams();
   if (o.team) { if (mt.includes(o.team)) return true; }
   else if (myRegions().indexOf(o.region) >= 0) return true;
-  if ((S.ibs || []).some(a => a.o === o.id && ibsMembers(a).some(u => USERS[u] && (mt.length ? mt.includes(USERS[u].team) : myRegions().includes(USERS[u].region))))) return true;
+  if ((S.ibs || []).some(a => a.o === o.id && (deputyLeads().some(l => isOnIbs(a, l)) || ibsMembers(a).some(u => USERS[u] && (mt.length ? mt.includes(USERS[u].team) : myRegions().includes(USERS[u].region)))))) return true;
   return itemsOf(o).some(x => { const t = itemTech(x); if (!t || !USERS[t]) return false; return mt.length ? mt.includes(USERS[t].team) : myRegions().indexOf(USERS[t].region) >= 0; });
 }
 const isAdm = () => !!me && (me.role === 'admin' || me.role === 'projektleiter');
@@ -953,10 +1003,21 @@ const layer = L.layerGroup().addTo(lmap), home = () => lmap.fitBounds([[52.95, 8
 function markerState(o) {
   const unass = isCustomerUnassigned(o);
   if (me && me.role === 'tech') {
-    const hasMyWar = itemsOf(o).some(x => itemTech(x) === me.u);
-    const hasMyIbs = (S.ibs || []).some(a => a.o === o.id && isOnIbs(a, me.u) && a.status !== 'erledigt');
-    if (!hasMyWar && !hasMyIbs) return { mode: 'dim', color: '#9ca3af', blink: '' };
-    if (hasMyWar) {
+    const isDepCus = isDeputyCustomer(o);
+    const myWarIts = itemsOf(o).filter(x => itemTech(x) === me.u);
+    const hasMyIbs = (S.ibs || []).some(a => a.o === o.id && (isOnIbs(a, me.u) || isDeputyIbs(a)) && a.status !== 'erledigt');
+    if (!myWarIts.length && !hasMyIbs && !isDepCus) return { mode: 'dim', color: '#9ca3af', blink: '' };
+    if (isDepCus) {
+      if (unass) return { mode: 'full', color: UNASS_COL, blink: 'blink-2s' };
+      const assIts = itemsOf(o).filter(x => !!itemTech(x));
+      const useIts = myWarIts.length ? myWarIts : (assIts.length ? assIts : itemsOf(o));
+      if (useIts.length) {
+        const wst = worstState(useIts.map(istate)) || 'normal';
+        return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
+      }
+      return { mode: 'full', color: '#007f86', blink: '' };
+    }
+    if (myWarIts.length) {
       const wst = wstateForViewer(o) || 'normal';
       return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
     }
@@ -970,7 +1031,7 @@ function markerState(o) {
       return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
     }
     const myTechSet = new Set(leadTechs()), myIts = itemsOf(o).filter(x => myTechSet.has(itemTech(x)));
-    const belongsToMyTeam = (o.team && myTeams().includes(o.team)) || myIts.length > 0;
+    const belongsToMyTeam = (o.team && myTeams().includes(o.team)) || myIts.length > 0 || isDeputyCustomer(o);
     if (unass) {
       return { mode: belongsToMyTeam ? 'full' : 'faded', color: UNASS_COL, blink: belongsToMyTeam ? 'blink-2s' : '' };
     }
@@ -1205,13 +1266,13 @@ function custListFor(q) {
     .sort((a,b) => { const ownDiff = (isOwnRegion(b)?1:0)-(isOwnRegion(a)?1:0); if (q && ownDiff !== 0) return ownDiff; const unDiff = (isCustomerUnassigned(a)?1:0)-(isCustomerUnassigned(b)?1:0); if (unDiff !== 0) return unDiff; return earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'); });
 }
 function techWartCusList(q) {
-  return OBJ.filter(o => itemsOf(o).some(x => itemTech(x) === me.u) && (!q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))))
+  return OBJ.filter(o => (itemsOf(o).some(x => itemTech(x) === me.u) || isDeputyCustomer(o)) && (!q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))))
     .sort((a, b) => earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'));
 }
 function techIbsCusList(q) {
   const list = [];
   OBJ.forEach(o => {
-    const orders = (S.ibs || []).filter(a => a.o === o.id && isOnIbs(a, me.u));
+    const orders = (S.ibs || []).filter(a => a.o === o.id && (isOnIbs(a, me.u) || isDeputyIbs(a)));
     if (!orders.length) return;
     if (q) {
       const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q);
@@ -1242,11 +1303,11 @@ function renderCusList(q) {
 function custCardsHTML(list) {
   const isAdmin = me && isAdm(), isTech = me && me.role === 'tech';
   return list.map(o => {
-    const unass = isCustomerUnassigned(o), allIt = itemsOf(o), it = isTech ? allIt.filter(x => itemTech(x) === me.u) : allIt;
-    const isGray = unass || (isTech && !it.length), st = isGray ? 'normal' : (wstateForViewer(o) || 'normal');
+    const unass = isCustomerUnassigned(o), allIt = itemsOf(o), hasFullCusView = !isTech || isDeputyCustomer(o), it = hasFullCusView ? allIt : allIt.filter(x => itemTech(x) === me.u);
+    const isGray = unass || (!hasFullCusView && !it.length), st = isGray ? 'normal' : (wstateForViewer(o) || 'normal');
     const ist = it.reduce((a,x) => a + iist(x), 0), soll = Math.max(1, it.reduce((a,x) => a + isoll(x), 0));
     const hasOverb = !isGray && (it.some(isOverbooked) || ist > soll + 0.001);
-    const showIndigo = unass && !isTech;
+    const showIndigo = unass && hasFullCusView;
     const barCol = showIndigo ? UNASS_COL : (isGray ? '#94a3b8' : (hasOverb ? 'var(--red)' : WCOL[st]));
     const stCol = showIndigo ? UNASS_COL : (isGray ? '#64748b' : WCOL[st]);
     const stTxt = unass ? 'nicht zugew.' : (isGray ? 'fremd / offen' : (st==='over' ? 'überf.' : st==='urg' ? '≤ 5 Tg.' : st==='soon' ? 'bald' : st==='ok' ? 'ok' : 'normal'));
@@ -1268,10 +1329,11 @@ function renderHeute(q) {
   $('#list').innerHTML = html;
 }
 function renderReport() {
-  const V = (me && me.role === 'tech') ? ALLI.filter(x => itemTech(x) === me.u) : ALLI.filter(x => !!itemTech(x) && isOwnRegion(byId(x.o)));
+  const isDep = deputyLeads().length > 0;
+  const V = (me && me.role === 'tech' && !isDep) ? ALLI.filter(x => itemTech(x) === me.u) : ALLI.filter(x => !!itemTech(x) && isOwnRegion(byId(x.o)));
   const hs = V.reduce((a,x) => a + isoll(x), 0), hi = V.reduce((a,x) => a + Math.min(iist(x), isoll(x)), 0), ov = V.filter(x => istate(x) === 'over').length, soon = V.filter(x => ['soon','urg'].indexOf(istate(x)) >= 0).length, wips = visibleWipEntries();
   const mt = myTeams();
-  const rows = techList().filter(u => !me || seesAll(me) ? true : (me.role === 'tech' ? u === me.u : (mt.length ? mt.includes(USERS[u].team) : myRegions().includes(USERS[u].region)))).map(u => { const its = itemsOwnedBy(u), s0 = its.reduce((a,x) => a + isoll(x), 0), i0 = its.reduce((a,x) => a + iist(x), 0); return `<div class="kv"><span>${esc(USERS[u].name)} (${esc(techTeamBadge(u))}):</span> ${fh(i0)} / ${fh(s0)} · Rest ${fh(Math.max(0, s0-i0))}</div>`; }).join('');
+  const rows = techList().filter(u => !me || seesAll(me) ? true : ((me.role === 'tech' && !isDep) ? u === me.u : (mt.length ? mt.includes(USERS[u].team) : myRegions().includes(USERS[u].region)))).map(u => { const its = itemsOwnedBy(u), s0 = its.reduce((a,x) => a + isoll(x), 0), i0 = its.reduce((a,x) => a + iist(x), 0); return `<div class="kv"><span>${esc(USERS[u].name)} (${esc(techTeamBadge(u))}):</span> ${fh(i0)} / ${fh(s0)} · Rest ${fh(Math.max(0, s0-i0))}</div>`; }).join('');
   const wipBanner = wips.length ? `<div class="heu-card" style="margin-bottom:8px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><b>Meine laufenden Buchungen (${wips.length})</b><button type="button" class="btn xs" data-act="goheute">Zu Buchungen wechseln →</button></div><div class="heu-sub">${wips.slice(0,3).map(w => esc(w.o.n) + ' (' + esc(w.x.cat) + ' · ' + fh(w.e.h) + ')').join(' · ')}</div></div>` : '';
   $('#list').innerHTML = `${wipBanner}<div class="stats"><div class="stat"><b style="font-size:14px">${fh(hi)} / ${fh(hs)}</b><span>Wartung</span></div><div class="stat"><b>${ov}</b><span>überfällig</span></div><div class="stat"><b>${soon}</b><span>bald fällig</span></div><div class="stat"><b>${V.length}</b><span>Anlagen</span></div></div><h4 style="margin:6px 0 4px;font-size:12px">Pro Techniker</h4>${rows || '<div class="empty">Noch keine freigegebenen Techniker.</div>'}`;
 }
@@ -1332,14 +1394,15 @@ function itemAccordionHTML(x) {
     ? `<div class="tech-inline"><span>Fest zugewiesen:</span><select data-act="settech" data-it="${x.id}"><option value=""${!selVal ? ' selected' : ''}>Nicht zugewiesen</option>${techList().map(u => `<option value="${u}"${selVal === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>`
     : `<div class="kv"><span>Fest zugewiesen:</span> <b>${esc(assigned ? tnm(assigned) : 'nicht zugewiesen')}</b>${assigned ? ' (' + esc(techTeamBadge(assigned)) + ')' : ''}</div>`;
   const contactLinks = [x.tel ? `<a class="lnk" href="tel:${esc(x.tel)}">${esc(x.tel)}</a>` : '', x.email ? `<a class="lnk" href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ''].filter(Boolean).join(' · ');
-  const wipHTML = wipEnt.length ? `<div class="ent-tree"><div class="ent-list">${wipEnt.map(e => wipEntryHTML(x, e)).join('')}</div></div>` : '', bookBtnLabel = (me && isTechLike(me) && (me.role !== 'tech' || !mine)) ? 'Stunden auf mich buchen' : 'Stunden buchen';
+  const isOwnAssigned = !me || me.role !== 'tech' || assigned === me.u;
+  const wipHTML = wipEnt.length ? `<div class="ent-tree"><div class="ent-list">${wipEnt.map(e => wipEntryHTML(x, e)).join('')}</div></div>` : '', bookBtnLabel = (me && isTechLike(me) && (me.role !== 'tech' || !isOwnAssigned)) ? 'Stunden auf mich buchen' : 'Stunden buchen';
   const unassBadge = !assigned ? `<span class="badge-unass${(me && me.role !== 'tech') ? ' ind' : ''}">nicht zugew.</span>` : '';
   return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div><div class="kv"><span>Letzte Wartung:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartung als durchgeführt eintragen / nächsten Termin setzen"><b>${esc(lastDoneTxt(x))}</b> ✎</a></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button></div></div>` : ''}</div>`;
 }
 function wartBody(o) {
   const allIts = itemsOf(o); if (!allIts.length) return '<div class="empty">Kein Wartungsvertrag.</div>';
-  const isTech = me && me.role === 'tech';
-  const myIts = isTech ? allIts.filter(x => itemTech(x) === me.u) : allIts, statIts = (isTech && myIts.length > 0) ? myIts : allIts;
+  const isTech = me && me.role === 'tech', hasDepCus = isDeputyCustomer(o);
+  const myIts = (isTech && !hasDepCus) ? allIts.filter(x => itemTech(x) === me.u) : allIts, statIts = (isTech && !hasDepCus && myIts.length > 0) ? myIts : allIts;
   const S0 = statIts.reduce((a,x) => a + isoll(x), 0), I0 = statIts.reduce((a,x) => a + iist(x), 0);
   let body = `<div class="stats"><div class="stat"><b>${fh(S0)}</b><span>Soll</span></div><div class="stat"><b style="${I0 > S0 + 0.001 ? 'color:var(--red)' : ''}">${fh(I0)}</b><span>Ist</span></div><div class="stat"><b>${fh(Math.max(0, S0-I0))}</b><span>Rest</span></div><div class="stat"><b style="font-size:14px">${esc(o.team ? teamName(o.team) : (REGIONS[o.region] ? REGIONS[o.region].short : '–'))}</b><span>${o.team ? 'Team' : 'Region'}</span></div></div>`;
   const allCats = CAT_ORDER.concat(Array.from(new Set(allIts.map(x => x.cat).filter(c => !CAT_ORDER.includes(c)))));
@@ -1362,7 +1425,7 @@ function wartBody(o) {
       }
       return idue(a) - idue(b);
     });
-    const hasMine = !isTech || list.some(x => itemTech(x) === me.u);
+    const hasMine = !isTech || hasDepCus || list.some(x => itemTech(x) === me.u);
     const cSoll = list.reduce((a,x) => a + isoll(x), 0), cIst = list.reduce((a,x) => a + iist(x), 0), closed = detailClosedCats.has(o.id + ':' + cat);
     body += `<div class="cat-node${hasMine ? '' : ' muted'}"><div class="cat-hd" data-act="dcat" data-o="${o.id}" data-cat="${esc(cat)}"><span class="caret">${closed ? '▶' : '▼'}</span><span class="pr">${esc(cat)}</span><b>${esc(ZN[cat] || cat)}</b><span class="cat-meta">${list.length} Vertr. · ${fh(cIst)}/${fh(cSoll)}</span></div>${closed ? '' : `<div class="cat-body">${list.map(itemAccordionHTML).join('')}</div>`}</div>`;
   });
@@ -1387,8 +1450,9 @@ function updateHeaderWho() {
   if (!me) return;
   const teamOrReg = me.team ? teamName(me.team) : (me.region && REGIONS[me.region] ? REGIONS[me.region].name : 'Alle Teams');
   const specTxt = me.role === 'tech' ? ' · ' + techSpecLabel(me.u) : ((me.role === 'lead' || me.role === 'bauleiter' || me.role === 'projektleiter') ? ' · ' + leadTitle(me) : ' · Admin');
-  const depTxt = (me.role === 'lead' && me.deputy && USERS[me.deputy]) ? ' · Vertreter: ' + USERS[me.deputy].name + (userTagShort(me.deputy) ? ' (' + userTagShort(me.deputy) + ')' : '') : '';
-  $('#who').textContent = me.name + specTxt + ' · ' + teamOrReg + depTxt;
+  const depTxt = ((me.role === 'lead' || me.role === 'projektleiter') && me.deputy && USERS[me.deputy]) ? ' · Vertreter: ' + USERS[me.deputy].name + (userTagShort(me.deputy) ? ' (' + userTagShort(me.deputy) + ')' : '') : '';
+  const dLeads = deputyLeads(), actingTxt = dLeads.length ? ' · Vertretung für: ' + dLeads.map(l => USERS[l].name).join(', ') : '';
+  $('#who').textContent = me.name + specTxt + ' · ' + teamOrReg + depTxt + actingTxt;
 }
 function syncObj() {
   const objEdits = S.objEdits || {}, itemEdits = S.itemEdits || {}, delItems = new Set(S.delItems || []);
@@ -1670,7 +1734,7 @@ document.addEventListener('change', e => {
   const ibsStSel = e.target.closest('[data-act="ibssetstatus"]');
   if (ibsStSel) {
     const ab = (S.ibs || []).find(v => v.id === +ibsStSel.dataset.a);
-    if (ab && (isIbsManager(me) || isOnIbs(ab, me && me.u))) ibsSetStatus(ab, ibsStSel.value);
+    if (ab && (isIbsManager(me) || isOnIbs(ab, me && me.u) || isDeputyIbs(ab))) ibsSetStatus(ab, ibsStSel.value);
     return;
   }
   const tm = e.target.closest('[data-act="setcusteam"]');
@@ -2064,15 +2128,14 @@ $('#vsave').onclick = () => {
   const w = S.wart[x.id] = S.wart[x.id] || { due: addMonths(Date.now(), iiv(x)), ent: [] };
   w.repl = newRepl; setItemInterval(x, parseInt($('#viv').value, 10) || iiv(x)); save(); $('#vmodal').hidden = true; refresh(); toast('Änderungen für Vertrag ' + (x.contractNo || x.name) + ' gespeichert.', true);
 };
-
 // ===== IBS-Aufträge & separater Chat =====
 const isIbsManager = u => !!u && (u.role === 'admin' || u.role === 'projektleiter' || u.role === 'bauleiter' || u.role === 'lead');
 const canIbsCreate = () => isIbsManager(me);
 const canIbsManagePeople = a => isIbsManager(me) || (!!me && !!a && a.by === me.u);
-const ibsOf = o => (S.ibs || []).filter(a => a.o === o.id && (!me || me.role !== 'tech' || isOnIbs(a, me.u))).sort((a, b) => (a.status === 'erledigt') - (b.status === 'erledigt') || (a.abn && a.back ? a.abn : a.term) - (b.abn && b.back ? a.abn : b.term));
+const ibsOf = o => (S.ibs || []).filter(a => a.o === o.id && (!me || me.role !== 'tech' || isOnIbs(a, me.u) || isDeputyIbs(a))).sort((a, b) => (a.status === 'erledigt') - (b.status === 'erledigt') || (a.abn && a.back ? a.abn : a.term) - (b.abn && b.back ? a.abn : b.term));
 const IBS_ST = { offen:['Offen', '#64748b'], bearb:['In Bearbeitung', '#0369a1'], ibs:['IBS erledigt', '#b45309'], abn:['Abnahme erledigt', '#0f766e'], erledigt:['Erledigt ✓', '#15803d'] };
 function ibsActions(a) {
-  const isT = !!me && isOnIbs(a, me.u), isPL = isIbsManager(me), st = a.status || 'offen', r = [];
+  const isDep = !!me && isDeputyIbs(a), isT = !!me && (isOnIbs(a, me.u) || isDep), isPL = isIbsManager(me) || isDep, st = a.status || 'offen', r = [];
   if (st === 'offen' && (isT || isPL)) r.push(['bearb', 'In Bearbeitung setzen']);
   if (st === 'bearb' && (isT || isPL)) r.push(['ibs', '✓ IBS erledigt']);
   if (st === 'ibs' && !a.back && isPL) { r.push(['back', 'Zur Abnahme an Mitarbeiter senden']); r.push(['abn', '✓ Abnahme erledigt']); }
@@ -2082,7 +2145,7 @@ function ibsActions(a) {
   return r;
 }
 function ibsAllowedStatusKeys(a) {
-  if (isIbsManager(me)) return ['offen', 'bearb', 'ibs', 'abn', 'erledigt'];
+  if (isIbsManager(me) || (me && isDeputyIbs(a))) return ['offen', 'bearb', 'ibs', 'abn', 'erledigt'];
   if (me && isOnIbs(a, me.u)) {
     const arr = ['offen', 'bearb', 'ibs'];
     if (a.back || a.status === 'abn') arr.push('abn');
@@ -2094,7 +2157,7 @@ function ibsBody(o) {
   const list = ibsOf(o), add = canIbsCreate() ? `<button class="btn ok sm" data-act="ibsnew" data-o="${o.id}" style="margin-bottom:8px">+ Neuer IBS-Auftrag</button>` : '';
   if (!list.length) return add + '<div class="empty" style="padding:18px 10px">Keine IBS-Aufträge vorhanden.</div>';
   return add + list.map(a => {
-    const curSt = a.status || 'offen', st = IBS_ST[curSt] || IBS_ST.offen, canDel = me && (isIbsManager(me) || a.by === me.u), canMgr = canIbsManagePeople(a), isAssigned = !!me && isOnIbs(a, me.u);
+    const curSt = a.status || 'offen', st = IBS_ST[curSt] || IBS_ST.offen, canDel = me && (isIbsManager(me) || a.by === me.u), canMgr = canIbsManagePeople(a), isAssigned = !!me && (isOnIbs(a, me.u) || isDeputyIbs(a));
     const mems = ibsMembers(a), links = ibsEshareLinks(a), chatCnt = (a.chat || []).length;
     const memChips = mems.length
       ? `<div class="ibs-pos-chips">${mems.map(u => `<span class="ibs-chip"><b>${esc(tnm(u))}</b><span>${esc(userPositionLabel(u))}</span></span>`).join('')}</div>`
@@ -2337,7 +2400,7 @@ function openIbsModal(oid, aid = null) {
   const a = ibsEditId ? (S.ibs || []).find(v => v.id === ibsEditId) : null;
   if (ibsEditId && !a) return;
   const editable = a ? canIbsManagePeople(a) : canIbsCreate();
-  const canKom = editable || (!!a && !!me && isOnIbs(a, me.u));
+  const canKom = editable || (!!a && !!me && (isOnIbs(a, me.u) || isDeputyIbs(a)));
   $('#ibsmtitle').textContent = a ? ('IBS-Auftrag: ' + a.title + (a.nr ? ' (' + a.nr + ')' : '')) : 'Neuer IBS-Auftrag';
   $('#ibsnr').value = a ? (a.nr || '') : '';
   $('#ibsterm').value = a ? fmtDateInput(a.term) : '';
@@ -2387,7 +2450,7 @@ $('#ibssave').onclick = async () => {
   const er = $('#ibserr'); er.textContent = ''; const o = byId(ibsCtx); if (!o) return;
   const existing = ibsEditId ? (S.ibs || []).find(v => v.id === ibsEditId) : null;
   const editable = existing ? canIbsManagePeople(existing) : canIbsCreate();
-  const canKom = editable || (!!existing && !!me && isOnIbs(existing, me.u));
+  const canKom = editable || (!!existing && !!me && (isOnIbs(existing, me.u) || isDeputyIbs(existing)));
   if (!editable && !canKom) return;
   if (existing && !editable && canKom) {
     existing.kommentar = $('#ibskom').value.trim();
@@ -2469,35 +2532,47 @@ function generateArbeitsberichtPDF(x, o, ent) {
 
 $('#settingsbtn').onclick = () => {
   if (!me || (me.role !== 'lead' && me.role !== 'projektleiter')) return;
-  $('#depinfo').textContent = 'Wählen Sie einen Vertreter für Ihr Team (' + (teamFull(me.team) || (REGIONS[me.region]||{}).name) + '). Der Vertreter erhält Zugriff auf Ihr Team.';
+  const isPL = me.role === 'projektleiter', cur0 = new Set(myOwnTeams()), myTNames = Array.from(cur0).map(t => teamName(t)).filter(Boolean);
+  $('#depinfo').textContent = 'Wählen Sie einen Vertreter für ' + (myTNames.length > 1 ? 'Ihre Teams (' + myTNames.join(', ') + ')' : 'Ihr Team (' + (myTNames[0] || teamFull(me.team) || (REGIONS[me.region]||{}).name || '–') + ')') + '. Der Vertreter erhält Zugriff auf alle Ihre Kunden und Aufträge.';
   const cur = USERS[me.u].deputy; $('#depCurrent').textContent = cur && USERS[cur] ? 'Aktueller Vertreter: ' + USERS[cur].name + (userTagShort(cur) ? ' (' + userTagShort(cur) + ')' : '') : 'Aktueller Vertreter: Keiner festgelegt';
-  const isPL = me.role === 'projektleiter', cur0 = new Set(myOwnTeams()); $('#plTeamsBox').hidden = !isPL; $('#depAllWrap').hidden = !isPL;
+  $('#plTeamsBox').hidden = !isPL; $('#depAllWrap').hidden = !isPL;
   if (isPL) {
     $('#depShowAll').checked = false;
     $('#plTeamsList').innerHTML = Object.keys(TEAMS).map(k => `<label><input type="checkbox" class="plteam" value="${k}"${cur0.has(k) ? ' checked' : ''}${k === me.team ? ' disabled' : ''}><span style="color:${teamColor(k)}">${esc(teamName(k))}</span></label>`).join('');
+    $('#plTeamsList').onchange = () => renderDepList($('#depSearch').value);
   }
-  $('#depSearch').value = ''; renderDepList(''); $('#depmodal').hidden = false;
+  $('#depList').innerHTML = ''; $('#depSearch').value = ''; renderDepList(''); $('#depmodal').hidden = false;
 };
 const myOwnTeams = () => { const set = new Set(); if (me.team && TEAMS[me.team]) set.add(me.team); ((USERS[me.u] && USERS[me.u].teams) || []).forEach(t => { if (TEAMS[t]) set.add(t); }); return Array.from(set); };
 function depItemHTML(u, currentDep) { const usr = USERS[u], isLead = usr.role !== 'tech', tag = userTagShort(u), col = usr.team ? teamColor(usr.team) : (REGIONS[usr.region] ? REGIONS[usr.region].color : '#64748b'); return `<label class="dep-item"><input type="radio" name="dep" value="${u}" ${currentDep === u ? 'checked' : ''}><span class="dep-name">${esc(usr.name)}</span><span class="dep-role${isLead ? ' lead' : ''}">${esc(userPositionLabel(u))}</span>${tag ? `<span class="dep-reg" style="background:${col}">${esc(tag)}</span>` : ''}</label>`; }
 function renderDepList(searchTerm) {
-  const q = (searchTerm || '').trim().toLowerCase(), currentDep = USERS[me.u].deputy || '';
+  const q = (searchTerm || '').trim().toLowerCase();
+  const pickedEl = document.querySelector('#depList input[name="dep"]:checked');
+  const currentDep = pickedEl ? pickedEl.value : (USERS[me.u].deputy || '');
   const matchUser = u => !q || USERS[u].name.toLowerCase().includes(q) || userPositionLabel(u).toLowerCase().includes(q) || teamFull(USERS[u].team).toLowerCase().includes(q);
   let html = `<label class="dep-item"><input type="radio" name="dep" value="" ${!currentDep ? 'checked' : ''}><span class="dep-name">– Kein Vertreter –</span></label>`;
   if (me && me.role === 'projektleiter') {
-    const showOthers = $('#depShowAll').checked;
-    const pls = Object.keys(USERS).filter(u => u !== me.u && USERS[u].role === 'projektleiter' && matchUser(u)).sort((a,b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
-    const othersLead = Object.keys(USERS).filter(u => u !== me.u && (USERS[u].role === 'lead' || USERS[u].role === 'bauleiter') && (showOthers || u === currentDep) && matchUser(u)).sort((a,b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
-    const techs = techList().filter(u => u !== me.u && (showOthers || u === currentDep) && matchUser(u)).sort((a,b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
-    if (!pls.length && !othersLead.length && !techs.length) html += '<div style="padding:12px;text-align:center;color:var(--mut);font-size:12px;">Keine passenden Projektleiter gefunden.</div>';
-    else {
+    const showAll = $('#depShowAll').checked;
+    const selTeams = new Set(Array.from(document.querySelectorAll('#plTeamsList .plteam:checked')).map(c => c.value));
+    const inSelTeams = u => {
+      const usr = USERS[u]; if (!usr) return false;
+      if (usr.team && selTeams.has(usr.team)) return true;
+      return Array.isArray(usr.teams) && usr.teams.some(t => selTeams.has(t));
+    };
+    const pool = Object.keys(USERS).filter(u => u !== me.u && USERS[u] && USERS[u].role !== 'admin' && (showAll || inSelTeams(u) || u === currentDep) && matchUser(u));
+    const pls = pool.filter(u => USERS[u].role === 'projektleiter').sort(compareUsersByTeamAndTitle);
+    const othersLead = pool.filter(u => USERS[u].role === 'lead' || USERS[u].role === 'bauleiter').sort(compareUsersByTeamAndTitle);
+    const techs = pool.filter(u => USERS[u].role === 'tech').sort(compareUsersByTeamAndTitle);
+    if (!pls.length && !othersLead.length && !techs.length) {
+      html += `<div style="padding:12px;text-align:center;color:var(--mut);font-size:12px;">${selTeams.size ? 'Keine Mitarbeiter in den ausgewählten Teams gefunden.' : 'Bitte mindestens ein Team auswählen oder „Auch Mitarbeiter aus anderen Teams anzeigen“ aktivieren.'}</div>`;
+    } else {
       if (pls.length) html += `<div class="dep-group-hd">Projektleiter (${pls.length})</div>` + pls.map(u => depItemHTML(u, currentDep)).join('');
       if (othersLead.length) html += `<div class="dep-group-hd">Bauleiter &amp; Führungskräfte (${othersLead.length})</div>` + othersLead.map(u => depItemHTML(u, currentDep)).join('');
       if (techs.length) html += `<div class="dep-group-hd">Techniker (${techs.length})</div>` + techs.map(u => depItemHTML(u, currentDep)).join('');
     }
   } else {
-    const leads = ledList().filter(u => u !== me.u && matchUser(u)).sort((a,b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
-    const techs = techList().filter(u => u !== me.u && matchUser(u)).sort((a,b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
+    const leads = Object.keys(USERS).filter(u => u !== me.u && (USERS[u].role === 'lead' || USERS[u].role === 'projektleiter' || USERS[u].role === 'bauleiter') && matchUser(u)).sort(compareUsersByTeamAndTitle);
+    const techs = techList().filter(u => u !== me.u && matchUser(u)).sort(compareUsersByTeamAndTitle);
     if (!leads.length && !techs.length) html += '<div style="padding:12px;text-align:center;color:var(--mut);font-size:12px;">Keine Treffer.</div>';
     else { if (leads.length) html += `<div class="dep-group-hd">Führungskräfte (${leads.length})</div>` + leads.map(u => depItemHTML(u, currentDep)).join(''); if (techs.length) html += `<div class="dep-group-hd">Techniker (${techs.length})</div>` + techs.map(u => depItemHTML(u, currentDep)).join(''); }
   }
@@ -2507,7 +2582,7 @@ $('#depShowAll').onchange = () => renderDepList($('#depSearch').value);
 $('#depSearch').oninput = e => renderDepList(e.target.value); $('#depCancel').onclick = () => { $('#depmodal').hidden = true; };
 $('#depSave').onclick = () => { if (!me || (me.role !== 'lead' && me.role !== 'projektleiter')) return; const checked = document.querySelector('input[name="dep"]:checked'), v = checked ? checked.value : ''; S.deps = S.deps || {}; S.deps[me.u] = v || null; USERS[me.u].deputy = v || null; me.deputy = v || null;
   if (me.role === 'projektleiter') { const tl = Array.from(document.querySelectorAll('.plteam:checked')).map(c => c.value).filter(t => t !== me.team); S.plTeams = S.plTeams || {}; S.plTeams[me.u] = tl; USERS[me.u].teams = tl; }
-  save(); $('#depmodal').hidden = true; refresh(); toast(me.role === 'projektleiter' ? 'Einstellungen gespeichert.' : (v ? 'Vertreter festgelegt: ' + tnm(v) : 'Vertreter entfernt.'), true); };
+  save(); $('#depmodal').hidden = true; refresh(); toast(me.role === 'projektleiter' ? (v ? 'Einstellungen & Vertreter gespeichert: ' + tnm(v) : 'Einstellungen gespeichert.') : (v ? 'Vertreter festgelegt: ' + tnm(v) : 'Vertreter entfernt.'), true); };
 
 function syncCompHeaders(card) { const hd = card.querySelector('.comp-col-hd'), listEl = card.querySelector('.comp-list'); if (hd && listEl) hd.hidden = listEl.children.length === 0; }
 function addCompRow(card, c = {}, focusNew = false) {
