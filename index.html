@@ -416,10 +416,10 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div id="szsub" class="hint" style="border:0;padding:0;margin:4px 0 8px"></div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><label style="margin:0;font-weight:700;color:var(--ink)">Buchungen aus der Historie auswählen</label><button type="button" class="btn ghost xs" id="szall">Alle / keine</button></div>
 <div id="szlist" class="ibs-chat-box" style="max-height:46vh"></div>
-<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><label style="margin:0 0 4px;font-weight:700;color:var(--ink)">Weiteren Techniker hinzufügen (war zusammen dabei)</label>
+<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><label style="margin:0 0 4px;font-weight:700;color:var(--ink)">Weiteren Mitarbeiter hinzufügen</label>
 <div style="display:flex;gap:6px"><select id="szextrasel" style="flex:1"></select><button type="button" class="btn sm" id="szextraadd">+ Hinzufügen</button></div>
 <div id="szextrachips" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px"></div>
-<div class="hint" style="border:0;padding:0;margin:4px 0 0">Der Techniker wird mit denselben Zeiten und Stunden wie die ausgewählten Buchungen in „Leistung“ eingetragen.</div></div>
+<div class="hint" style="border:0;padding:0;margin:4px 0 0">Der Mitarbeiter wird mit denselben Zeiten und Stunden wie die ausgewählten Buchungen in „Leistung“ eingetragen.</div></div>
 <div id="sztotal" style="margin-top:8px;font-weight:700"></div>
 <div class="err" id="szerr"></div>
 <div class="btns"><button type="button" class="btn ghost" id="szcancel">Abbrechen</button><button type="button" class="btn ok" id="szcreate">Stundenzettel (PDF) erstellen</button></div>
@@ -1866,14 +1866,13 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return; const t = a.dataset.act;
-  if (t === 'opennotif') {
+ if (t === 'opennotif') {
     const nid = +a.dataset.nid, n = (S.notifs || []).find(v => v.id === nid && v.to === (me && me.u));
     if (!n) return;
     if (!n.read) { n.read = true; save(); updateNotifBadge(); }
     $('#notifmodal').hidden = true;
     focus(n.oid, n.itemId || null, (n.kind === 'ibs_chat' || n.kind === 'new_ibs' || n.kind === 'ibs_upd') ? 'ibs' : 'war');
     if (n.kind === 'ibs_chat' && n.ibsId) openIbsChatModal(n.oid, n.ibsId);
-    else if ((n.kind === 'new_ibs' || n.kind === 'ibs_upd') && n.ibsId) openIbsModal(n.oid, n.ibsId);
   }
   else if (t === 'techcustab') { techCusTab = a.dataset.t === 'ibs' ? 'ibs' : 'war'; renderSide(); }
   else if (t === 'warsub') { warSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
@@ -2804,9 +2803,9 @@ function szUpdateTotal() {
 }
 function szRenderExtra() {
   $('#szextrachips').innerHTML = szExtra.map(u => `<span class="chip" style="display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;background:var(--soft)">${esc(tnm(u))}<button type="button" data-szrm="${esc(u)}" style="border:0;background:none;cursor:pointer;font-size:14px;line-height:1">×</button></span>`).join('');
-  const a = ibsById(szAid), mem = a ? ibsMembers(a) : [], all = Object.keys(USERS).filter(u => isTechLike(USERS[u]));
-  const opts = Array.from(new Set(mem.concat(all))).filter(u => !szExtra.includes(u));
-  $('#szextrasel').innerHTML = '<option value="">— Techniker wählen —</option>' + opts.map(u => `<option value="${esc(u)}">${esc(tnm(u))}</option>`).join('');
+  const a = ibsById(szAid), mem = a ? ibsMembers(a) : [], booked = a ? szEntries(a).map(e => e.who) : [];
+  const opts = Array.from(new Set(mem.concat(booked))).filter(u => u && (!me || u !== me.u) && !szExtra.includes(u));
+  $('#szextrasel').innerHTML = '<option value="">— Mitarbeiter wählen —</option>' + opts.map(u => `<option value="${esc(u)}">${esc(tnm(u))}</option>`).join('');
 }
 function openStundenzettelModal(aid) {
   const a = ibsById(aid), o = a && byId(a.o); if (!a || !o) return;
