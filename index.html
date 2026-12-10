@@ -522,6 +522,7 @@ window.addEventListener('storage', e => {
 
 const WCOL = { over:'#dc2626', urg:'#f97316', soon:'#eab308', ok:'#16a34a', normal:'#94a3b8' };
 const UNASS_COL = '#7C6EE6';
+const TEAM_BLUE = '#2563eb';
 const worstState = sts => sts.indexOf('over') >= 0 ? 'over' : sts.indexOf('urg') >= 0 ? 'urg' : sts.indexOf('soon') >= 0 ? 'soon' : sts.length ? 'ok' : 'normal';
 const CAT_ORDER = ['BMA', 'EMA', 'ELA', 'Comfort'];
 const randAsset = () => String(Math.floor(10000000 + Math.random() * 90000000));
@@ -1062,12 +1063,11 @@ function markerState(o) {
     }
     const myTechSet = new Set(leadTechs()), myIts = itemsOf(o).filter(x => myTechSet.has(itemTech(x)));
     const belongsToMyTeam = (o.team && myTeams().includes(o.team)) || myIts.length > 0 || isDeputyCustomer(o);
-    if (unass) {
-      return { mode: belongsToMyTeam ? 'full' : 'faded', color: UNASS_COL, blink: belongsToMyTeam ? 'blink-2s' : '' };
-    }
     if (belongsToMyTeam) {
-      const assIts = itemsOf(o).filter(x => !!itemTech(x)), wst = worstState((myIts.length ? myIts : assIts).map(istate)) || 'normal';
-      return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
+      return { mode: 'full', color: TEAM_BLUE, blink: unass ? 'blink-2s' : '' };
+    }
+    if (unass) {
+      return { mode: 'faded', color: UNASS_COL, blink: '' };
     }
     const assIts = itemsOf(o).filter(x => !!itemTech(x)), wst = worstState((assIts.length ? assIts : itemsOf(o)).map(istate)) || 'normal';
     return { mode: 'faded', color: WCOL[wst] || WCOL.normal, blink: '' };
@@ -1106,7 +1106,7 @@ function renderLegend() {
   const dot = (c, t, op) => `<span><i style="background:${c}${op ? ';opacity:' + op : ''}"></i>${t}</span>`;
   let extra = dot(UNASS_COL, 'nicht zugewiesen (blinkt)');
   if (me && me.role === 'tech') extra = dot('#007f86', 'IBS-Auftrag') + dot('#9ca3af', 'anderer Techniker / nicht zugewiesen');
-  else if (me && (me.role === 'lead' || plLimited())) extra = leadTechFilter ? dot('#9ca3af', 'nicht ausgewählt / nicht zugewiesen') : (dot(UNASS_COL, 'nicht zugewiesen (blinkt)') + dot('#64748b', 'andere Teams (70% fade)', '.55'));
+  else if (me && (me.role === 'lead' || plLimited())) extra = leadTechFilter ? dot('#9ca3af', 'nicht ausgewählt / nicht zugewiesen') : (dot(TEAM_BLUE, 'eigenes Team') + dot(UNASS_COL, 'nicht zugewiesen') + dot('#64748b', 'andere Teams (fade)', '.52'));
   $('#legend').innerHTML = dot(WCOL.ok, 'alles in Ordnung') + dot(WCOL.soon, 'fällig in ≤ 14 Tg.') + dot(WCOL.urg, 'fällig in ≤ 5 Tg. (blinkt langsam)') + dot(WCOL.over, 'überfällig (blinkt)') + extra;
 }
 function itemSearchStr(x, o) { const replNames = irepls(x).map(c => c.name).join(' '); return [o.n, o.a, o.eq, teamFull(o.team), x.name, x.bldg, x.cat, x.contractNo, x.eq, x.asset, x.email, x.tel, replNames].concat(Object.values(x.ord || {})).filter(Boolean).join(' ').toLowerCase(); }
