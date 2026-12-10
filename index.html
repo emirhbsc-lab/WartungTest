@@ -255,7 +255,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
   <label for="remail">E-Mail *</label><input id="remail" type="email" autocomplete="email" placeholder="name@firma.de">
   <label for="rpw">Passwort (mind. 6 Zeichen) *</label><input id="rpw" type="password" autocomplete="new-password">
   <label>Tätigkeit / Fachbereich (nur für Techniker) *</label>
-  <div class="spec-grid"><label class="spec-chk"><input type="checkbox" class="rspec" value="BMA" checked> BMA</label><label class="spec-chk"><input type="checkbox" class="rspec" value="EMA"> EMA</label><label class="spec-chk"><input type="checkbox" class="rspec" value="Comfort"> Comfort</label></div>
+  <div class="spec-grid"><label class="spec-chk"><input type="checkbox" class="rspec" value="BMA" checked> BMA</label><label class="spec-chk"><input type="checkbox" class="rspec" value="EMA"> EMA</label><label class="spec-chk"><input type="checkbox" class="rspec" value="ELA"> ELA</label><label class="spec-chk"><input type="checkbox" class="rspec" value="Comfort"> Comfort</label></div>
   <label for="rreg">Team *</label><select id="rreg"></select>
   <div class="err" id="rerr"></div><div class="okmsg" id="rok"></div>
   <button class="btn ok" id="rgo" style="width:100%">Als Techniker registrieren</button>
@@ -343,7 +343,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div id="usersmodal" class="ov" hidden><div class="lbox ubox">
 <button class="x" id="uxclose">×</button>
 <div class="brand" style="font-size:16px">Benutzer &amp; Freigaben (Admin)</div>
-<div class="hint" style="border:0;margin:4px 0 8px;padding:0">Registrierte Benutzer freigeben und Fachbereich (<b>BMA</b>, <b>EMA</b>, <b>Comfort</b>), <b>Chef</b> / <b>Projektleiter</b> / <b>Bauleiter</b> / <b>Admin</b> sowie das <b>Team</b> (VOP / TOP) verwalten.</div>
+<div class="hint" style="border:0;margin:4px 0 8px;padding:0">Registrierte Benutzer freigeben und Fachbereich (<b>BMA</b>, <b>EMA</b>, <b>ELA</b>, <b>Comfort</b>), <b>Chef</b> / <b>Projektleiter</b> / <b>Bauleiter</b> / <b>Admin</b> sowie das <b>Team</b> (VOP / TOP) verwalten.</div>
 <input type="search" id="usersSearch" class="search-input" placeholder="Benutzer suchen: Name, GID-Nummer oder E-Mail …" autocomplete="off">
 <div id="usersBody"></div>
 <div class="btns"><button type="button" class="btn ghost" id="uclose">Schließen</button></div>
@@ -453,7 +453,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="three"><div><label for="cn">Kunde / Objektname *</label><input id="cn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="cteam">Team (optional)</label><select id="cteam"></select></div><div><label for="creg">Region *</label><select id="creg"></select></div></div>
 <label for="ca">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="ca" placeholder="z. B. Musterstraße 10, 20095 Hamburg"><button type="button" class="btn ghost sm" id="cgeo">Auf Karte suchen</button></div>
 <div class="two"><div><label for="cla">Breitengrad (Lat)</label><input id="cla" type="number" step="0.0001"></div><div><label for="clo">Längengrad (Lon)</label><input id="clo" type="number" step="0.0001"></div></div>
-<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label style="margin:0;font-weight:700;color:var(--ink)">Wartungsverträge / Anlagen *</label><div class="add-bar"><button type="button" class="btn ghost sm" data-addcat="BMA">+ BMA</button><button type="button" class="btn ghost sm" data-addcat="EMA">+ EMA</button><button type="button" class="btn ghost sm" data-addcat="Comfort">+ Comfort</button></div></div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label style="margin:0;font-weight:700;color:var(--ink)">Wartungsverträge / Anlagen *</label><div class="add-bar"><button type="button" class="btn ghost sm" data-addcat="BMA">+ BMA</button><button type="button" class="btn ghost sm" data-addcat="EMA">+ EMA</button><button type="button" class="btn ghost sm" data-addcat="ELA">+ ELA</button><button type="button" class="btn ghost sm" data-addcat="Comfort">+ Comfort</button></div></div>
 <div class="ci-wrap" id="citems"></div><div class="err" id="cerr"></div>
 <div class="btns"><button class="btn danger" id="cdel" hidden style="margin-right:auto">Kunde löschen</button><button class="btn ghost" id="ccancel">Abbrechen</button><button class="btn ok" id="csave">Speichern</button></div>
 </div></div>
@@ -523,7 +523,7 @@ window.addEventListener('storage', e => {
 const WCOL = { over:'#dc2626', urg:'#f97316', soon:'#eab308', ok:'#16a34a', normal:'#94a3b8' };
 const UNASS_COL = '#7C6EE6';
 const worstState = sts => sts.indexOf('over') >= 0 ? 'over' : sts.indexOf('urg') >= 0 ? 'urg' : sts.indexOf('soon') >= 0 ? 'soon' : sts.length ? 'ok' : 'normal';
-const CAT_ORDER = ['BMA', 'EMA', 'Comfort'];
+const CAT_ORDER = ['BMA', 'EMA', 'ELA', 'Comfort'];
 const randAsset = () => String(Math.floor(10000000 + Math.random() * 90000000));
 const randContract = () => 'WV-' + String(Math.floor(100000 + Math.random() * 900000));
 const addMonths = (t, m) => { const d = new Date(t); d.setMonth(d.getMonth() + m); return d.getTime(); };
@@ -574,7 +574,7 @@ const BASE_USERS = {
   fk_nds:{role:'lead',name:'U. Lindner',region:'HH',team:'TOP_2_1'}, tech_nds:{role:'tech',name:'A. Zimmermann',region:'HH',team:'TOP_2_1',spec:['BMA','EMA','Comfort']}
 };
 let USERS = {}, ALL_PROFILES = [];
-const ZN = { BMA:'Brandmelderzentrale', EMA:'Einbruchmeldezentrale', Comfort:'Comfort-Leittechnik' };
+const ZN = { BMA:'Brandmelderzentrale', EMA:'Einbruchmeldezentrale', ELA:'Elektroakustische Anlage', Comfort:'Comfort-Leittechnik' };
 const BASE = [
 [1,'Siemens AG, Niederlassung Hamburg','Lindenplatz 2, 20099 Hamburg',53.5557,10.0143,'1000101','BMA EMA Comfort','HH'],
 [2,'Bürogebäude HafenCity','Musterweg 5, 20457 Hamburg',53.541,9.99,'1000102','BMA Comfort','HH'],
@@ -775,7 +775,7 @@ function hasUrgentRepl(x) { return irepls(x).some(c => replState(c) !== 'ok'); }
 function leadTitle(uOrObj) { const usr = typeof uOrObj === 'string' ? USERS[uOrObj] : uOrObj; if (!usr) return 'Chef / Führungskraft'; const sp = Array.isArray(usr.spec) ? usr.spec : []; return (usr.role === 'projektleiter' || sp.includes('Projektleiter')) ? 'Projektleiter' : (usr.role === 'bauleiter' || sp.includes('Bauleiter')) ? 'Bauleiter' : 'Chef / Führungskraft'; }
 function techShortSpec(u) { const usr = USERS[u]; if (!usr || usr.role !== 'tech') return ''; const sp = Array.isArray(usr.spec) ? usr.spec.filter(s => CAT_ORDER.includes(s)) : []; return sp.length ? sp.join('/') : 'Techniker'; }
 function techCoversCat(u, cat) { const usr = USERS[u]; if (!usr) return true; const sp = Array.isArray(usr.spec) ? usr.spec.filter(c => CAT_ORDER.includes(c)) : []; return !sp.length || sp.includes(cat); }
-function techSpecLabel(u) { const usr = USERS[u]; if (!usr || usr.role !== 'tech') return ''; const sp = Array.isArray(usr.spec) ? usr.spec.filter(s => CAT_ORDER.includes(s)) : []; return (!sp.length || sp.length >= 3) ? 'Techniker' : 'Techniker · ' + sp.join('/'); }
+function techSpecLabel(u) { const usr = USERS[u]; if (!usr || usr.role !== 'tech') return ''; const sp = Array.isArray(usr.spec) ? usr.spec.filter(s => CAT_ORDER.includes(s)) : []; return (!sp.length || sp.length >= CAT_ORDER.length) ? 'Techniker' : 'Techniker · ' + sp.join('/'); }
 function userPositionLabel(u) {
   const usr = USERS[u] || BASE_USERS[u]; if (!usr) return 'Mitarbeiter';
   if (usr.role === 'admin') return 'Admin';
@@ -1145,9 +1145,13 @@ function calHTML(u) {
 }
 
 function renderTree(q) {
-  if (!q && me && me.role === 'tech') { $('#list').innerHTML = `<div class="empty" style="padding:24px 12px"><b style="display:block;color:var(--ink);margin-bottom:5px">Kundensuche</b>Geben Sie oben Kundenname, Adresse, Vertrag-Nr., EQ- oder Asset-Nr. ein.</div>`; return; }
+  if (!q && me && me.role === 'tech') { $('#list').innerHTML = `<div class="empty" style="padding:24px 12px"><b style="display:block;color:var(--ink);margin-bottom:5px">Suche</b>Geben Sie oben Kunde, Mitarbeiter, Adresse, Vertrag-Nr., EQ- oder Asset-Nr. ein.</div>`; return; }
   const list = custListFor(q).slice(0, 60);
-  $('#list').innerHTML = list.length ? custCardsHTML(list) : '<div class="empty">Keine Treffer.</div>';
+  const people = q ? Object.keys(USERS).filter(u => USERS[u] && memberMatches(u, q)).sort((x, y) => USERS[x].name.localeCompare(USERS[y].name, 'de')) : [];
+  const pHtml = people.length ? `<div style="padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut)">Mitarbeiter (${people.length})</div>` + people.slice(0, 20).map(u => `<details class="user-node" style="margin-bottom:4px"><summary style="padding:7px 10px;cursor:pointer"><b>${esc(USERS[u].name)}</b> <span style="font-size:11px;color:var(--mut)">${esc(userPositionLabel(u))}</span></summary>${techContactHTML(u)}</details>`).join('') : '';
+  const cHtml = list.length ? (people.length ? '<div style="padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut)">Kunden</div>' : '') + custCardsHTML(list) : '';
+  const nameHit = people.some(u => USERS[u].name.toLowerCase().includes(q));
+  $('#list').innerHTML = (nameHit ? pHtml + cHtml : cHtml + pHtml) || '<div class="empty">Keine Treffer.</div>';
 }
 
 const expandedTL = new Set(), expandedTLC = new Set(), expandedCustInfo = new Set();
@@ -1407,7 +1411,7 @@ function renderSide() {
   $('#tWar').className = tab === 'war' ? 'on' : ''; $('#tCus').className = tab === 'cus' ? 'on' : ''; $('#tHeu').className = tab === 'heu' ? 'on' : ''; $('#tRep').className = tab === 'rep' ? 'on' : '';
   $('#tWar').textContent = 'Suche'; $('#tCus').textContent = (me && me.role !== 'tech') ? 'Team (' + viewTeamMembers(false).length + ')' : 'Kunden (' + OBJ.filter(o => isOwnRegion(o)).length + ')';
   $('#tHeu').textContent = 'Buchungen (' + visibleWipEntries().length + ')'; $('#tRep').textContent = 'Bericht';
-  $('#q').placeholder = (tab === 'cus' && me && me.role !== 'tech') ? 'Alle Teams: Name, Position, Team oder freie Wartung …' : (tab === 'war' ? 'Kunden suchen: Name, Adresse, Vertrag, EQ, Asset-Nr. …' : 'Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …');
+  $('#q').placeholder = (tab === 'cus' && me && me.role !== 'tech') ? 'Alle Teams: Name, Position, Team oder freie Wartung …' : (tab === 'war' ? 'Suchen: Kunde, Mitarbeiter, Adresse, Vertrag, EQ, Asset-Nr. …' : 'Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …');
   const q = (tabSearch[tab] || '').trim().toLowerCase();
   const tsBox = $('#techSubTabs');
   if (tsBox) {
@@ -1628,7 +1632,7 @@ async function registerUser() {
   $('#rerr').textContent = ''; $('#rok').textContent = ''; if (!USE_SUPABASE || !sb) { $('#rerr').textContent = 'Supabase ist nicht konfiguriert.'; return; }
   const fname = $('#rfname').value.trim(), lname = $('#rlname').value.trim(), email = $('#remail').value.trim(), pw = $('#rpw').value, team = $('#rreg').value || 'TOP_2_2', region = teamRegion(team), specs = Array.from($$('.rspec:checked')).map(c => c.value);
   if (!fname || !lname || !email || pw.length < 6) { $('#rerr').textContent = 'Bitte Vorname, Nachname, E-Mail und Passwort (mind. 6 Zeichen) ausfüllen.'; return; }
-  if (!specs.length) { $('#rerr').textContent = 'Bitte mindestens eine Tätigkeit (BMA, EMA oder Comfort) auswählen.'; return; }
+  if (!specs.length) { $('#rerr').textContent = 'Bitte mindestens eine Tätigkeit (BMA, EMA, ELA oder Comfort) auswählen.'; return; }
   if (!team || !TEAMS[team]) { $('#rerr').textContent = 'Bitte ein Team auswählen.'; return; }
   $('#rgo').disabled = true; const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { first_name: fname, last_name: lname, name: fname + ' ' + lname, spec: specs.concat('TEAM:' + team), region, team, pw_set: true } } }); $('#rgo').disabled = false;
   if (error) { $('#rerr').textContent = 'Registrierung fehlgeschlagen: ' + error.message; return; }
@@ -1690,22 +1694,24 @@ function profilePresetValue(p) {
   const np = normProfile(p);
   if (np.role === 'admin') return 'admin'; if (np.role === 'projektleiter') return 'projektleiter'; if (np.role === 'bauleiter') return 'bauleiter';
   if (np.role === 'lead') return 'lead';
-  const sp = np.spec, hasB = sp.includes('BMA'), hasE = sp.includes('EMA'), hasC = sp.includes('Comfort');
-  if (hasB && hasE && hasC) return 'all'; if (hasB && hasE) return 'bma_ema'; if (hasB && hasC) return 'bma_comfort'; if (hasE && hasC) return 'ema_comfort';
-  if (hasE) return 'ema'; if (hasC) return 'comfort'; return 'bma';
+  const have = CAT_ORDER.filter(c => np.spec.includes(c));
+  return have.length === CAT_ORDER.length ? 'all' : (have.join('_').toLowerCase() || 'bma');
 }
 function presetToRoleSpec(val) {
-  if (val === 'admin') return { role:'admin', spec:['BMA','EMA','Comfort'] };
-  if (val === 'lead') return { role:'lead', spec:['BMA','EMA','Comfort'] };
+  if (val === 'admin') return { role:'admin', spec:CAT_ORDER.slice() };
+  if (val === 'lead') return { role:'lead', spec:CAT_ORDER.slice() };
   if (val === 'projektleiter') return { role:'lead', spec:['Projektleiter'] };
   if (val === 'bauleiter') return { role:'lead', spec:['Bauleiter'] };
-  if (val === 'all') return { role:'tech', spec:['BMA','EMA','Comfort'] };
-  if (val === 'bma_ema') return { role:'tech', spec:['BMA','EMA'] };
-  if (val === 'bma_comfort') return { role:'tech', spec:['BMA','Comfort'] };
-  if (val === 'ema_comfort') return { role:'tech', spec:['EMA','Comfort'] };
-  if (val === 'ema') return { role:'tech', spec:['EMA'] };
-  if (val === 'comfort') return { role:'tech', spec:['Comfort'] };
-  return { role:'tech', spec:['BMA'] };
+  if (val === 'all') return { role:'tech', spec:CAT_ORDER.slice() };
+  const spec = CAT_ORDER.filter(c => String(val).split('_').includes(c.toLowerCase()));
+  return { role:'tech', spec: spec.length ? spec : ['BMA'] };
+}
+function techOptionsHTML(preset) {
+  const combos = [];
+  for (let m = 1; m < (1 << CAT_ORDER.length) - 1; m++) combos.push(CAT_ORDER.filter((c, i) => m & (1 << i)));
+  combos.sort((a, b) => a.length - b.length || CAT_ORDER.indexOf(a[0]) - CAT_ORDER.indexOf(b[0]));
+  const opt = (v, l) => `<option value="${v}"${preset === v ? ' selected' : ''}>Techniker – ${l}</option>`;
+  return combos.map(c => opt(c.join('_').toLowerCase(), c.join(' &amp; '))).join('') + opt('all', 'Alle (' + CAT_ORDER.join('/') + ')');
 }
 function profileFuncLabel(p) {
   const np = normProfile(p);
@@ -1714,7 +1720,7 @@ function profileFuncLabel(p) {
   if (np.role === 'bauleiter') return 'Bauleiter';
   if (np.role === 'lead') return 'Chef / Führungskraft';
   const sp = np.spec.filter(s => CAT_ORDER.includes(s));
-  return (!sp.length || sp.length >= 3) ? 'Techniker' : 'Techniker · ' + sp.join('/');
+  return (!sp.length || sp.length >= CAT_ORDER.length) ? 'Techniker' : 'Techniker · ' + sp.join('/');
 }
 function userCardHTML(p) {
   const preset = profilePresetValue(p), np = normProfile(p), meta = userMeta(p.id);
@@ -1741,9 +1747,9 @@ function userCardHTML(p) {
         <input class="u-tel" type="tel" value="${esc(meta.tel || '')}" placeholder="Telefon">
       </div>
       <div class="u-ctrls">
-        <select class="u-role-sel"><option value="bma"${preset==='bma'?' selected':''}>Techniker – BMA</option><option value="ema"${preset==='ema'?' selected':''}>Techniker – EMA</option><option value="comfort"${preset==='comfort'?' selected':''}>Techniker – Comfort</option><option value="bma_ema"${preset==='bma_ema'?' selected':''}>Techniker – BMA &amp; EMA</option><option value="bma_comfort"${preset==='bma_comfort'?' selected':''}>Techniker – BMA &amp; Comfort</option><option value="ema_comfort"${preset==='ema_comfort'?' selected':''}>Techniker – EMA &amp; Comfort</option><option value="all"${preset==='all'?' selected':''}>Techniker – Alle (BMA/EMA/Comfort)</option><option value="lead"${preset==='lead'?' selected':''}>Chef / Führungskraft</option><option value="projektleiter"${preset==='projektleiter'?' selected':''}>Projektleiter</option><option value="bauleiter"${preset==='bauleiter'?' selected':''}>Bauleiter</option><option value="admin"${preset==='admin'?' selected':''}>Admin</option></select>
+        <select class="u-role-sel"${np.role==='admin' ? ' disabled title="Admin-Rolle ist geschützt"' : ''}>${techOptionsHTML(preset)}<option value="lead"${preset==='lead'?' selected':''}>Chef / Führungskraft</option><option value="projektleiter"${preset==='projektleiter'?' selected':''}>Projektleiter</option><option value="bauleiter"${preset==='bauleiter'?' selected':''}>Bauleiter</option><option value="admin"${preset==='admin'?' selected':''}>Admin</option></select>
         <select class="u-reg-sel">${teamOptionsHTML(curTeam, true)}</select>
-        <div class="u-acts">${isPend ? `<button type="button" class="btn xs ok" data-uact="approve">✓ Freigeben</button><button type="button" class="btn xs danger" data-uact="reject">✕ Ablehnen</button>` : `<button type="button" class="btn xs" data-uact="approve">Speichern</button>${p.id !== me.u && !isRej ? `<button type="button" class="btn xs danger" data-uact="reject">Sperren</button>` : ''}`}</div>
+        <div class="u-acts">${isPend ? `<button type="button" class="btn xs ok" data-uact="approve">✓ Freigeben</button><button type="button" class="btn xs danger" data-uact="reject">✕ Ablehnen</button>` : `<button type="button" class="btn xs" data-uact="approve">Speichern</button>${p.id !== me.u && !isRej && np.role !== 'admin' ? `<button type="button" class="btn xs danger" data-uact="reject">Sperren</button>` : ''}`}</div>
       </div>
     </div>
   </div>`;
@@ -1786,6 +1792,8 @@ $('#usersBody').addEventListener('click', async e => {
   const { role, spec } = presetToRoleSpec(card.querySelector('.u-role-sel').value), teamVal = card.querySelector('.u-reg-sel').value;
   const regionVal = (teamVal && TEAMS[teamVal]) ? teamRegion(teamVal) : 'HH', finalSpec = teamVal ? spec.concat('TEAM:' + teamVal) : spec;
   btn.disabled = true;
+  const target = ALL_PROFILES.find(p => String(p.id) === uid), isAdm = !!target && normProfile(target).role === 'admin';
+  if (isAdm && (act === 'reject' || role !== 'admin')) { btn.disabled = false; toast('Admins können nicht gesperrt oder herabgestuft werden.'); renderUsersModal(); return; }
   const patch = act === 'reject' ? { status:'rejected' } : Object.assign({ status:'approved', role, spec:finalSpec, region:regionVal }, nameVal ? { name:nameVal } : {});
   const { error } = await sb.from('profiles').update(patch).eq('id', uid); btn.disabled = false;
   if (error) { toast('Fehler beim Speichern: ' + error.message); return; }
@@ -2408,7 +2416,7 @@ function ibsNotify(a, txt) {
     if (to && (!me || to !== me.u)) pushNotif(to, 'ibs_upd', o.id, null, 'IBS-Auftrag', `${o.n} · ${a.title} · ${txt}`, a.id);
   });
 }
-function ibsSetStatus(a, k) { a.status = k; if (k !== 'ibs') a.back = false; ibsNotify(a, (IBS_ST[k] || ['Offen'])[0]); save(); renderDetail(); }
+function ibsSetStatus(a, k) { if ((a.status || 'offen') === k) return; if (!confirm('Status von „' + a.title + '“ wirklich auf „' + (IBS_ST[k] || ['Offen'])[0] + '“ ändern?')) { renderDetail(); return; } a.status = k; if (k !== 'ibs') a.back = false; ibsNotify(a, (IBS_ST[k] || ['Offen'])[0]); save(); renderDetail(); }
 let ibsBackCtx = 0;
 function openIbsBack(id) {
   const a = (S.ibs || []).find(v => v.id === id); if (!a) return;
@@ -2848,7 +2856,7 @@ function generateStundenzettelPDF(a, o, rows, extra) {
   rows.forEach(e => { const [t0, t1] = tOf(e); [e.who].concat(extra.filter(u => u !== e.who)).forEach(u => lines.push({ u, t0, t1, h: e.h || 0 })); });
   const kundeLines = [o.n || ''], parts = String(o.a || '').split(',').map(x => x.trim()).filter(Boolean);
   if (parts.length > 1) { kundeLines.push(parts.slice(0, -1).join(', ')); kundeLines.push(parts[parts.length - 1]); } else if (parts[0]) kundeLines.push(parts[0]);
-  const datum = fdate2(Math.min.apply(null, rows.map(e => tOf(e)[0])));
+  const datum = fdate2(Date.now());
   const notes = []; rows.forEach(e => { const n = String(e.note || '').trim(); if (n && !notes.includes(n)) notes.push(n); });
   const fit = (txt, w, size, min) => { let sz = size; doc.setFontSize(sz); while (sz > (min || 6) && doc.getTextWidth(txt) > w) { sz -= 0.5; doc.setFontSize(sz); } return sz; };
   const put = (txt, x, y, w, size) => { txt = String(txt == null ? '' : txt); if (!txt) return; let sz = fit(txt, w, size || 9, 6); if (doc.getTextWidth(txt) > w) { while (txt.length > 1 && doc.getTextWidth(txt + '…') > w) txt = txt.slice(0, -1); txt += '…'; } doc.text(txt, x, y); };
@@ -2941,10 +2949,10 @@ function addCItemRow(opts = {}) {
   const iv = opts.interval != null ? Number(opts.interval) : 3, iid = opts.id ? String(opts.id) : '', istHours = opts.ist != null ? opts.ist : 0, selTech = (opts.tech && USERS[opts.tech]) ? opts.tech : '';
   const techOpts = `<option value=""${!selTech ? ' selected' : ''}>Nicht zugewiesen</option>` + techList().map(u => `<option value="${u}"${selTech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('');
   const card = document.createElement('div'); card.className = 'ci-card'; if (iid) card.dataset.iid = iid;
-  card.innerHTML = `<button type="button" class="ci-rm" title="Entfernen">×</button><div class="ci-grid"><div><label>Kategorie *</label><select class="ci-cat"><option value="BMA"${cat==='BMA'?' selected':''}>BMA</option><option value="EMA"${cat==='EMA'?' selected':''}>EMA</option><option value="Comfort"${cat==='Comfort'?' selected':''}>Comfort</option></select></div><div><label>Gebäude</label><input class="ci-bldg" value="${esc(opts.bldg != null ? opts.bldg : 'Gebäude A')}"></div></div><div class="ci-grid"><div><label>Anlagenname / Bezeichnung *</label><input class="ci-name" value="${esc(opts.name != null ? opts.name : `${ZN[cat] || cat} ${cnt}`)}"></div><div><label>Wartungsvertrag-Nr. *</label><input class="ci-cno" value="${esc(opts.contractNo != null ? opts.contractNo : randContract())}"></div></div><div class="ci-grid"><div><label>EQ-Nr. *</label><input class="ci-eq" value="${esc(opts.eq != null ? opts.eq : String(1000200 + $('#citems').children.length + 1))}"></div><div><label>Asset-Nr. *</label><input class="ci-asset" value="${esc(opts.asset != null ? opts.asset : randAsset())}"></div></div><div class="ci-grid"><div><label>E-Mail (Vertrag)</label><input class="ci-email" type="email" value="${esc(opts.email || '')}"></div><div><label>Telefon (Vertrag)</label><input class="ci-tel" type="tel" value="${esc(opts.tel || '')}"></div></div><details class="ci-ord"${(!iid || Object.keys(opts.ord || {}).length) ? ' open' : ''}><summary>Auftragsdaten (nur Admin, für Techniker schreibgeschützt)</summary><div class="ci-grid">${ORD_FIELDS.map(([k, l]) => `<div><label>${l}${k === 'titel' ? ' *' : ''}</label><input class="co-${k}" value="${esc((opts.ord || {})[k] || '')}"></div>`).join('')}</div></details><div class="ci-grid"><div><label>Soll (h) *</label><input class="ci-soll" type="number" min="0.5" max="500" step="0.5" value="${esc(opts.soll != null ? opts.soll : 12)}"></div><div><label>Techniker (fest)</label><select class="ci-tech">${techOpts}</select></div></div><div class="ci-grid"><div><label>Prüfintervall *</label><select class="ci-iv"><option value="3"${iv===3?' selected':''}>3 Monate</option><option value="6"${iv===6?' selected':''}>6 Monate</option><option value="9"${iv===9?' selected':''}>9 Monate</option><option value="12"${iv===12?' selected':''}>Jährlich (12 Monate)</option></select></div><div><label>Fällig am *</label><input class="ci-due" type="date" value="${esc(fmtDateInput(opts.due || addMonths(Date.now(), iv)))}"></div></div><div class="comp-sec"><div class="comp-sec-hd"><span>Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list"></div></div>${iid ? `<div class="ci-ist">Bestehender Vertrag · Bereits gebucht: <b>${fh(istHours)}</b></div>` : ''}`;
+  card.innerHTML = `<button type="button" class="ci-rm" title="Entfernen">×</button><div class="ci-grid"><div><label>Kategorie *</label><select class="ci-cat"><option value="BMA"${cat==='BMA'?' selected':''}>BMA</option><option value="EMA"${cat==='EMA'?' selected':''}>EMA</option><option value="ELA"${cat==='ELA'?' selected':''}>ELA</option><option value="Comfort"${cat==='Comfort'?' selected':''}>Comfort</option></select></div><div><label>Gebäude</label><input class="ci-bldg" value="${esc(opts.bldg != null ? opts.bldg : 'Gebäude A')}"></div></div><div class="ci-grid"><div><label>Anlagenname / Bezeichnung *</label><input class="ci-name" value="${esc(opts.name != null ? opts.name : `${ZN[cat] || cat} ${cnt}`)}"></div><div><label>Wartungsvertrag-Nr. *</label><input class="ci-cno" value="${esc(opts.contractNo != null ? opts.contractNo : randContract())}"></div></div><div class="ci-grid"><div><label>EQ-Nr. *</label><input class="ci-eq" value="${esc(opts.eq != null ? opts.eq : String(1000200 + $('#citems').children.length + 1))}"></div><div><label>Asset-Nr. *</label><input class="ci-asset" value="${esc(opts.asset != null ? opts.asset : randAsset())}"></div></div><div class="ci-grid"><div><label>E-Mail (Vertrag)</label><input class="ci-email" type="email" value="${esc(opts.email || '')}"></div><div><label>Telefon (Vertrag)</label><input class="ci-tel" type="tel" value="${esc(opts.tel || '')}"></div></div><details class="ci-ord"${(!iid || Object.keys(opts.ord || {}).length) ? ' open' : ''}><summary>Auftragsdaten (nur Admin, für Techniker schreibgeschützt)</summary><div class="ci-grid">${ORD_FIELDS.map(([k, l]) => `<div><label>${l}${k === 'titel' ? ' *' : ''}</label><input class="co-${k}" value="${esc((opts.ord || {})[k] || '')}"></div>`).join('')}</div></details><div class="ci-grid"><div><label>Soll (h) *</label><input class="ci-soll" type="number" min="0.5" max="500" step="0.5" value="${esc(opts.soll != null ? opts.soll : 12)}"></div><div><label>Techniker (fest)</label><select class="ci-tech">${techOpts}</select></div></div><div class="ci-grid"><div><label>Prüfintervall *</label><select class="ci-iv"><option value="3"${iv===3?' selected':''}>3 Monate</option><option value="6"${iv===6?' selected':''}>6 Monate</option><option value="9"${iv===9?' selected':''}>9 Monate</option><option value="12"${iv===12?' selected':''}>Jährlich (12 Monate)</option></select></div><div><label>Fällig am *</label><input class="ci-due" type="date" value="${esc(fmtDateInput(opts.due || addMonths(Date.now(), iv)))}"></div></div><div class="comp-sec"><div class="comp-sec-hd"><span>Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list"></div></div>${iid ? `<div class="ci-ist">Bestehender Vertrag · Bereits gebucht: <b>${fh(istHours)}</b></div>` : ''}`;
   (opts.repl || []).forEach(c => addCompRow(card, c, false)); syncCompHeaders(card); card.querySelector('.comp-plus').onclick = () => addCompRow(card, { name:'', installed:Date.now(), next:'' }, true);
   const selCat = card.querySelector('.ci-cat'), inpName = card.querySelector('.ci-name');
-  selCat.onchange = () => { if (/^(Brandmelderzentrale|Einbruchmeldezentrale|Comfort-Leittechnik)\s+\d+$/.test(inpName.value.trim())) { const n2 = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s !== selCat && s.value === selCat.value).length + 1; inpName.value = (ZN[selCat.value] || selCat.value) + ' ' + n2; } };
+  selCat.onchange = () => { if (/^(Brandmelderzentrale|Einbruchmeldezentrale|Elektroakustische Anlage|Comfort-Leittechnik)\s+\d+$/.test(inpName.value.trim())) { const n2 = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s !== selCat && s.value === selCat.value).length + 1; inpName.value = (ZN[selCat.value] || selCat.value) + ' ' + n2; } };
   card.querySelector('.ci-iv').onchange = e => { if (!iid) card.querySelector('.ci-due').value = fmtDateInput(addMonths(Date.now(), parseInt(e.target.value, 10) || 3)); };
   card.querySelector('.ci-rm').onclick = () => { if ($('#citems').children.length <= 1) { $('#cerr').textContent = 'Mindestens ein Wartungsvertrag erforderlich.'; return; } if (iid && istHours > 0 && !confirm('Auf diesem Vertrag sind bereits Stunden gebucht. Trotzdem entfernen?')) return; card.remove(); };
   $('#citems').appendChild(card); return card;
