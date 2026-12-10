@@ -472,7 +472,7 @@ let RECOVERY_MODE = /type=recovery/.test(location.hash + '&' + location.search);
 
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const KEY = 'servicemap_wartung_v15', DAY = 86400000, SOON = 14, URG = 5, REPL_SOON = 30, ALLOWED_PAUSE = [15, 30, 45, 60];
+const KEY = 'servicemap_wartung_v16', DAY = 86400000, SOON = 14, URG = 5, REPL_SOON = 30, ALLOWED_PAUSE = [15, 30, 45, 60];
 const SESSION_MAX_MS = 12 * 3600000, LOGIN_TS_KEY = 'sm_login_ts';
 let sessionWatchTimer = null;
 function setLoginTs(uid) {
@@ -565,49 +565,49 @@ const teamOptionsHTML = (selVal, includeEmpty = false) =>
 
 const BASE_USERS = {
   admin:{role:'admin',name:'Admin (Administrator)'},
-  fk_shn:{role:'lead',name:'K. Fischer',region:'KI',team:'TOP_2_3'}, tech_shn:{role:'tech',name:'M. Petersen',region:'KI',team:'TOP_2_3',spec:['BMA','EMA','Comfort']},
-  fk_shm:{role:'lead',name:'H. Hansen',region:'KI',team:'TOP_2_3'}, tech_shm:{role:'tech',name:'T. Schröder',region:'KI',team:'TOP_2_3',spec:['BMA','EMA','Comfort']},
-  fk_hhw:{role:'lead',name:'A. Wagner',region:'HH',team:'TOP_1_2'}, tech_hhw:{role:'tech',name:'J. Becker',region:'HH',team:'TOP_1_2',spec:['BMA']}, tech_hhw_ema:{role:'tech',name:'N. Brandt',region:'HH',team:'TOP_1_2',spec:['EMA']}, tech_hhw_com:{role:'tech',name:'E. Richter',region:'HH',team:'TOP_1_2',spec:['Comfort']},
-  fk_hhm:{role:'lead',name:'S. Hoffmann',region:'HH',team:'TOP_2_2'}, tech_hhm:{role:'tech',name:'L. Meyer',region:'HH',team:'TOP_2_2',spec:['BMA']}, tech_hhm_ema:{role:'tech',name:'M. Weber',region:'HH',team:'TOP_2_2',spec:['EMA']}, tech_hhm_com:{role:'tech',name:'T. Klein',region:'HH',team:'TOP_2_2',spec:['Comfort']},
-  fk_hb:{role:'lead',name:'P. Krüger',region:'HH',team:'VOP_1'}, tech_hb:{role:'tech',name:'F. Schulz',region:'HH',team:'VOP_1',spec:['BMA','EMA','Comfort']},
-  fk_mvo:{role:'lead',name:'R. Berg',region:'HRO',team:'TOP_3_1'}, tech_mvo:{role:'tech',name:'S. Kaya',region:'HRO',team:'TOP_3_1',spec:['BMA','EMA','Comfort']},
-  fk_nds:{role:'lead',name:'U. Lindner',region:'HH',team:'TOP_2_1'}, tech_nds:{role:'tech',name:'A. Zimmermann',region:'HH',team:'TOP_2_1',spec:['BMA','EMA','Comfort']}
+  fk_shn:{role:'lead',name:'K. Fischer',region:'KI',team:'TOP_2_3'}, tech_shn:{role:'tech',name:'M. Petersen',region:'KI',team:'TOP_2_3',spec:['BMA','EMA','ELA','Comfort']},
+  fk_shm:{role:'lead',name:'H. Hansen',region:'KI',team:'TOP_2_3'}, tech_shm:{role:'tech',name:'T. Schröder',region:'KI',team:'TOP_2_3',spec:['BMA','EMA','ELA','Comfort']},
+  fk_hhw:{role:'lead',name:'A. Wagner',region:'HH',team:'TOP_1_2'}, tech_hhw:{role:'tech',name:'J. Becker',region:'HH',team:'TOP_1_2',spec:['BMA']}, tech_hhw_ema:{role:'tech',name:'N. Brandt',region:'HH',team:'TOP_1_2',spec:['EMA']}, tech_hhw_ela:{role:'tech',name:'A. Kruse',region:'HH',team:'TOP_1_2',spec:['ELA']}, tech_hhw_com:{role:'tech',name:'E. Richter',region:'HH',team:'TOP_1_2',spec:['Comfort']},
+  fk_hhm:{role:'lead',name:'S. Hoffmann',region:'HH',team:'TOP_2_2'}, tech_hhm:{role:'tech',name:'L. Meyer',region:'HH',team:'TOP_2_2',spec:['BMA']}, tech_hhm_ema:{role:'tech',name:'M. Weber',region:'HH',team:'TOP_2_2',spec:['EMA']}, tech_hhm_ela:{role:'tech',name:'C. Vogel',region:'HH',team:'TOP_2_2',spec:['ELA']}, tech_hhm_com:{role:'tech',name:'T. Klein',region:'HH',team:'TOP_2_2',spec:['Comfort']},
+  fk_hb:{role:'lead',name:'P. Krüger',region:'HH',team:'VOP_1'}, tech_hb:{role:'tech',name:'F. Schulz',region:'HH',team:'VOP_1',spec:['BMA','EMA','ELA','Comfort']},
+  fk_mvo:{role:'lead',name:'R. Berg',region:'HRO',team:'TOP_3_1'}, tech_mvo:{role:'tech',name:'S. Kaya',region:'HRO',team:'TOP_3_1',spec:['BMA','EMA','ELA','Comfort']},
+  fk_nds:{role:'lead',name:'U. Lindner',region:'HH',team:'TOP_2_1'}, tech_nds:{role:'tech',name:'A. Zimmermann',region:'HH',team:'TOP_2_1',spec:['BMA','EMA','ELA','Comfort']}
 };
 let USERS = {}, ALL_PROFILES = [];
 const ZN = { BMA:'Brandmelderzentrale', EMA:'Einbruchmeldezentrale', ELA:'Elektroakustische Anlage', Comfort:'Comfort-Leittechnik' };
 const BASE = [
-[1,'Siemens AG, Niederlassung Hamburg','Lindenplatz 2, 20099 Hamburg',53.5557,10.0143,'1000101','BMA EMA Comfort','HH'],
+[1,'Siemens AG, Niederlassung Hamburg','Lindenplatz 2, 20099 Hamburg',53.5557,10.0143,'1000101','BMA EMA ELA Comfort','HH'],
 [2,'Bürogebäude HafenCity','Musterweg 5, 20457 Hamburg',53.541,9.99,'1000102','BMA Comfort','HH'],
 [3,'Logistikzentrum Billbrook','Musterstraße 12, 22113 Hamburg',53.53,10.09,'1000103','BMA EMA','HH'],
-[4,'Klinik Harburg','Musterallee 8, 21073 Hamburg',53.46,9.98,'1000104','BMA Comfort','HH'],
+[4,'Klinik Harburg','Musterallee 8, 21073 Hamburg',53.46,9.98,'1000104','BMA ELA Comfort','HH'],
 [5,'Rechenzentrum Norderstedt','Musterring 3, 22846 Norderstedt',53.7,10.01,'1000105','BMA Comfort','HH'],
-[6,'Kraftwerk Wedel','Musterkai 1, 22880 Wedel',53.58,9.7,'1000106','BMA EMA Comfort','HH'],
+[6,'Kraftwerk Wedel','Musterkai 1, 22880 Wedel',53.58,9.7,'1000106','BMA EMA ELA Comfort','HH'],
 [7,'Pumpwerk Stade','Musterweg 20, 21682 Stade',53.6,9.48,'1000107','EMA Comfort','HH'],
 [8,'Umspannwerk Itzehoe','Musterstraße 7, 25524 Itzehoe',53.92,9.52,'1000108','BMA EMA','KI'],
-[9,'Hafenverwaltung Kiel','Musterkai 14, 24103 Kiel',54.32,10.14,'1000109','EMA Comfort','KI'],
-[10,'Werk Lübeck','Musterweg 9, 23552 Lübeck',53.87,10.69,'1000110','BMA EMA Comfort','KI'],
-[11,'Schule Lüneburg','Musterplatz 2, 21335 Lüneburg',53.25,10.41,'1000111','BMA Comfort','HH'],
+[9,'Hafenverwaltung Kiel','Musterkai 14, 24103 Kiel',54.32,10.14,'1000109','EMA ELA Comfort','KI'],
+[10,'Werk Lübeck','Musterweg 9, 23552 Lübeck',53.87,10.69,'1000110','BMA EMA ELA Comfort','KI'],
+[11,'Schule Lüneburg','Musterplatz 2, 21335 Lüneburg',53.25,10.41,'1000111','BMA ELA Comfort','HH'],
 [12,'Parkhaus Neumünster','Musterstraße 31, 24534 Neumünster',54.07,9.98,'1000112','BMA EMA','KI'],
-[13,'Einkaufszentrum Wandsbek','Musterstraße 44, 22041 Hamburg',53.572,10.082,'1000113','BMA EMA Comfort','HH'],
-[14,'Hotel Altona','Musterweg 18, 22767 Hamburg',53.549,9.935,'1000114','BMA Comfort','HH'],
-[15,'Seniorenresidenz Bergedorf','Musterallee 3, 21029 Hamburg',53.49,10.21,'1000115','BMA EMA','HH'],
+[13,'Einkaufszentrum Wandsbek','Musterstraße 44, 22041 Hamburg',53.572,10.082,'1000113','BMA EMA ELA Comfort','HH'],
+[14,'Hotel Altona','Musterweg 18, 22767 Hamburg',53.549,9.935,'1000114','BMA ELA Comfort','HH'],
+[15,'Seniorenresidenz Bergedorf','Musterallee 3, 21029 Hamburg',53.49,10.21,'1000115','BMA EMA ELA','HH'],
 [16,'Autohaus Rahlstedt','Musterring 9, 22143 Hamburg',53.6,10.15,'1000116','EMA','HH'],
-[17,'Bürokomplex Hammerbrook','Musterkai 22, 20097 Hamburg',53.548,10.03,'1000117','BMA EMA Comfort','HH'],
-[18,'Universität Campus Bahrenfeld','Musterplatz 6, 22761 Hamburg',53.565,9.9,'1000118','BMA Comfort','HH'],
+[17,'Bürokomplex Hammerbrook','Musterkai 22, 20097 Hamburg',53.548,10.03,'1000117','BMA EMA ELA Comfort','HH'],
+[18,'Universität Campus Bahrenfeld','Musterplatz 6, 22761 Hamburg',53.565,9.9,'1000118','BMA ELA Comfort','HH'],
 [19,'Logistikpark Buxtehude','Musterstraße 15, 21614 Buxtehude',53.47,9.7,'1000119','BMA EMA','HH'],
 [20,'Gewerbepark Ahrensburg','Musterweg 7, 22926 Ahrensburg',53.67,10.24,'1000120','EMA Comfort','HH'],
-[21,'Krankenhaus Pinneberg','Musterallee 12, 25421 Pinneberg',53.66,9.8,'1000121','BMA EMA Comfort','HH'],
-[22,'Rathaus Flensburg','Musterplatz 1, 24937 Flensburg',54.78,9.43,'1000122','BMA Comfort','KI'],
-[23,'Werk Rostock','Musterkai 5, 18055 Rostock',54.09,12.10,'1000123','BMA EMA Comfort','HRO'],
-[24,'Klinikum Schwerin','Musterallee 1, 19053 Schwerin',53.63,11.41,'1000124','BMA Comfort','HRO'],
+[21,'Krankenhaus Pinneberg','Musterallee 12, 25421 Pinneberg',53.66,9.8,'1000121','BMA EMA ELA Comfort','HH'],
+[22,'Rathaus Flensburg','Musterplatz 1, 24937 Flensburg',54.78,9.43,'1000122','BMA ELA Comfort','KI'],
+[23,'Werk Rostock','Musterkai 5, 18055 Rostock',54.09,12.10,'1000123','BMA EMA ELA Comfort','HRO'],
+[24,'Klinikum Schwerin','Musterallee 1, 19053 Schwerin',53.63,11.41,'1000124','BMA ELA Comfort','HRO'],
 [25,'Speicherstadt Kontorhaus IV','Am Sandtorkai 48, 20457 Hamburg',53.5432,9.9945,'1000125','BMA EMA','HH',true],
-[26,'Elbphilharmonie Techniktrakt','Platz der Deutschen Einheit 4, 20457 Hamburg',53.5413,9.9841,'1000126','BMA Comfort','HH',true],
-[27,'Gewerbepark Stellingen','Kieler Straße 302, 22525 Hamburg',53.5915,9.9295,'1000127','BMA EMA Comfort','HH',true],
+[26,'Elbphilharmonie Techniktrakt','Platz der Deutschen Einheit 4, 20457 Hamburg',53.5413,9.9841,'1000126','BMA ELA Comfort','HH',true],
+[27,'Gewerbepark Stellingen','Kieler Straße 302, 22525 Hamburg',53.5915,9.9295,'1000127','BMA EMA ELA Comfort','HH',true],
 [28,'Hanse-Campus Harburg','Am Irrgarten 5, 21073 Hamburg',53.4628,9.9721,'1000128','EMA Comfort','HH',true],
-[29,'Ostseehalle Kiel (Virtuell)','Europaplatz 1, 24103 Kiel',54.3204,10.1292,'1000129','BMA Comfort','KI',true],
+[29,'Ostseehalle Kiel (Virtuell)','Europaplatz 1, 24103 Kiel',54.3204,10.1292,'1000129','BMA ELA Comfort','KI',true],
 [30,'Maritim Terminal Lübeck','Travemünder Allee 18, 23568 Lübeck',53.8825,10.7061,'1000130','BMA EMA','KI',true],
-[31,'Technologiepark Warnemünde','Friedrich-Barnewitz-Str. 7, 18119 Rostock',54.1722,12.0635,'1000131','BMA Comfort','HRO',true],
-[32,'Südstadt-Center Schwerin','Johannes-Brahms-Str. 12, 19059 Schwerin',53.6195,11.4022,'1000132','EMA','HRO',true]
+[31,'Technologiepark Warnemünde','Friedrich-Barnewitz-Str. 7, 18119 Rostock',54.1722,12.0635,'1000131','BMA ELA Comfort','HRO',true],
+[32,'Südstadt-Center Schwerin','Johannes-Brahms-Str. 12, 19059 Schwerin',53.6195,11.4022,'1000132','EMA ELA','HRO',true]
 ].map(([id,n,a,la,lo,eq,c,region,unassigned]) => ({ id, n, a, la, lo, eq, region, unassigned:!!unassigned, cs: c.split(' ') }));
 
 const N0_SEED = Date.now(), mkRepl = (id, name, years, next) => ({ id, name, years, installed: addYears(next, -years), next });
@@ -626,6 +626,9 @@ const BASEI = BASE.flatMap(o => {
     } else if (cat === 'EMA') {
       list.push(mkItem(o, ++seq, 'EMA', 'Gebäude A', 'Einbruchmeldezentrale 1', [6,8,10][(o.id)%3], 12, [mkRepl(1, 'Batterien / Akkus', 5, (!o.unassigned && o.id === 16) ? soonRepl : later5)]));
       if (o.id === 16 || o.id % 3 === 0) list.push(mkItem(o, ++seq, 'EMA', 'Außenbereich', 'RAS-Perimeterschutz', 3, 6, [mkRepl(1, 'Sensormodul', 3, later3)]));
+    } else if (cat === 'ELA') {
+      list.push(mkItem(o, ++seq, 'ELA', 'Gebäude A', 'Elektroakustische Anlage 1', [4,6,8][(o.id)%3], 6, [mkRepl(1, 'Batterien / Akkus', 5, (!o.unassigned && (o.id === 11 || o.id === 14)) ? soonRepl : later5)]));
+      if (o.id % 2 === 0 || o.id === 13 || o.id === 26) list.push(mkItem(o, ++seq, 'ELA', 'Gebäude B', 'SAA-Verstärkerzentrale', [3,4][(o.id)%2], 12, [mkRepl(1, 'Verstärkermodul', 5, (!o.unassigned && o.id === 13) ? soonRepl : later5)]));
     } else list.push(mkItem(o, ++seq, 'Comfort', 'Gebäude A', 'Comfort-Leittechnik 1', [6,8,12][(o.id)%3], 12, [mkRepl(1, 'Stützbatterie', 5, later5)]));
   });
   return list;
@@ -645,6 +648,8 @@ function seed() {
     if (x.o === 1 && x.cat === 'EMA') dd = -4; else if (x.o === 1 && x.name === 'Brandmelderzentrale 1') dd = 24;
     else if (x.o === 3 && x.name === 'Brandmelderzentrale 1') dd = -5; else if (x.o === 13 && x.name === 'Brandmelderzentrale 1') dd = 3;
     else if (x.o === 13 && x.name === 'RAS-System 1') dd = 6; else if (x.o === 16 && x.cat === 'EMA') dd = -6;
+    else if (x.o === 11 && x.cat === 'ELA') dd = -3; else if (x.o === 14 && x.name === 'Elektroakustische Anlage 1') dd = 4;
+    else if (x.o === 4 && x.name === 'Elektroakustische Anlage 1') dd = 9; else if (x.o === 22 && x.cat === 'ELA') dd = 18;
     else if (idx % 15 === 1) dd = -2 - (idx % 6); else if (idx % 10 === 2) dd = 2 + (idx % 5); else dd = 12 + ((x.o*37 + x.id*13) % 75);
     const due = n0 + dd*DAY, ps = addMonths(due, -iv), ent = [
       { id:++eseq, who:own, d:ps-25*DAY, h:Math.round(x.soll/2*2)/2, note:'Planmäßige Wartung', pd:ps, status:'done' },
