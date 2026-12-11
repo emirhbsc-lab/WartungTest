@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>ServiceMap Hamburg – Siemens IBS und Wartung</title>
+<title>SIEMENS IBS und Wartung</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--bg:#eef2f4;--panel:#fff;--ink:#13222b;--mut:#587080;--line:#d9e1e6;--land:#e9eee6;--acc:#007f86;--accink:#fff;--red:#d5303c;--amb:#d98e00;--grn:#2a9a5b;--soft:#f3f6f8}
@@ -243,12 +243,17 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .tl-item{display:flex;align-items:center;gap:7px;padding:5px 9px 5px 22px;border-top:1px solid var(--line);font-size:11.5px;cursor:pointer}.tl-item:hover{background:var(--soft)}.tl-dot{width:10px;height:10px;border-radius:50%;flex:none}.tl-item .tl-d{margin-left:auto;color:var(--mut);white-space:nowrap}
 .cust-h{cursor:pointer;display:flex;align-items:center;gap:6px}.cust-h .caret{font-size:11px;color:var(--mut)}.cust-info{margin:6px 0 8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:12px;display:flex;flex-direction:column;gap:3px}.cust-info .kv{margin:0}
 .mp-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mp-row input{flex:1;min-width:140px}
+.slogo{display:inline-flex;align-items:center;gap:11px;background:#000028;border-radius:8px;padding:7px 14px;border-bottom:3px solid #009999;white-space:nowrap}
+.slogo b{color:#00cccc;font-size:17px;font-weight:800;letter-spacing:1.2px}
+.slogo span{color:#fff;font-size:13px;font-weight:600;border-left:1px solid rgba(255,255,255,.3);padding-left:11px}
+.lbox .slogo{display:flex;justify-content:center;padding:14px;margin-bottom:8px}
+.lbox .slogo b{font-size:21px}.lbox .slogo span{font-size:14.5px}
 </style>
 </head>
 <body>
 <section id="login"><div class="lbox">
-<div class="brand">SERVICE<span>MAP</span> Hamburg</div>
-<p>Siemens IBS und Wartung für Servicetechniker, Inbetriebsetzer und Führungskräfte.</p>
+<div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div>
+<p>Für Servicetechniker, Inbetriebsetzer und Führungskräfte.</p>
 <div class="auth-tabs"><button type="button" id="tabSignIn" class="on">Anmelden</button><button type="button" id="tabSignUp">Registrieren</button></div>
 <div id="signinPane">
   <label for="lu">E-Mail</label><input id="lu" type="email" autocomplete="email" placeholder="name@firma.de">
@@ -274,7 +279,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 </div></section>
 
 <section id="forgot" hidden><div class="lbox">
-<div class="brand">SERVICE<span>MAP</span> Hamburg</div>
+<div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div>
 <h3 style="margin:12px 0 4px;font-size:15px">Passwort zurücksetzen</h3>
 <p>Geben Sie Ihre E-Mail-Adresse ein. Sie erhalten einen Link, über den Sie ein neues Passwort festlegen können.</p>
 <label for="fpmail">E-Mail</label><input id="fpmail" type="email" autocomplete="email" placeholder="name@firma.de">
@@ -284,7 +289,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 </div></section>
 
 <section id="resetpw" hidden><div class="lbox">
-<div class="brand">SERVICE<span>MAP</span> Hamburg</div>
+<div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div>
 <h3 style="margin:12px 0 4px;font-size:15px">Neues Passwort festlegen</h3>
 <p>Bitte wählen Sie ein neues Passwort für Ihr Konto.</p>
 <label for="rspw1">Neues Passwort (mind. 6 Zeichen) *</label><input id="rspw1" type="password" autocomplete="new-password">
@@ -295,7 +300,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 </div></section>
 
 <section id="setpw" hidden><div class="lbox">
-<div class="brand">SERVICE<span>MAP</span> Hamburg</div>
+<div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div>
 <h3 style="margin:12px 0 4px;font-size:15px">Einladung annehmen</h3>
 <p>Bitte geben Sie Ihren Vor- und Nachnamen ein und legen Sie Ihr Passwort fest.</p>
 <div class="two"><div><label for="spfname">Vorname *</label><input id="spfname" autocomplete="given-name" placeholder="z. B. Stefan"></div><div><label for="splname">Nachname *</label><input id="splname" autocomplete="family-name" placeholder="z. B. Hoffmann"></div></div>
@@ -306,7 +311,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 </div></section>
 
 <section id="pending" hidden><div class="lbox">
-<div class="brand">SERVICE<span>MAP</span> Hamburg</div>
+<div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div>
 <h3 id="pendTitle" style="margin:12px 0 6px;font-size:15px">Warten auf Freigabe</h3>
 <p id="pendMsg" style="color:var(--ink);font-size:12.5px;line-height:1.45"></p>
 <div class="hint" style="margin-top:10px">Sobald der <b>Admin</b> Ihr Konto freigegeben hat, klicken Sie auf „Status prüfen“.</div>
@@ -315,7 +320,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 
 <section id="app" hidden>
 <header>
-<div class="brand">SERVICE<span>MAP</span></div><span class="tag"><b style="color:#007f86">Siemens</b> <span style="color:#0284c7">IBS</span> <span style="color:#587080;font-weight:600">und</span> <span style="color:#16a34a">Wartung</span></span><div class="sp"></div><span class="who" id="who"></span>
+<div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div><div class="sp"></div><span class="who" id="who"></span>
 <button type="button" class="btn ghost sm bell-btn" id="notifbtn" hidden title="Benachrichtigungen">🔔<span class="pill-cnt" id="notifcnt" hidden>0</span></button>
 <button class="btn sm" id="newcusbtn" hidden>+ Neuer Kunde</button>
 <button class="btn ghost sm" id="usersbtn" hidden>Benutzer</button>
