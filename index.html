@@ -465,7 +465,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <label id="depAllWrap" hidden style="display:flex;align-items:center;gap:6px;margin:2px 0 8px;font-size:12px;color:var(--ink);cursor:pointer"><input type="checkbox" id="depShowAll" style="width:auto;margin:0"> Auch Mitarbeiter aus anderen Teams anzeigen</label>
 <div class="two" id="depDates"><div><label for="depFrom">Vertretung von (optional)</label><input type="date" id="depFrom"></div><div><label for="depTo">bis einschließlich (optional)</label><input type="date" id="depTo"></div></div>
 <div class="hint" style="border:0;margin:0 0 8px;padding:0">Nach dem Enddatum wird der Vertreter automatisch entfernt. Ohne Datum gilt die Vertretung unbefristet.</div>
-<label for="depSearch">Vertreter suchen</label><input type="text" id="depSearch" class="search-input" placeholder="Name, Rolle oder Team eingeben...">
+<label for="depSearch">Vertreter suchen</label><input type="text" id="depSearch" class="search-input" placeholder="Name eingeben – zeigt auch Personen aus anderen Teams">
 <label>Vertreter auswählen</label><div class="dep-list" id="depList"></div>
 <div class="btns"><button type="button" class="btn ghost" id="depCancel">Abbrechen</button><button type="button" class="btn" id="depSave">Speichern</button></div>
 </div></div>
@@ -939,6 +939,12 @@ const isAdm = () => !!me && (me.role === 'admin' || me.role === 'projektleiter')
 let plShowAll = false;
 const plLimited = () => !!me && ((me.role === 'projektleiter' && !plShowAll) || me.role === 'lead');
 function inMyScopeUser(u) { if (!me || !USERS[u]) return true; if (u === me.u) return true; const mt = myTeams(); return mt.length ? mt.includes(USERS[u].team) : myRegions().indexOf(USERS[u].region) >= 0; }
+// Team eines Kunden aendern: Admin immer; Fuehrungskraft/Projektleiter nur wenn der Kunde in ihrem Team liegt (Gruppen-Team: alle Unterteams)
+function canChangeCusTeam(o) {
+  if (!me || !o) return false; if (me.role === 'admin') return true;
+  if (me.role !== 'lead' && me.role !== 'projektleiter') return false;
+  const own = userOwnTeams(me.u); return o.team ? own.includes(o.team) : myRegions().includes(o.region);
+}
 function isCustomerInPlScope(o) {
   if (!o) return false; const mt = myTeams();
   if (o.team && mt.includes(o.team)) return true;
@@ -1361,7 +1367,7 @@ function renderDetail() {
   const o = byId(sel); d.hidden = false;
   if (mode !== 'war' && mode !== 'ibs') mode = 'war';
   const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
-  const teamBar = (me && (me.role === 'admin' || me.role === 'lead')) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', true)}</select></div>` : '';
+  const teamBar = canChangeCusTeam(o) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', me.role === 'admin')}</select></div>` : '';
   const assignAllBar = (me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>` : '';
   const unassCol = (me && !isTechRole(me.role)) ? UNASS_COL : '#64748b', teamTag = o.team ? ` · <span style="color:${teamColor(o.team)};font-weight:700">${esc(teamName(o.team))}</span>` : '';
   d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${teamTag}${isCustomerUnassigned(o) ? ` · <span style="color:${unassCol};font-weight:700">nicht zugewiesen</span>` : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${teamBar}${assignAllBar}<div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='ibs'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="ibs">IBS (${ibsOf(o).length})</button></div>${mode === 'war' ? wartBody(o) : ibsBody(o)}`;
@@ -1636,9 +1642,13 @@ document.addEventListener('change', e => {
     return;
   }
   const tm = e.target.closest('[data-act="setcusteam"]');
-  if (tm && me && (me.role === 'admin' || me.role === 'lead')) {
-    const o = byId(+tm.dataset.o); if (!o) return;
-    const newTeam = tm.value || '', snap = snapshotCustomerAccess(o.id);
+  if (tm && me) {
+    const o = byId(+tm.dataset.o); if (!o || !canChangeCusTeam(o)) { toast('Nur Admin oder Führungskraft / Projektleiter des Teams dürfen das Team ändern.'); return; }
+    const newTeam = tm.value || '';
+    if (newTeam === (o.team || '')) return;
+    const from = o.team ? teamName(o.team) : 'kein Team', to = newTeam ? teamName(newTeam) : 'kein Team';
+    if (!confirm('Kunde „' + o.n + '“ von ' + from + ' nach ' + to + ' verschieben?' + (me.role !== 'admin' ? '\n\nDanach können nur noch Führungskraft/Projektleiter des neuen Teams (oder der Admin) das Team ändern.' : ''))) { tm.value = o.team || ''; return; }
+    const snap = snapshotCustomerAccess(o.id);
     const patch = newTeam ? { team: newTeam, region: teamRegion(newTeam), unassigned: false } : { team: '' };
     setCustomerFields(o.id, patch); emitCustomerNotifs(o.id, snap); save(); refresh();
     toast(newTeam ? ('Kunde zugewiesen an ' + teamName(newTeam) + '.') : 'Team-Zuweisung entfernt.', true);
@@ -2479,21 +2489,14 @@ function renderDepList(searchTerm) {
   const q = (searchTerm || '').trim().toLowerCase(), pickedEl = document.querySelector('#depList input[name="dep"]:checked'), currentDep = pickedEl ? pickedEl.value : ((USERS[me.u].depPlan && USERS[me.u].depPlan.v) || '');
   const matchUser = u => !q || USERS[u].name.toLowerCase().includes(q) || userPositionLabel(u).toLowerCase().includes(q) || teamFull(USERS[u].team).toLowerCase().includes(q);
   let html = `<label class="dep-item"><input type="radio" name="dep" value="" ${!currentDep ? 'checked' : ''}><span class="dep-name">– Kein Vertreter –</span></label>`;
-  if (me && me.role === 'projektleiter') {
-    const showAll = $('#depShowAll').checked, selTeams = new Set(Array.from(document.querySelectorAll('#plTeamsList .plteam:checked')).map(c => c.value));
-    const inSelTeams = u => { const usr = USERS[u]; if (!usr) return false; if (usr.team && selTeams.has(usr.team)) return true; return Array.isArray(usr.teams) && usr.teams.some(t => selTeams.has(t)); };
-    const pool = Object.keys(USERS).filter(u => u !== me.u && USERS[u] && USERS[u].role !== 'admin' && (showAll || inSelTeams(u) || u === currentDep) && matchUser(u));
-    const pls = pool.filter(u => USERS[u].role === 'projektleiter').sort(compareUsersByTeamAndTitle);
-    const othersLead = pool.filter(u => USERS[u].role === 'lead' || USERS[u].role === 'bauleiter').sort(compareUsersByTeamAndTitle);
-    const techs = pool.filter(u => isTechRole(USERS[u].role)).sort(compareUsersByTeamAndTitle);
-    if (!pls.length && !othersLead.length && !techs.length) html += `<div style="padding:12px;text-align:center;color:var(--mut);font-size:12px;">${selTeams.size ? 'Keine Mitarbeiter in den ausgewählten Teams gefunden.' : 'Bitte mindestens ein Team auswählen oder „Auch Mitarbeiter aus anderen Teams anzeigen“ aktivieren.'}</div>`;
-    else { if (pls.length) html += `<div class="dep-group-hd">Projektleiter (${pls.length})</div>` + pls.map(u => depItemHTML(u, currentDep)).join(''); if (othersLead.length) html += `<div class="dep-group-hd">Bauleiter &amp; Führungskräfte (${othersLead.length})</div>` + othersLead.map(u => depItemHTML(u, currentDep)).join(''); if (techs.length) html += `<div class="dep-group-hd">Techniker &amp; Inbetriebsetzer (${techs.length})</div>` + techs.map(u => depItemHTML(u, currentDep)).join(''); }
-  } else {
-    const leads = Object.keys(USERS).filter(u => u !== me.u && (USERS[u].role === 'lead' || USERS[u].role === 'projektleiter' || USERS[u].role === 'bauleiter') && matchUser(u)).sort(compareUsersByTeamAndTitle);
-    const techs = techList().filter(u => u !== me.u && matchUser(u)).sort(compareUsersByTeamAndTitle);
-    if (!leads.length && !techs.length) html += '<div style="padding:12px;text-align:center;color:var(--mut);font-size:12px;">Keine Treffer.</div>';
-    else { if (leads.length) html += `<div class="dep-group-hd">Führungskräfte (${leads.length})</div>` + leads.map(u => depItemHTML(u, currentDep)).join(''); if (techs.length) html += `<div class="dep-group-hd">Techniker &amp; Inbetriebsetzer (${techs.length})</div>` + techs.map(u => depItemHTML(u, currentDep)).join(''); }
-  }
+  const isPL = me.role === 'projektleiter', showAll = isPL && $('#depShowAll').checked;
+  const sel = isPL ? new Set(Array.from(document.querySelectorAll('#plTeamsList .plteam:checked')).map(c => c.value)) : new Set(userOwnTeams(me.u));
+  const inScope = u => { const usr = USERS[u]; if (!usr) return false; if (sel.size) return (usr.team && sel.has(usr.team)) || (Array.isArray(usr.teams) && usr.teams.some(t => sel.has(t))); return usr.region === me.region; };
+  const pool = allUids().filter(u => u !== me.u && USERS[u] && !USERS[u].hidden && USERS[u].role !== 'admin' && (!!q || showAll || inScope(u) || u === currentDep) && matchUser(u));
+  const groups = [['Führungskräfte', u => USERS[u].role === 'lead'], ['Projektleiter', u => USERS[u].role === 'projektleiter'], ['Bauleiter', u => USERS[u].role === 'bauleiter'], ['Techniker & Inbetriebsetzer', u => isTechRole(USERS[u].role)]];
+  let any = false;
+  groups.forEach(([label, test]) => { const list = pool.filter(test).sort(compareUsersByTeamAndTitle); if (!list.length) return; any = true; html += `<div class="dep-group-hd">${esc(label).replace('&amp;', '&amp;')} (${list.length})</div>` + list.map(u => depItemHTML(u, currentDep)).join(''); });
+  if (!any) html += `<div style="padding:12px;text-align:center;color:var(--mut);font-size:12px;">${q ? 'Keine Treffer.' : 'Keine Personen in Ihrem Team. Namen eingeben, um alle Mitarbeiter zu suchen.'}</div>`;
   $('#depList').innerHTML = html;
 }
 $('#depShowAll').onchange = () => renderDepList($('#depSearch').value);
