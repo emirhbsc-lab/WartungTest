@@ -418,11 +418,11 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="two" hidden><div><label for="nkla">Breitengrad (Lat)</label><input id="nkla" type="number" step="0.0001"></div><div><label for="nklo">Längengrad (Lon)</label><input id="nklo" type="number" step="0.0001"></div></div>
 </div>
 <div class="two"><div><label for="ibsnr">Auftrags-Nr.</label><input type="text" id="ibsnr"></div><div><label for="ibssoll">Soll-Stunden (h)</label><input type="number" id="ibssoll" min="0" max="1000" step="0.5" placeholder="optional"></div></div>
-<div class="two"><div><label for="ibsterm">Termin / Beginn *</label><input type="date" id="ibsterm"></div><div><label for="ibstermend">Enddatum / Fertigstellung</label><input type="date" id="ibstermend"></div></div>
+<div class="two"><div><label for="ibsterm">Termin / Beginn (optional)</label><input type="date" id="ibsterm"></div><div><label for="ibstermend">Enddatum / Fertigstellung</label><input type="date" id="ibstermend"></div></div>
 <div class="comp-sec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>eShare</span><button type="button" class="btn ghost comp-plus" id="ibseshareadd" title="Weiteren eShare-Link hinzufügen">+</button></div><div id="ibsesharelist"></div><div id="ibsesharelinks" hidden></div></div>
 <label for="ibstitle">Bezeichnung *</label><input type="text" id="ibstitle" placeholder="z. B. IBS BMA Neubau Gebäude C">
 <div class="three" style="margin-top:2px"><div><label for="ibsbevoll">Bevollmächtigter des Kunden</label><input type="text" id="ibsbevoll" autocomplete="off"></div><div><label for="ibsprojekt">Projekt</label><input type="text" id="ibsprojekt" autocomplete="off"></div><div><label for="ibsaussteller">Aussteller</label><input type="text" id="ibsaussteller" autocomplete="off"></div></div>
-<div class="comp-sec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>Mitarbeiter *</span><button type="button" class="btn ghost comp-plus" id="ibsmemberadd" title="Weiteren Mitarbeiter hinzufügen">+</button></div><div id="ibsmemberlist"></div><div id="ibsmemberbadges" class="ibs-pos-chips"></div></div>
+<div class="comp-sec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>Mitarbeiter (optional)</span><button type="button" class="btn ghost comp-plus" id="ibsmemberadd" title="Weiteren Mitarbeiter hinzufügen">+</button></div><div id="ibsmemberlist"></div><div id="ibsmemberbadges" class="ibs-pos-chips"></div></div>
 <label for="ibsinfo">Infos zum Auftrag</label><textarea id="ibsinfo" class="ibs-fixed-ta" placeholder="Ansprechpartner, Zugang, Umfang, Besonderheiten …"></textarea>
 <div id="ibskomwrap"><label for="ibskom">Kommentar (Techniker / Team)</label><textarea id="ibskom" class="ibs-fixed-ta" placeholder="Fortschritt, Rückmeldung, Hinweise vom Einsatz …"></textarea></div>
 <div id="ibsfilewrap"><label for="ibsfile">Bauauftrag (PDF/Bild, max. 3 MB)</label><input type="file" id="ibsfile" accept=".pdf,image/*"></div><div id="ibsfilecur" style="margin-top:4px;font-size:12px" hidden></div>
@@ -792,7 +792,7 @@ function ibsStatusForList(list) {
   const key = sorted[0].status || 'offen', st = IBS_ST[key] || IBS_ST.offen;
   return { key, label: st[0], color: st[1], textCol: st[2] || '#fff', blink: '' };
 }
-const fdate = t => new Date(t).toLocaleDateString('de-DE'), ftime = t => new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+const fdate = t => t ? new Date(t).toLocaleDateString('de-DE') : 'offen', ftime = t => new Date(t).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
 const fdate2 = t => new Date(t).toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}), fh = h => (Math.round(h*100)/100).toLocaleString('de-DE') + ' h';
 const loc = t => new Date(t - new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16), tv = id => { const v = $(id).value; return v ? new Date(v).getTime() : 0; };
 const pctOf = x => Math.min(100, isoll(x) ? Math.round(iist(x)/isoll(x)*100) : 0);
@@ -1119,7 +1119,7 @@ function techCustomers(u) {
   ALLI.forEach(x => { if (itemTech(x) !== u) return; const o = byId(x.o); if (!o) return; if (!m.has(o.id)) m.set(o.id, { o, its: [] }); m.get(o.id).its.push(x); });
   return Array.from(m.values()).sort((a, b) => Math.min(...a.its.map(idue)) - Math.min(...b.its.map(idue)) || a.o.n.localeCompare(b.o.n, 'de'));
 }
-function memberIbsList(u) { return (S.ibs || []).filter(a => isOnIbs(a, u)).sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || a.term - b.term); }
+function memberIbsList(u) { return (S.ibs || []).filter(a => isOnIbs(a, u)).sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || (a.term || 8.64e15) - (b.term || 8.64e15)); }
 function ibsTeamItemsHTML(ibsList) {
   return ibsList.map(a => {
     const o = byId(a.o); if (!o) return '';
@@ -1202,9 +1202,9 @@ function techIbsCusList(q) {
   OBJ.forEach(o => {
     const orders = (S.ibs || []).filter(a => a.o === o.id && (isOnIbs(a, me.u) || isDeputyIbs(a))); if (!orders.length) return;
     if (q) { const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q), mOrd = orders.some(a => [a.title, a.nr, a.info].filter(Boolean).join(' ').toLowerCase().includes(q)); if (!mObj && !mOrd) return; }
-    list.push({ o, orders: orders.slice().sort((a,b) => isIbsDoneStatus(a.status)-isIbsDoneStatus(b.status) || a.term - b.term) });
+    list.push({ o, orders: orders.slice().sort((a,b) => isIbsDoneStatus(a.status)-isIbsDoneStatus(b.status) || (a.term || 8.64e15) - (b.term || 8.64e15)) });
   });
-  return list.sort((a, b) => a.orders[0].term - b.orders[0].term || a.o.n.localeCompare(b.o.n, 'de'));
+  return list.sort((a, b) => (a.orders[0].term || 8.64e15) - (b.orders[0].term || 8.64e15) || a.o.n.localeCompare(b.o.n, 'de'));
 }
 function renderCusList(q) {
   if (me && !isTechRole(me.role)) { renderTeamTree(q); return; }
@@ -1367,7 +1367,7 @@ function renderDetail() {
   const o = byId(sel); d.hidden = false;
   if (mode !== 'war' && mode !== 'ibs') mode = 'war';
   const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
-  const teamBar = canChangeCusTeam(o) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', me.role === 'admin')}</select></div>` : '';
+  const teamBar = canChangeCusTeam(o) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', me.role === 'admin' || !o.team)}</select></div>` : '';
   const assignAllBar = (me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>` : '';
   const unassCol = (me && !isTechRole(me.role)) ? UNASS_COL : '#64748b', teamTag = o.team ? ` · <span style="color:${teamColor(o.team)};font-weight:700">${esc(teamName(o.team))}</span>` : '';
   d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${teamTag}${isCustomerUnassigned(o) ? ` · <span style="color:${unassCol};font-weight:700">nicht zugewiesen</span>` : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${teamBar}${assignAllBar}<div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='ibs'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="ibs">IBS (${ibsOf(o).length})</button></div>${mode === 'war' ? wartBody(o) : ibsBody(o)}`;
@@ -2087,7 +2087,7 @@ $('#vsave').onclick = () => {
 const isIbsManager = u => !!u && (u.role === 'admin' || u.role === 'projektleiter' || u.role === 'bauleiter' || u.role === 'lead');
 const canIbsCreate = () => isIbsManager(me);
 const canIbsManagePeople = a => isIbsManager(me) || (!!me && !!a && a.by === me.u);
-const ibsOf = o => (S.ibs || []).filter(a => a.o === o.id && (!me || !isTechRole(me.role) || isOnIbs(a, me.u) || isDeputyIbs(a))).sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || (a.abn && a.back ? a.abn : a.term) - (b.abn && b.back ? b.abn : b.term));
+const ibsOf = o => (S.ibs || []).filter(a => a.o === o.id && (!me || !isTechRole(me.role) || isOnIbs(a, me.u) || isDeputyIbs(a))).sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || (a.abn && a.back ? a.abn : (a.term || 8.64e15)) - (b.abn && b.back ? b.abn : (b.term || 8.64e15)));
 function ibsActions(a) {
   const isDep = !!me && isDeputyIbs(a), isT = !!me && (isOnIbs(a, me.u) || isDep), isPL = isIbsManager(me) || isDep, st = a.status || 'offen', r = [];
   if ((st === 'offen' || st === 'ready' || st === 'termin') && (isT || isPL)) r.push(['bearb', 'In Bearbeitung setzen']);
@@ -2345,7 +2345,7 @@ function openIbsModal(oid, aid = null) {
   const editable = a ? canIbsManagePeople(a) : canIbsCreate(), canKom = editable || (!!a && !!me && (isOnIbs(a, me.u) || isDeputyIbs(a)));
   $('#ibsmtitle').textContent = a ? ('IBS-Auftrag: ' + a.title + (a.nr ? ' (' + a.nr + ')' : '')) : (isNew ? 'Neuer Kunde mit IBS-Auftrag' : 'Neuer IBS-Auftrag');
   $('#ibsnr').value = a ? (a.nr || '') : '';
-  $('#ibsterm').value = a ? fmtDateInput(a.term) : '';
+  $('#ibsterm').value = a && a.term ? fmtDateInput(a.term) : '';
   $('#ibstermend').value = (a && a.termEnd) ? fmtDateInput(a.termEnd) : '';
   $('#ibssoll').value = (a && a.soll > 0) ? a.soll : '';
   $('#ibstitle').value = a ? (a.title || '') : '';
@@ -2382,9 +2382,9 @@ $('#ibssave').onclick = async () => {
   const eshare = Array.from($('#ibsesharelist').querySelectorAll('.ibs-eshare-inp')).map(i => i.value.trim()).filter(Boolean);
   const nkName = $('#nkn').value.trim(), nkAddr = $('#nka').value.trim();
   if (isNew && (!nkName || !nkAddr)) { er.textContent = 'Bitte Kunde / Objektname und Adresse ausfüllen.'; return; }
-  if (!title || !tS || !members.length) { er.textContent = 'Bitte Bezeichnung, Termin und mindestens einen Mitarbeiter angeben.'; return; }
-  const term = new Date(tS + 'T12:00:00').getTime(), termEnd = tEndS ? new Date(tEndS + 'T12:00:00').getTime() : 0;
-  if (termEnd && termEnd < term) { er.textContent = 'Das Enddatum darf nicht vor dem Termin liegen.'; return; }
+  if (!title) { er.textContent = 'Bitte eine Bezeichnung angeben.'; return; }
+  const term = tS ? new Date(tS + 'T12:00:00').getTime() : 0, termEnd = tEndS ? new Date(tEndS + 'T12:00:00').getTime() : 0;
+  if (termEnd && term && termEnd < term) { er.textContent = 'Das Enddatum darf nicht vor dem Termin liegen.'; return; }
   if (f && f.size > 3 * 1024 * 1024) { er.textContent = 'Datei ist größer als 3 MB.'; return; }
   let file = existing ? (existing.file || null) : null;
   if (f) { try { file = { name: f.name, type: f.type, data: await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }) }; } catch (e) { er.textContent = 'Datei konnte nicht gelesen werden.'; return; } }
@@ -2411,7 +2411,7 @@ $('#ibssave').onclick = async () => {
     S.ibs = S.ibs || []; S.ibseq = (S.ibseq || 0) + 1; const newId = S.ibseq;
     S.ibs.push({ id: newId, o: o.id, nr, eshare, title, term, termEnd, soll, ent: [], members, tech: members[0] || '', info, kommentar, file, bevoll, projekt, aussteller, chat: [], by: me.u, ts: Date.now(), status: 'offen' });
     members.forEach(u => pushNotif(u, 'new_ibs', o.id, null, 'Neuer IBS-Auftrag', `${o.n} · ${title} · Termin ${fdate(term)}${termEnd ? ' – ' + fdate(termEnd) : ''}`, newId));
-    ibsEditId = null; save(); $('#ibsmodal').hidden = true; mode = 'ibs'; if (isNew) { syncObj(); focus(o.id, null, 'ibs'); } else refresh(); toast((isNew ? 'Kunde und IBS-Auftrag angelegt, ' : 'IBS-Auftrag angelegt, ') + members.length + ' Mitarbeiter wurden informiert.', true);
+    ibsEditId = null; save(); $('#ibsmodal').hidden = true; mode = 'ibs'; if (isNew) { syncObj(); focus(o.id, null, 'ibs'); } else refresh(); toast((isNew ? 'Kunde und IBS-Auftrag angelegt' : 'IBS-Auftrag angelegt') + (members.length ? ', ' + members.length + ' Mitarbeiter wurden informiert.' : '.'), true);
   }
 };
 function openWartDetailModal(it, eid) { wdCtx = { kind:'war', id:it, eid }; renderWartDetailModal(it, eid); $('#wdetailmodal').hidden = false; }
