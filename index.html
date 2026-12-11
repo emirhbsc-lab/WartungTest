@@ -325,7 +325,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <button class="btn ghost sm" id="calbtn" title="Mein Profil &amp; Kalender" hidden>⚙</button>
 <button class="btn ghost sm" id="settingsbtn" hidden>Einstellungen</button>
 <button class="btn ghost sm" id="syncbtn" hidden title="Daten neu laden">↻ Sync</button>
-<button class="btn ghost sm" id="reset" hidden>Demo zurücksetzen</button>
+
 <button class="btn ghost sm" id="out">Abmelden</button>
 </header>
 <div class="main">
@@ -558,16 +558,22 @@ const TEAMS = {
   TOP_2_3: { name:'Team TOP 2.3', sub:'Ostsee',                  region:'KI',  color:'#0d9488' },
   TOP_3_1: { name:'Team TOP 3.1', sub:'mittleres Mecklenburg',   region:'HRO', color:'#7c3aed' },
   TOP_3_2: { name:'Team TOP 3.2', sub:'Vorpommern / Seenplatte', region:'HRO', color:'#7c3aed' },
-  TOP_3_3: { name:'Team TOP 3.3', sub:'',                        region:'HRO', color:'#7c3aed' }
+  TOP_3_3: { name:'Team TOP 3.3', sub:'',                        region:'HRO', color:'#7c3aed' },
+  // Gruppen: wer sie zugewiesen bekommt, sieht alle zugehoerigen Teams
+  VOP:     { name:'Team VOP',   sub:'alle VOP-Teams', region:'HH',  color:'#2563eb', group:['VOP_1','VOP_2','VOP_3','VOP_4'] },
+  TOP_1:   { name:'Team TOP 1', sub:'1.1 – 1.3',      region:'HH',  color:'#0d9488', group:['TOP_1_1','TOP_1_2','TOP_1_3'] },
+  TOP_2:   { name:'Team TOP 2', sub:'2.1 – 2.3',      region:'HH',  color:'#0d9488', group:['TOP_2_1','TOP_2_2','TOP_2_3'] },
+  TOP_3:   { name:'Team TOP 3', sub:'3.1 – 3.3',      region:'HRO', color:'#7c3aed', group:['TOP_3_1','TOP_3_2','TOP_3_3'] }
 };
-const TEAM_KEYS = Object.keys(TEAMS);
+const expandTeam = k => (k && TEAMS[k] && TEAMS[k].group) ? [k].concat(TEAMS[k].group) : (k && TEAMS[k] ? [k] : []);
+const TEAM_KEYS = Object.keys(TEAMS).filter(k => !TEAMS[k].group);
 const teamName = k => (k && TEAMS[k]) ? TEAMS[k].name : '';
 const teamFull = k => (k && TEAMS[k]) ? (TEAMS[k].name + (TEAMS[k].sub ? ' (' + TEAMS[k].sub + ')' : '')) : '';
 const teamRegion = k => (k && TEAMS[k]) ? TEAMS[k].region : 'HH';
 const teamColor = k => (k && TEAMS[k]) ? TEAMS[k].color : '#64748b';
-const teamOptionsHTML = (selVal, includeEmpty = false) =>
+const teamOptionsHTML = (selVal, includeEmpty = false, withGroups = false) =>
   (includeEmpty ? `<option value=""${!selVal ? ' selected' : ''}>— Team wählen —</option>` : '') +
-  TEAM_KEYS.map(k => `<option value="${k}"${selVal===k?' selected':''}>${esc(TEAMS[k].name)}${TEAMS[k].sub ? ' – ' + esc(TEAMS[k].sub) : ''}</option>`).join('');
+  (withGroups ? Object.keys(TEAMS).filter(k => TEAMS[k].group) : []).concat(TEAM_KEYS).map(k => `<option value="${k}"${selVal===k?' selected':''}>${esc(TEAMS[k].name)}${TEAMS[k].sub ? ' – ' + esc(TEAMS[k].sub) : ''}</option>`).join('');
 const BASE_USERS = {
   admin:{role:'admin',name:'Admin (Administrator)'},
   fk_shn:{role:'lead',name:'K. Fischer',region:'KI',team:'TOP_2_3'}, tech_shn:{role:'tech',name:'M. Petersen',region:'KI',team:'TOP_2_3',spec:['BMA','EMA','ELA','Comfort']},
@@ -588,37 +594,6 @@ const allUids = () => Object.getOwnPropertyNames(USERS);
 const ZN = { BMA:'Brandmelderzentrale', EMA:'Einbruchmeldezentrale', ELA:'Elektroakustische Anlage', Comfort:'Comfort-Leittechnik' };
 const BASE = [
 [1,'Siemens AG, Niederlassung Hamburg','Lindenplatz 2, 20099 Hamburg',53.5557,10.0143,'1000101','BMA EMA ELA Comfort','HH'],
-[2,'Bürogebäude HafenCity','Musterweg 5, 20457 Hamburg',53.541,9.99,'1000102','BMA Comfort','HH'],
-[3,'Logistikzentrum Billbrook','Musterstraße 12, 22113 Hamburg',53.53,10.09,'1000103','BMA EMA','HH'],
-[4,'Klinik Harburg','Musterallee 8, 21073 Hamburg',53.46,9.98,'1000104','BMA ELA Comfort','HH'],
-[5,'Rechenzentrum Norderstedt','Musterring 3, 22846 Norderstedt',53.7,10.01,'1000105','BMA Comfort','HH'],
-[6,'Kraftwerk Wedel','Musterkai 1, 22880 Wedel',53.58,9.7,'1000106','BMA EMA ELA Comfort','HH'],
-[7,'Pumpwerk Stade','Musterweg 20, 21682 Stade',53.6,9.48,'1000107','EMA Comfort','HH'],
-[8,'Umspannwerk Itzehoe','Musterstraße 7, 25524 Itzehoe',53.92,9.52,'1000108','BMA EMA','KI'],
-[9,'Hafenverwaltung Kiel','Musterkai 14, 24103 Kiel',54.32,10.14,'1000109','EMA ELA Comfort','KI'],
-[10,'Werk Lübeck','Musterweg 9, 23552 Lübeck',53.87,10.69,'1000110','BMA EMA ELA Comfort','KI'],
-[11,'Schule Lüneburg','Musterplatz 2, 21335 Lüneburg',53.25,10.41,'1000111','BMA ELA Comfort','HH'],
-[12,'Parkhaus Neumünster','Musterstraße 31, 24534 Neumünster',54.07,9.98,'1000112','BMA EMA','KI'],
-[13,'Einkaufszentrum Wandsbek','Musterstraße 44, 22041 Hamburg',53.572,10.082,'1000113','BMA EMA ELA Comfort','HH'],
-[14,'Hotel Altona','Musterweg 18, 22767 Hamburg',53.549,9.935,'1000114','BMA ELA Comfort','HH'],
-[15,'Seniorenresidenz Bergedorf','Musterallee 3, 21029 Hamburg',53.49,10.21,'1000115','BMA EMA ELA','HH'],
-[16,'Autohaus Rahlstedt','Musterring 9, 22143 Hamburg',53.6,10.15,'1000116','EMA','HH'],
-[17,'Bürokomplex Hammerbrook','Musterkai 22, 20097 Hamburg',53.548,10.03,'1000117','BMA EMA ELA Comfort','HH'],
-[18,'Universität Campus Bahrenfeld','Musterplatz 6, 22761 Hamburg',53.565,9.9,'1000118','BMA ELA Comfort','HH'],
-[19,'Logistikpark Buxtehude','Musterstraße 15, 21614 Buxtehude',53.47,9.7,'1000119','BMA EMA','HH'],
-[20,'Gewerbepark Ahrensburg','Musterweg 7, 22926 Ahrensburg',53.67,10.24,'1000120','EMA Comfort','HH'],
-[21,'Krankenhaus Pinneberg','Musterallee 12, 25421 Pinneberg',53.66,9.8,'1000121','BMA EMA ELA Comfort','HH'],
-[22,'Rathaus Flensburg','Musterplatz 1, 24937 Flensburg',54.78,9.43,'1000122','BMA ELA Comfort','KI'],
-[23,'Werk Rostock','Musterkai 5, 18055 Rostock',54.09,12.10,'1000123','BMA EMA ELA Comfort','HRO'],
-[24,'Klinikum Schwerin','Musterallee 1, 19053 Schwerin',53.63,11.41,'1000124','BMA ELA Comfort','HRO'],
-[25,'Speicherstadt Kontorhaus IV','Am Sandtorkai 48, 20457 Hamburg',53.5432,9.9945,'1000125','BMA EMA','HH',true],
-[26,'Elbphilharmonie Techniktrakt','Platz der Deutschen Einheit 4, 20457 Hamburg',53.5413,9.9841,'1000126','BMA ELA Comfort','HH',true],
-[27,'Gewerbepark Stellingen','Kieler Straße 302, 22525 Hamburg',53.5915,9.9295,'1000127','BMA EMA ELA Comfort','HH',true],
-[28,'Hanse-Campus Harburg','Am Irrgarten 5, 21073 Hamburg',53.4628,9.9721,'1000128','EMA Comfort','HH',true],
-[29,'Ostseehalle Kiel (Virtuell)','Europaplatz 1, 24103 Kiel',54.3204,10.1292,'1000129','BMA ELA Comfort','KI',true],
-[30,'Maritim Terminal Lübeck','Travemünder Allee 18, 23568 Lübeck',53.8825,10.7061,'1000130','BMA EMA','KI',true],
-[31,'Technologiepark Warnemünde','Friedrich-Barnewitz-Str. 7, 18119 Rostock',54.1722,12.0635,'1000131','BMA ELA Comfort','HRO',true],
-[32,'Südstadt-Center Schwerin','Johannes-Brahms-Str. 12, 19059 Schwerin',53.6195,11.4022,'1000132','EMA ELA','HRO',true]
 ].map(([id,n,a,la,lo,eq,c,region,unassigned]) => ({ id, n, a, la, lo, eq, region, unassigned:!!unassigned, cs: c.split(' ') }));
 
 const N0_SEED = Date.now(), mkRepl = (id, name, years, next) => ({ id, name, years, installed: addYears(next, -years), next });
@@ -877,7 +852,7 @@ function setCustomerFields(oid, patch) {
   const idx = S.obj.findIndex(v => v.id === oid);
   if (idx >= 0) S.obj[idx] = Object.assign({}, S.obj[idx], patch); else S.objEdits[oid] = Object.assign({}, S.objEdits[oid] || {}, patch);
 }
-function leadsForTeam(teamKey) { return teamKey ? leadList().filter(u => USERS[u].team === teamKey) : []; }
+function leadsForTeam(teamKey) { return teamKey ? leadList().filter(u => expandTeam(USERS[u].team).includes(teamKey)) : []; }
 function snapshotCustomerAccess(oid) {
   syncObj();
   const o = byId(oid), prevTeam = o ? (o.team || '') : '', prevLeads = new Set(leadsForTeam(prevTeam)), prevTechItems = new Map();
@@ -921,7 +896,7 @@ function emitCustomerNotifs(oid, snap) {
   });
 }
 
-function userOwnTeams(u) { const usr = USERS[u]; if (!usr) return []; const set = new Set(); if (usr.team && TEAMS[usr.team]) set.add(usr.team); if (Array.isArray(usr.teams)) usr.teams.forEach(t => { if (TEAMS[t]) set.add(t); }); return Array.from(set); }
+function userOwnTeams(u) { const usr = USERS[u]; if (!usr) return []; const set = new Set(); expandTeam(usr.team).forEach(t => set.add(t)); if (Array.isArray(usr.teams)) usr.teams.forEach(t => expandTeam(t).forEach(x => set.add(x))); return Array.from(set); }
 function leadsForDeputy(u) { return u ? allUids().filter(k => (USERS[k].role === 'lead' || USERS[k].role === 'projektleiter') && USERS[k].deputy === u) : []; }
 function deputyLeads() { return me ? leadsForDeputy(me.u) : []; }
 function deputyTeamSet() { const set = new Set(); deputyLeads().forEach(l => userOwnTeams(l).forEach(t => set.add(t))); return set; }
@@ -935,8 +910,8 @@ function isCustomerInTeamsOrRegions(o, teamSet, regSet) {
 }
 function isDeputyCustomer(o) { const dLeads = deputyLeads(); if (!dLeads.length || !o) return false; if (isCustomerInTeamsOrRegions(o, deputyTeamSet(), deputyRegionSet())) return true; return (S.ibs || []).some(a => a.o === o.id && dLeads.some(l => isOnIbs(a, l))); }
 function isDeputyIbs(a) { const dLeads = deputyLeads(); if (!dLeads.length || !a) return false; if (dLeads.some(l => isOnIbs(a, l))) return true; const o = byId(a.o); return o ? isDeputyCustomer(o) : false; }
-function myRegions() { if (!me) return []; const set = new Set(); if (me.region) set.add(me.region); ((USERS[me.u] && USERS[me.u].teams) || []).forEach(t => { if (TEAMS[t]) set.add(teamRegion(t)); }); if ((me.role === 'lead' || me.role === 'projektleiter') && me.deputy && USERS[me.deputy]) set.add(USERS[me.deputy].region); deputyRegionSet().forEach(r => set.add(r)); return Array.from(set); }
-function myTeams() { if (!me) return []; const set = new Set(); if (me.team && TEAMS[me.team]) set.add(me.team); ((USERS[me.u] && USERS[me.u].teams) || []).forEach(t => { if (TEAMS[t]) set.add(t); }); if ((me.role === 'lead' || me.role === 'projektleiter') && me.deputy && USERS[me.deputy] && USERS[me.deputy].team) set.add(USERS[me.deputy].team); deputyTeamSet().forEach(t => set.add(t)); return Array.from(set); }
+function myRegions() { if (!me) return []; const set = new Set(); if (me.region) set.add(me.region); ((USERS[me.u] && USERS[me.u].teams) || []).forEach(t => expandTeam(t).forEach(x => set.add(teamRegion(x)))); if ((me.role === 'lead' || me.role === 'projektleiter') && me.deputy && USERS[me.deputy]) set.add(USERS[me.deputy].region); deputyRegionSet().forEach(r => set.add(r)); expandTeam(me.team).forEach(t => set.add(teamRegion(t))); return Array.from(set); }
+function myTeams() { if (!me) return []; const set = new Set(); expandTeam(me.team).forEach(t => set.add(t)); ((USERS[me.u] && USERS[me.u].teams) || []).forEach(t => expandTeam(t).forEach(x => set.add(x))); if ((me.role === 'lead' || me.role === 'projektleiter') && me.deputy && USERS[me.deputy] && USERS[me.deputy].team) set.add(USERS[me.deputy].team); deputyTeamSet().forEach(t => set.add(t)); return Array.from(set); }
 function isOwnRegion(o) {
   if (!o) return false; if (!me || seesAll(me)) return true;
   if (isTechRole(me.role)) { if (itemsOf(o).some(x => itemTech(x) === me.u) || (S.ibs || []).some(a => a.o === o.id && isOnIbs(a, me.u))) return true; return isDeputyCustomer(o); }
@@ -947,7 +922,7 @@ function isOwnRegion(o) {
 }
 const isAdm = () => !!me && (me.role === 'admin' || me.role === 'projektleiter');
 let plShowAll = false;
-const plLimited = () => !!me && me.role === 'projektleiter' && !plShowAll;
+const plLimited = () => !!me && ((me.role === 'projektleiter' && !plShowAll) || me.role === 'lead');
 function inMyScopeUser(u) { if (!me || !USERS[u]) return true; if (u === me.u) return true; const mt = myTeams(); return mt.length ? mt.includes(USERS[u].team) : myRegions().indexOf(USERS[u].region) >= 0; }
 function isCustomerInPlScope(o) {
   if (!o) return false; const mt = myTeams();
@@ -1003,12 +978,11 @@ function markerState(o) {
       const wst = worstState(techIts.map(istate)) || 'normal';
       return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
     }
-    if (visIbs.length && ((sel === o.id && mode === 'ibs') || !itemsOf(o).length)) { const ibsSt = ibsStatusForList(visIbs); return { mode: 'full', color: ibsSt.color, blink: ibsSt.blink }; }
-    const myTechSet = new Set(leadTechs()), myIts = itemsOf(o).filter(x => myTechSet.has(itemTech(x))), belongsToMyTeam = (o.team && myTeams().includes(o.team)) || myIts.length > 0 || isDeputyCustomer(o);
+    if (visIbs.length && ((sel === o.id && mode === 'ibs') || !itemsOf(o).length) && (isCustomerInPlScope(o) || isDeputyCustomer(o) || (o.team && myTeams().includes(o.team)))) { const ibsSt = ibsStatusForList(visIbs); return { mode: 'full', color: ibsSt.color, blink: ibsSt.blink }; }
+    const myTechSet = new Set(leadTechs()), myIts = itemsOf(o).filter(x => myTechSet.has(itemTech(x))), belongsToMyTeam = (o.team && myTeams().includes(o.team)) || myIts.length > 0 || isDeputyCustomer(o) || isCustomerInPlScope(o);
     if (belongsToMyTeam) return { mode: 'full', color: TEAM_BLUE, blink: unass ? 'blink-2s' : '' };
-    if (unass) return { mode: 'faded', color: UNASS_COL, blink: '' };
-    const assIts = itemsOf(o).filter(x => !!itemTech(x)), wst = worstState((assIts.length ? assIts : itemsOf(o)).map(istate)) || 'normal';
-    return { mode: 'faded', color: WCOL[wst] || WCOL.normal, blink: '' };
+    if (visIbs.length) { const ibsSt = ibsStatusForList(visIbs); return { mode: 'faded', color: ibsSt.color, blink: '' }; } // wie beim Projektleiter
+    return { mode: 'faded', color: '#9ca3af', blink: '' };
   }
   if (visIbs.length && ((sel === o.id && mode === 'ibs') || !itemsOf(o).length)) { const ibsSt = ibsStatusForList(visIbs); return { mode: 'full', color: ibsSt.color, blink: ibsSt.blink }; }
   if (unass) return { mode: 'full', color: UNASS_COL, blink: 'blink-2s' };
@@ -1057,7 +1031,7 @@ function renderLegend() {
 function itemSearchStr(x, o) { const replNames = irepls(x).map(c => c.name).join(' '); return [o.n, o.a, o.eq, teamFull(o.team), x.name, x.bldg, x.cat, x.contractNo, x.eq, x.asset, x.email, x.tel, replNames].concat(Object.values(x.ord || {})).filter(Boolean).join(' ').toLowerCase(); }
 function itemsOwnedBy(u) {
   const usr = USERS[u]; if (!usr) return [];
-  if (usr.role === 'lead') return ALLI.filter(x => { const o = byId(x.o), t = itemTech(x); if (!t && o && o.unassigned) return false; if (usr.team && t && USERS[t] && USERS[t].team) return USERS[t].team === usr.team; return (o && o.region === usr.region && !!t) || (t && USERS[t] && USERS[t].region === usr.region); });
+  if (usr.role === 'lead') return ALLI.filter(x => { const o = byId(x.o), t = itemTech(x); if (!t && o && o.unassigned) return false; if (usr.team && t && USERS[t] && USERS[t].team) return expandTeam(usr.team).includes(USERS[t].team); return (o && o.region === usr.region && !!t) || (t && USERS[t] && USERS[t].region === usr.region); });
   return ALLI.filter(x => itemTech(x) === u);
 }
 function statBadge(items) {
@@ -1108,7 +1082,7 @@ const expandedTL = new Set(), expandedTLC = new Set(), expandedCustInfo = new Se
 const leadTechs = () => techList().filter(u => { const mt = myTeams(); return mt.length ? !!(USERS[u].team && mt.includes(USERS[u].team)) : myRegions().indexOf(USERS[u].region) >= 0; }).sort((a, b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
 function viewTeamMembers(includeAllTeams = false) {
   const all = Object.keys(USERS).filter(u => USERS[u] && USERS[u].role !== 'admin');
-  const filtered = (!includeAllTeams && me && me.role === 'lead') ? all.filter(u => { const mt = myTeams(); return mt.length ? !!(USERS[u].team && mt.includes(USERS[u].team)) : myRegions().indexOf(USERS[u].region) >= 0; }) : all;
+  const filtered = all;
   return filtered.sort((a, b) => { if (plLimited() && !includeAllTeams) { const ia = inMyScopeUser(a) ? 0 : 1, ib = inMyScopeUser(b) ? 0 : 1; if (ia !== ib) return ia - ib; } return compareUsersByTeamAndTitle(a, b); });
 }
 function memberMatches(u, q) {
@@ -1390,9 +1364,11 @@ function syncObj() {
   OBJ = BASE.map(o => objEdits[o.id] ? Object.assign({}, o, objEdits[o.id]) : o).concat((S.obj || []).map(o => objEdits[o.id] ? Object.assign({}, o, objEdits[o.id]) : o));
   ALLI = BASEI.concat(S.items || []).filter(x => !delItems.has(x.id)).map(x => itemEdits[x.id] ? Object.assign({}, x, itemEdits[x.id]) : x);
   OBJ = OBJ.map(o => REGIONS[o.region] ? o : Object.assign({}, o, { region: nreg(o.region) })).filter(o => !(S.delObj || []).includes(o.id));
-  ALLI = ALLI.filter(x => !(S.delObj || []).includes(x.o));
+  ALLI = ALLI.filter(x => !(S.delObj || []).includes(x.o) && OBJ.some(o => o.id === x.o));
+  { const known = new Set(BASE.map(o => o.id).concat((S.obj || []).map(o => o.id))); // Reste geloeschter Demo-Kunden entfernen
+    if (Array.isArray(S.ibs)) S.ibs = S.ibs.filter(a => known.has(a.o)); }
   S.wart = S.wart || {};
-  ALLI.forEach(x => { const w = S.wart[x.id] = S.wart[x.id] || { due:addMonths(Date.now(), iiv(x)), tech:'', ent:[] }; w.ent = w.ent || []; let g = 0; while (w.due < Date.now() && !rawHasWip(x) && rawIst(x) >= isoll(x) && g++ < 8) w.due = addMonths(w.due, iiv(x)); });
+  ALLI.forEach(x => { const w = S.wart[x.id] = S.wart[x.id] || { due:addMonths(Date.now(), iiv(x)), tech:'', ent:[] }; w.ent = (w.ent || []); if (USE_SUPABASE) w.ent = w.ent.filter(e => !BASE_USERS[e.who]); let g = 0; while (w.due < Date.now() && !rawHasWip(x) && rawIst(x) >= isoll(x) && g++ < 8) w.due = addMonths(w.due, iiv(x)); });
   OBJ.forEach(o => { const cats = Array.from(new Set(ALLI.filter(x => x.o === o.id).map(x => x.cat))); if (cats.length) o.cs = cats; });
   if (leadTechFilter && !USERS[leadTechFilter]) leadTechFilter = null;
 }
@@ -1416,7 +1392,7 @@ function enterAppWithUser(userObj) {
   startSessionWatch(userObj.u);
   const sInfo = getLoginTs();
   if (sInfo && $('#out')) $('#out').title = 'Automatische Abmeldung um ' + ftime(sInfo.ts + SESSION_MAX_MS) + ' Uhr';
-  $('#newcusbtn').hidden = !(isAdm() || me.role === 'projektleiter'); $('#reset').hidden = me.role !== 'admin'; $('#settingsbtn').hidden = !(me.role === 'lead' || me.role === 'projektleiter'); $('#calbtn').hidden = me.role === 'admin'; $('#syncbtn').hidden = !USE_SUPABASE;
+  $('#newcusbtn').hidden = !(isAdm() || me.role === 'projektleiter'); $('#settingsbtn').hidden = !(me.role === 'lead' || me.role === 'projektleiter'); $('#calbtn').hidden = me.role === 'admin'; $('#syncbtn').hidden = !USE_SUPABASE;
   expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); expandedUserInfo.clear(); if (me.u) expandedU.add(me.u); requestAnimationFrame(() => { lmap.invalidateSize(); home(); refresh(); });
 }
 function showSetPwScreen(session) { showAuthScreen('#setpw'); const meta = (session && session.user && session.user.user_metadata) || {}; $('#spfname').value = meta.first_name || ''; $('#splname').value = meta.last_name || ''; $('#sppw1').value = ''; $('#sppw2').value = ''; $('#sperr').textContent = ''; }
@@ -1486,15 +1462,6 @@ $('#out').onclick = async () => {
   $('#notifbtn').hidden = true; $('#out').title = ''; showAuthScreen('#login'); $('#lp').value = '';
 };
 $('#syncbtn').onclick = async () => { if (!USE_SUPABASE || !sb) return; await loadProfilesFromSupabase(); await loadAppStateFromSupabase(); if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u }); refresh(); toast('Daten synchronisiert.', true); };
-$('#reset').onclick = async () => {
-  if (!confirm('Demo-Aufträge zurücksetzen? (Registrierte Benutzer bleiben erhalten)')) return;
-  S = seed(); await save(); applyDepsFromState(); sel = null; leadTechFilter = null; warSubTab = 'list'; ibsSubTab = 'list'; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
-  wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; ibsEditId = null; ibsChatId = null;
-  expandedU.clear(); expandedCat.clear(); detailClosedCats.clear(); expandedDetailItems.clear(); closedHeuteCats.clear(); expandedUserInfo.clear();
-  ['#wdetailmodal','#cfinishmodal','#vmodal','#notifmodal','#ibsmodal','#ibsbmodal','#ibschatmodal'].forEach(s => $(s).hidden = true);
-  refresh();
-};
-
 const pageUrl = () => location.href.split('#')[0].split('?')[0];
 function showResetScreen() { RECOVERY_MODE = true; showAuthScreen('#resetpw'); $('#rspw1').value = ''; $('#rspw2').value = ''; $('#rserr').textContent = ''; }
 $('#forgotLink').onclick = () => { $('#fpmail').value = $('#lu').value.trim(); $('#fperr').textContent = ''; $('#fpok').textContent = ''; showAuthScreen('#forgot'); };
@@ -1590,7 +1557,7 @@ function userCardHTML(p) {
       <div class="u-specs"><span class="u-specs-lbl">Fachbereich (manuell):</span>${specChks}</div>
       <div class="u-ctrls">
         <select class="u-role-sel"${np.role==='admin' ? ' disabled title="Admin-Rolle ist geschützt"' : ''}>${noPos ? '<option value="" selected>— Position wählen —</option>' + roleSelectOptionsHTML('') : roleSelectOptionsHTML(preset)}</select>
-        <select class="u-reg-sel">${teamOptionsHTML(curTeam, true)}</select>
+        <select class="u-reg-sel">${teamOptionsHTML(curTeam, true, true)}</select>
         <div class="u-acts">${isPend ? `<button type="button" class="btn xs ok" data-uact="approve">✓ Freigeben</button><button type="button" class="btn xs danger" data-uact="reject">✕ Ablehnen</button>` : `<button type="button" class="btn xs" data-uact="approve">Speichern</button>${p.id !== me.u && !isRej && np.role !== 'admin' ? `<button type="button" class="btn xs danger" data-uact="reject">Sperren</button>` : ''}`}</div>
       </div>
     </div>
@@ -2464,7 +2431,7 @@ $('#settingsbtn').onclick = () => {
   $('#plTeamsBox').hidden = !isPL; $('#depAllWrap').hidden = !isPL;
   if (isPL) {
     $('#depShowAll').checked = false;
-    $('#plTeamsList').innerHTML = Object.keys(TEAMS).map(k => `<label><input type="checkbox" class="plteam" value="${k}"${cur0.has(k) ? ' checked' : ''}${k === me.team ? ' disabled' : ''}><span style="color:${teamColor(k)}">${esc(teamName(k))}</span></label>`).join('');
+    $('#plTeamsList').innerHTML = TEAM_KEYS.map(k => `<label><input type="checkbox" class="plteam" value="${k}"${cur0.has(k) ? ' checked' : ''}${k === me.team ? ' disabled' : ''}><span style="color:${teamColor(k)}">${esc(teamName(k))}</span></label>`).join('');
     $('#plTeamsList').onchange = () => renderDepList($('#depSearch').value);
   }
   $('#depList').innerHTML = ''; $('#depSearch').value = ''; renderDepList(''); $('#depmodal').hidden = false;
