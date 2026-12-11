@@ -417,7 +417,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div id="ibsnewcus" hidden>
 <div class="three"><div><label for="nkn">Kunde / Objektname *</label><input id="nkn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="nkteam">Team (optional)</label><select id="nkteam"></select></div><div><label for="nkreg">Region *</label><select id="nkreg"></select></div></div>
 <label for="nka">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="nka" placeholder="z. B. Musterstraße 10, 20095 Hamburg"><button type="button" class="btn ghost sm" id="nkgeo">Auf Karte suchen</button></div>
-<div class="two"><div><label for="nkla">Breitengrad (Lat)</label><input id="nkla" type="number" step="0.0001"></div><div><label for="nklo">Längengrad (Lon)</label><input id="nklo" type="number" step="0.0001"></div></div>
+<div class="two" hidden><div><label for="nkla">Breitengrad (Lat)</label><input id="nkla" type="number" step="0.0001"></div><div><label for="nklo">Längengrad (Lon)</label><input id="nklo" type="number" step="0.0001"></div></div>
 </div>
 <div class="two"><div><label for="ibsnr">Auftrags-Nr.</label><input type="text" id="ibsnr"></div><div><label for="ibssoll">Soll-Stunden (h)</label><input type="number" id="ibssoll" min="0" max="1000" step="0.5" placeholder="optional"></div></div>
 <div class="two"><div><label for="ibsterm">Termin / Beginn *</label><input type="date" id="ibsterm"></div><div><label for="ibstermend">Enddatum / Fertigstellung</label><input type="date" id="ibstermend"></div></div>
@@ -475,7 +475,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="sub-tabs nk-tabs" hidden><button type="button" data-nk="war" class="on">Mit Wartungsvertrag</button><button type="button" data-nk="ibs">IBS-Auftrag (ohne Wartung)</button></div>
 <div class="three"><div><label for="cn">Kunde / Objektname *</label><input id="cn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="cteam">Team (optional)</label><select id="cteam"></select></div><div><label for="creg">Region *</label><select id="creg"></select></div></div>
 <label for="ca">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="ca" placeholder="z. B. Musterstraße 10, 20095 Hamburg"><button type="button" class="btn ghost sm" id="cgeo">Auf Karte suchen</button></div>
-<div class="two"><div><label for="cla">Breitengrad (Lat)</label><input id="cla" type="number" step="0.0001"></div><div><label for="clo">Längengrad (Lon)</label><input id="clo" type="number" step="0.0001"></div></div>
+<div class="two" hidden><div><label for="cla">Breitengrad (Lat)</label><input id="cla" type="number" step="0.0001"></div><div><label for="clo">Längengrad (Lon)</label><input id="clo" type="number" step="0.0001"></div></div>
 <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label style="margin:0;font-weight:700;color:var(--ink)">Wartungsverträge / Anlagen *</label><div class="add-bar"><button type="button" class="btn ghost sm" data-addcat="BMA">+ BMA</button><button type="button" class="btn ghost sm" data-addcat="EMA">+ EMA</button><button type="button" class="btn ghost sm" data-addcat="ELA">+ ELA</button><button type="button" class="btn ghost sm" data-addcat="Comfort">+ Comfort</button></div></div>
 <div class="ci-wrap" id="citems"></div><div class="err" id="cerr"></div>
 <div class="btns"><button class="btn danger" id="cdel" hidden style="margin-right:auto">Kunde löschen</button><button class="btn ghost" id="ccancel">Abbrechen</button><button class="btn ok" id="csave">Speichern</button></div>
@@ -2283,12 +2283,12 @@ $('#ibsmemberadd').onclick = () => {
   if (totalAvail > 0 && $('#ibsmemberlist').children.length >= totalAvail && chosenCount >= totalAvail) { toast('Alle verfügbaren Mitarbeiter sind bereits ausgewählt.', false); return; }
   addIbsMemberRow('', true, true);
 };
-let nkGeoOk = false, ibsSaving = false;
+let nkGeoOk = false, ibsSaving = false, nkFailed = '', cGeoAddr = '', cFailed = '', cSaving = false;
 async function nkGeocode() {
   const addr = $('#nka').value.trim(), er = $('#ibserr'); if (!addr) { er.textContent = 'Bitte zuerst eine Adresse eingeben.'; return false; }
   er.textContent = ''; const btn = $('#nkgeo'); btn.disabled = true; btn.textContent = 'Suche …';
-  try { const data = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent(addr))).json(); if (data && data.length) { $('#nkla').value = parseFloat(data[0].lat).toFixed(4); $('#nklo').value = parseFloat(data[0].lon).toFixed(4); nkGeoOk = true; return true; } er.textContent = 'Adresse nicht gefunden – bitte prüfen oder Koordinaten manuell eingeben.'; }
-  catch (e) { er.textContent = 'Adresssuche nicht erreichbar – bitte Koordinaten manuell eingeben.'; } finally { btn.disabled = false; btn.textContent = 'Auf Karte suchen'; }
+  try { const data = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent(addr))).json(); if (data && data.length) { $('#nkla').value = parseFloat(data[0].lat).toFixed(4); $('#nklo').value = parseFloat(data[0].lon).toFixed(4); nkGeoOk = true; return true; } er.textContent = 'Adresse nicht gefunden – bitte prüfen. Erneut speichern legt den Kunden mit ungefährer Position an.'; }
+  catch (e) { er.textContent = 'Adresssuche nicht erreichbar. Erneut speichern legt den Kunden mit ungefährer Position an.'; } finally { btn.disabled = false; btn.textContent = 'Auf Karte suchen'; }
   return false;
 }
 $('#nkgeo').onclick = async () => { if (await nkGeocode()) toast('Adresse auf Karte gefunden.', true); };
@@ -2314,7 +2314,7 @@ function openIbsModal(oid, aid = null) {
     $('#nkteam').innerHTML = teamOptionsHTML('', true);
     $('#nkreg').innerHTML = Object.keys(REGIONS).map(k => `<option value="${k}">${esc(REGIONS[k].name)} (${esc(REGIONS[k].short)})</option>`).join('');
     $('#nkreg').value = REGIONS[me.region] ? me.region : Object.keys(REGIONS)[0];
-    ['#nkn', '#nka', '#nkla', '#nklo'].forEach(q => { $(q).value = ''; }); nkGeoOk = false;
+    ['#nkn', '#nka', '#nkla', '#nklo'].forEach(q => { $(q).value = ''; }); nkGeoOk = false; nkFailed = '';
   }
   ibsCtx = oid; ibsEditId = aid || null;
   $('#ibserr').textContent = ''; $('#ibscust').textContent = isNew ? 'Kunde ohne Siemens-Wartung anlegen und IBS-Auftrag erstellen.' : o.n + ' · ' + o.a;
@@ -2366,7 +2366,8 @@ $('#ibssave').onclick = async () => {
   let file = existing ? (existing.file || null) : null;
   if (f) { try { file = { name: f.name, type: f.type, data: await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }) }; } catch (e) { er.textContent = 'Datei konnte nicht gelesen werden.'; return; } }
   if (isNew) {
-    ibsSaving = true; const found = nkGeoOk || await nkGeocode(); ibsSaving = false; if (!found || $('#ibsmodal').hidden) return;
+    ibsSaving = true; const found = nkGeoOk || await nkGeocode(); ibsSaving = false; if ($('#ibsmodal').hidden) return;
+    if (!found) { if (nkFailed !== nkAddr) { nkFailed = nkAddr; return; } const r = REGIONS[$('#nkreg').value]; $('#nkla').value = r.center[0]; $('#nklo').value = r.center[1]; }
     const la = parseFloat($('#nkla').value), lo = parseFloat($('#nklo').value);
     if (!Number.isFinite(la) || !Number.isFinite(lo)) { er.textContent = 'Bitte gültige Koordinaten eingeben.'; return; }
     const team = $('#nkteam').value || '';
@@ -2496,7 +2497,7 @@ function addCItemRow(opts = {}) {
   const iv = opts.interval != null ? Number(opts.interval) : 3, iid = opts.id ? String(opts.id) : '', istHours = opts.ist != null ? opts.ist : 0, selTech = (opts.tech && USERS[opts.tech]) ? opts.tech : '';
   const techOpts = `<option value=""${!selTech ? ' selected' : ''}>Nicht zugewiesen</option>` + techList().map(u => `<option value="${u}"${selTech === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('');
   const card = document.createElement('div'); card.className = 'ci-card'; if (iid) card.dataset.iid = iid;
-  card.innerHTML = `<button type="button" class="ci-rm" title="Entfernen">×</button><div class="ci-grid"><div><label>Kategorie *</label><select class="ci-cat"><option value="BMA"${cat==='BMA'?' selected':''}>BMA</option><option value="EMA"${cat==='EMA'?' selected':''}>EMA</option><option value="ELA"${cat==='ELA'?' selected':''}>ELA</option><option value="Comfort"${cat==='Comfort'?' selected':''}>Comfort</option></select></div><div><label>Gebäude</label><input class="ci-bldg" value="${esc(opts.bldg != null ? opts.bldg : 'Gebäude A')}"></div></div><div class="ci-grid"><div><label>Anlagenname / Bezeichnung *</label><input class="ci-name" value="${esc(opts.name != null ? opts.name : `${ZN[cat] || cat} ${cnt}`)}"></div><div><label>Wartungsvertrag-Nr. *</label><input class="ci-cno" value="${esc(opts.contractNo != null ? opts.contractNo : randContract())}"></div></div><div class="ci-grid"><div><label>EQ-Nr. *</label><input class="ci-eq" value="${esc(opts.eq != null ? opts.eq : String(1000200 + $('#citems').children.length + 1))}"></div><div><label>Asset-Nr. *</label><input class="ci-asset" value="${esc(opts.asset != null ? opts.asset : randAsset())}"></div></div><div class="ci-grid"><div><label>E-Mail (Vertrag)</label><input class="ci-email" type="email" value="${esc(opts.email || '')}"></div><div><label>Telefon (Vertrag)</label><input class="ci-tel" type="tel" value="${esc(opts.tel || '')}"></div></div><details class="ci-ord"${(!iid || Object.keys(opts.ord || {}).length) ? ' open' : ''}><summary>Auftragsdaten (nur Admin, für Techniker schreibgeschützt)</summary><div class="ci-grid">${ORD_FIELDS.map(([k, l]) => `<div><label>${l}${k === 'titel' ? ' *' : ''}</label><input class="co-${k}" value="${esc((opts.ord || {})[k] || '')}"></div>`).join('')}</div></details><div class="ci-grid"><div><label>Soll (h) *</label><input class="ci-soll" type="number" min="0.5" max="500" step="0.5" value="${esc(opts.soll != null ? opts.soll : 12)}"></div><div><label>Techniker (fest)</label><select class="ci-tech">${techOpts}</select></div></div><div class="ci-grid"><div><label>Prüfintervall *</label><select class="ci-iv"><option value="3"${iv===3?' selected':''}>3 Monate</option><option value="6"${iv===6?' selected':''}>6 Monate</option><option value="9"${iv===9?' selected':''}>9 Monate</option><option value="12"${iv===12?' selected':''}>Jährlich (12 Monate)</option></select></div><div><label>Fällig am *</label><input class="ci-due" type="date" value="${esc(fmtDateInput(opts.due || addMonths(Date.now(), iv)))}"></div></div><div class="comp-sec"><div class="comp-sec-hd"><span>Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list"></div></div>${iid ? `<div class="ci-ist">Bestehender Vertrag · Bereits gebucht: <b>${fh(istHours)}</b></div>` : ''}`;
+  card.innerHTML = `<button type="button" class="ci-rm" title="Entfernen">×</button><div class="ci-grid"><div><label>Kategorie *</label><select class="ci-cat"><option value="BMA"${cat==='BMA'?' selected':''}>BMA</option><option value="EMA"${cat==='EMA'?' selected':''}>EMA</option><option value="ELA"${cat==='ELA'?' selected':''}>ELA</option><option value="Comfort"${cat==='Comfort'?' selected':''}>Comfort</option></select></div><div><label>Gebäude</label><input class="ci-bldg" value="${esc(opts.bldg != null ? opts.bldg : 'Gebäude A')}"></div></div><div class="ci-grid"><div><label>Anlagenname / Bezeichnung *</label><input class="ci-name" value="${esc(opts.name != null ? opts.name : `${ZN[cat] || cat} ${cnt}`)}"></div><div><label>Wartungsvertrag-Nr. *</label><input class="ci-cno" value="${esc(opts.contractNo != null ? opts.contractNo : randContract())}"></div></div><div class="ci-grid"><div><label>EQ-Nr. *</label><input class="ci-eq" value="${esc(opts.eq != null ? opts.eq : String(1000200 + $('#citems').children.length + 1))}"></div><div><label>Asset-Nr. *</label><input class="ci-asset" value="${esc(opts.asset != null ? opts.asset : randAsset())}"></div></div><div class="ci-grid"><div><label>E-Mail (Vertrag)</label><input class="ci-email" type="email" value="${esc(opts.email || '')}"></div><div><label>Telefon (Vertrag)</label><input class="ci-tel" type="tel" value="${esc(opts.tel || '')}"></div></div><details class="ci-ord"${Object.keys(opts.ord || {}).length ? ' open' : ''}><summary>Auftragsdaten (nur Admin, für Techniker schreibgeschützt)</summary><div class="ci-grid">${ORD_FIELDS.map(([k, l]) => `<div><label>${l}</label><input class="co-${k}" value="${esc((opts.ord || {})[k] || '')}"></div>`).join('')}</div></details><div class="ci-grid"><div><label>Soll (h) *</label><input class="ci-soll" type="number" min="0.5" max="500" step="0.5" value="${esc(opts.soll != null ? opts.soll : 12)}"></div><div><label>Techniker (fest)</label><select class="ci-tech">${techOpts}</select></div></div><div class="ci-grid"><div><label>Prüfintervall *</label><select class="ci-iv"><option value="3"${iv===3?' selected':''}>3 Monate</option><option value="6"${iv===6?' selected':''}>6 Monate</option><option value="9"${iv===9?' selected':''}>9 Monate</option><option value="12"${iv===12?' selected':''}>Jährlich (12 Monate)</option></select></div><div><label>Fällig am *</label><input class="ci-due" type="date" value="${esc(fmtDateInput(opts.due || addMonths(Date.now(), iv)))}"></div></div><div class="comp-sec"><div class="comp-sec-hd"><span>Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list"></div></div>${iid ? `<div class="ci-ist">Bestehender Vertrag · Bereits gebucht: <b>${fh(istHours)}</b></div>` : ''}`;
   (opts.repl || []).forEach(c => addCompRow(card, c, false)); syncCompHeaders(card); card.querySelector('.comp-plus').onclick = () => addCompRow(card, { name:'', installed:Date.now(), next:'' }, true);
   const selCat = card.querySelector('.ci-cat'), inpName = card.querySelector('.ci-name');
   selCat.onchange = () => { if (/^(Brandmelderzentrale|Einbruchmeldezentrale|Elektroakustische Anlage|Comfort-Leittechnik)\s+\d+$/.test(inpName.value.trim())) { const n2 = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s !== selCat && s.value === selCat.value).length + 1; inpName.value = (ZN[selCat.value] || selCat.value) + ' ' + n2; } };
@@ -2506,7 +2507,7 @@ function addCItemRow(opts = {}) {
 }
 function setCoordsForRegion(regKey) { const r = REGIONS[regKey]; if (!r) return; $('#cla').value = (r.center[0] + (Math.random()-0.5)*0.04).toFixed(4); $('#clo').value = (r.center[1] + (Math.random()-0.5)*0.04).toFixed(4); }
 function openCustomerModal(oid = null, jumpAddBma = false) {
-  if (!me || (!isAdm() && !(me.role === 'projektleiter' && !oid))) return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid; $('#cmodal .nk-tabs').hidden = !!oid || !(isAdm() && canIbsCreate());
+  if (!me || (!isAdm() && !(me.role === 'projektleiter' && !oid))) return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid; cFailed = ''; cGeoAddr = oid && byId(oid) ? (byId(oid).a || '').trim() : ''; $('#cmodal .nk-tabs').hidden = !!oid || !(isAdm() && canIbsCreate());
   $('#cteam').innerHTML = teamOptionsHTML('', true);
   $('#creg').innerHTML = Object.keys(REGIONS).map(k => `<option value="${k}">${esc(REGIONS[k].name)} (${esc(REGIONS[k].short)})</option>`).join(''); $('#citems').innerHTML = ''; $('#cerr').textContent = '';
   if (oid) {
@@ -2526,7 +2527,7 @@ $$('[data-addcat]').forEach(btn => { btn.onclick = () => { $('#cerr').textConten
 $('#cgeo').onclick = async () => {
   const addr = $('#ca').value.trim(), er = $('#cerr'); if (!addr) { er.textContent = 'Bitte zuerst eine Adresse eingeben.'; return; }
   er.textContent = ''; const btn = $('#cgeo'), orig = btn.textContent; btn.disabled = true; btn.textContent = 'Suche …';
-  try { const data = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent(addr))).json(); if (data && data.length) { $('#cla').value = parseFloat(data[0].lat).toFixed(4); $('#clo').value = parseFloat(data[0].lon).toFixed(4); toast('Adresse auf Karte gefunden.', true); } else er.textContent = 'Adresse nicht gefunden – Koordinaten manuell anpassen.'; }
+  try { const data = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent(addr))).json(); if (data && data.length) { $('#cla').value = parseFloat(data[0].lat).toFixed(4); $('#clo').value = parseFloat(data[0].lon).toFixed(4); cGeoAddr = addr; toast('Adresse auf Karte gefunden.', true); } else er.textContent = 'Adresse nicht gefunden – bitte prüfen.'; }
   catch (e) { er.textContent = 'Adresssuche nicht erreichbar.'; } finally { btn.disabled = false; btn.textContent = orig; }
 };
 $('#cdel').onclick = () => {
@@ -2538,11 +2539,20 @@ $('#cdel').onclick = () => {
   save(); syncObj(); $('#cmodal').hidden = true; if (sel === o.id) sel = null; refresh(); toast('Kunde gelöscht.', true);
 };
 $('#ccancel').onclick = () => { $('#cmodal').hidden = true; };
-$('#csave').onclick = () => {
+$('#csave').onclick = async () => {
   if (!me || (!isAdm() && !(me.role === 'projektleiter' && !editCustId))) return;
-  const n = $('#cn').value.trim(), a = $('#ca').value.trim(), team = $('#cteam').value || '', region = team ? teamRegion(team) : $('#creg').value, la = parseFloat($('#cla').value), lo = parseFloat($('#clo').value), er = $('#cerr');
+  const n = $('#cn').value.trim(), a = $('#ca').value.trim(), team = $('#cteam').value || '', region = team ? teamRegion(team) : $('#creg').value, er = $('#cerr');
   if (!n || !a) { er.textContent = 'Bitte Kunde / Objektname und Adresse ausfüllen.'; return; }
-  if (!Number.isFinite(la) || !Number.isFinite(lo)) { er.textContent = 'Bitte gültige Koordinaten eingeben.'; return; }
+  if (cSaving) return;
+  if (a !== cGeoAddr && a !== cFailed) {
+    er.textContent = ''; cSaving = true; let hit = null;
+    try { const d = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent(a))).json(); hit = d && d[0]; } catch (e) {}
+    cSaving = false; if ($('#cmodal').hidden) return;
+    if (!hit) { cFailed = a; er.textContent = 'Adresse nicht gefunden – bitte prüfen. Erneut speichern übernimmt sie mit ungefährer Position.'; return; }
+    $('#cla').value = parseFloat(hit.lat).toFixed(4); $('#clo').value = parseFloat(hit.lon).toFixed(4); cGeoAddr = a; $('#csave').click(); return;
+  }
+  const la = parseFloat($('#cla').value), lo = parseFloat($('#clo').value);
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) { er.textContent = 'Bitte Adresse prüfen.'; return; }
   const cards = Array.from($('#citems').querySelectorAll('.ci-card')); if (!cards.length && !(editCustId && (S.ibs || []).some(a => a.o === editCustId))) { er.textContent = 'Mindestens ein Wartungsvertrag anlegen.'; return; }
   const parsedItems = [];
   for (let i = 0; i < cards.length; i++) {
@@ -2556,7 +2566,6 @@ $('#csave').onclick = () => {
       repl.push({ id: cr.dataset.cid ? +cr.dataset.cid : genCid++, name:cname, installed:cinst, next:cnext, years:cnext ? Math.max(1, Math.round((cnext - cinst) / (365.25 * DAY))) : 5 });
     }
     const ordv = {}; ORD_FIELDS.forEach(([k]) => { const v = c.querySelector('.co-' + k).value.trim(); if (v) ordv[k] = v; });
-    if (!iid && !ordv.titel) { c.querySelector('.ci-ord').open = true; er.textContent = 'Bitte bei neuen Verträgen den Anfragetitel angeben.'; return; }
     if (!name || !eq || !Number.isFinite(soll) || soll <= 0 || !due) { er.textContent = 'Bitte bei allen Verträgen Name, EQ-Nr., Soll-Stunden (> 0) und Fälligkeitsdatum angeben.'; return; }
     parsedItems.push({ iid, cat, bldg, name, contractNo, eq, asset, email, tel, ord:ordv, soll, interval, due, tech, repl });
   }
