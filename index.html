@@ -267,8 +267,6 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
   <div class="two"><div><label for="rfname">Vorname *</label><input id="rfname" autocomplete="given-name" placeholder="z. B. Lukas"></div><div><label for="rlname">Nachname *</label><input id="rlname" autocomplete="family-name" placeholder="z. B. Meyer"></div></div>
   <label for="remail">E-Mail *</label><input id="remail" type="email" autocomplete="email" placeholder="name@firma.de">
   <label for="rpw">Passwort (mind. 6 Zeichen) *</label><input id="rpw" type="password" autocomplete="new-password">
-  <label for="rpos">Position *</label>
-  <select id="rpos"><option value="tech">Servicetechniker</option><option value="inbetriebsetzer">Inbetriebsetzer</option></select>
   <label>Fachbereich (BMA, EMA, ELA, Comfort)</label>
   <div class="spec-grid"><label class="spec-chk"><input type="checkbox" class="rspec" value="BMA" checked> BMA</label><label class="spec-chk"><input type="checkbox" class="rspec" value="EMA"> EMA</label><label class="spec-chk"><input type="checkbox" class="rspec" value="ELA"> ELA</label><label class="spec-chk"><input type="checkbox" class="rspec" value="Comfort"> Comfort</label></div>
   <label for="rreg">Team *</label><select id="rreg"></select>
@@ -1468,11 +1466,10 @@ async function login() {
 }
 async function registerUser() {
   $('#rerr').textContent = ''; $('#rok').textContent = ''; if (!USE_SUPABASE || !sb) { $('#rerr').textContent = 'Supabase ist nicht konfiguriert.'; return; }
-  const fname = $('#rfname').value.trim(), lname = $('#rlname').value.trim(), email = $('#remail').value.trim(), pw = $('#rpw').value, team = $('#rreg').value || 'TOP_2_2', region = teamRegion(team), pos = $('#rpos').value || 'tech', specs = Array.from($$('.rspec:checked')).map(c => c.value);
+  const fname = $('#rfname').value.trim(), lname = $('#rlname').value.trim(), email = $('#remail').value.trim(), pw = $('#rpw').value, team = $('#rreg').value || 'TOP_2_2', region = teamRegion(team), specs = Array.from($$('.rspec:checked')).map(c => c.value);
   if (!fname || !lname || !email || pw.length < 6) { $('#rerr').textContent = 'Bitte Vorname, Nachname, E-Mail und Passwort (mind. 6 Zeichen) ausfüllen.'; return; }
-  if (pos === 'tech' && !specs.length) { $('#rerr').textContent = 'Bitte mindestens einen Fachbereich (BMA, EMA, ELA oder Comfort) auswählen.'; return; }
   if (!team || !TEAMS[team]) { $('#rerr').textContent = 'Bitte ein Team auswählen.'; return; }
-  const finalRegSpec = (pos === 'inbetriebsetzer' ? ['Inbetriebsetzer'] : []).concat(specs).concat('TEAM:' + team);
+  const finalRegSpec = specs.concat('TEAM:' + team);
   $('#rgo').disabled = true; const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { first_name: fname, last_name: lname, name: fname + ' ' + lname, spec: finalRegSpec, region, team, pw_set: true } } }); $('#rgo').disabled = false;
   if (error) { $('#rerr').textContent = 'Registrierung fehlgeschlagen: ' + error.message; return; }
   if (data.session) await checkSupabaseSessionAndEnter(true); else $('#rok').textContent = 'Registrierung gesendet! Bitte E-Mail bestätigen und anschließend anmelden.';
@@ -1567,7 +1564,8 @@ function profileFuncLabel(p) {
 function userCardHTML(p) {
   const preset = profilePresetValue(p), np = normProfile(p), meta = userMeta(p.id);
   const curTeam = (meta.team && TEAMS[meta.team]) ? meta.team : (np.team || '');
-  const funcLabel = profileFuncLabel(p), gidVal = meta.gid || '', isOpen = expandedUserCards.has(p.id);
+  const noPos = p.status === 'pending' && (preset === 'tech' || preset === 'inbetriebsetzer');
+  const funcLabel = noPos ? 'Position offen' : profileFuncLabel(p), gidVal = meta.gid || '', isOpen = expandedUserCards.has(p.id);
   const isPend = p.status === 'pending', isRej = p.status === 'rejected', stBadge = isPend ? '<span class="badge-wip">Wartet</span>' : (isRej ? '<span class="badge-over">Abgelehnt</span>' : '<span class="badge-done">Freigegeben ✓</span>');
   const metaLine = [gidVal ? 'GID: ' + gidVal : '', p.email].filter(Boolean).join(' · ');
   const specChks = CAT_ORDER.map(c => `<label class="u-spec-chk"><input type="checkbox" class="u-spec-cb" value="${c}"${np.spec.includes(c)?' checked':''}> ${c}</label>`).join('');
@@ -1591,7 +1589,7 @@ function userCardHTML(p) {
       </div>
       <div class="u-specs"><span class="u-specs-lbl">Fachbereich (manuell):</span>${specChks}</div>
       <div class="u-ctrls">
-        <select class="u-role-sel"${np.role==='admin' ? ' disabled title="Admin-Rolle ist geschützt"' : ''}>${roleSelectOptionsHTML(preset)}</select>
+        <select class="u-role-sel"${np.role==='admin' ? ' disabled title="Admin-Rolle ist geschützt"' : ''}>${noPos ? '<option value="" selected>— Position wählen —</option>' + roleSelectOptionsHTML('') : roleSelectOptionsHTML(preset)}</select>
         <select class="u-reg-sel">${teamOptionsHTML(curTeam, true)}</select>
         <div class="u-acts">${isPend ? `<button type="button" class="btn xs ok" data-uact="approve">✓ Freigeben</button><button type="button" class="btn xs danger" data-uact="reject">✕ Ablehnen</button>` : `<button type="button" class="btn xs" data-uact="approve">Speichern</button>${p.id !== me.u && !isRej && np.role !== 'admin' ? `<button type="button" class="btn xs danger" data-uact="reject">Sperren</button>` : ''}`}</div>
       </div>
@@ -1625,6 +1623,7 @@ $('#usersBody').addEventListener('click', async e => {
   const btn = actEl, nameVal = card.querySelector('.u-name-inp').value.trim(), checkedCats = Array.from(card.querySelectorAll('.u-spec-cb:checked')).map(cb => cb.value);
   const { role, spec } = presetToRoleSpec(card.querySelector('.u-role-sel').value, checkedCats), teamVal = card.querySelector('.u-reg-sel').value;
   const regionVal = (teamVal && TEAMS[teamVal]) ? teamRegion(teamVal) : 'HH', finalSpec = teamVal ? spec.concat('TEAM:' + teamVal) : spec;
+  if (act !== 'reject' && !card.querySelector('.u-role-sel').value) { expandedUserCards.add(uid); card.querySelector('.u-edit-body').hidden = false; toast('Bitte zuerst eine Position wählen.'); return; }
   btn.disabled = true;
   const target = ALL_PROFILES.find(p => String(p.id) === uid), isTargetAdm = !!target && normProfile(target).role === 'admin';
   if (isTargetAdm && (act === 'reject' || role !== 'admin')) { btn.disabled = false; toast('Admins können nicht gesperrt oder herabgestuft werden.'); renderUsersModal(); return; }
