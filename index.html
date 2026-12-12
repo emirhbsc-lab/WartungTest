@@ -150,7 +150,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #mapwrap.map-dark .dot{border-color:#1e293b}#mapwrap.map-dark .dot.sel{outline-color:#f8fafc}#mapwrap.map-dark .dot.dim{opacity:.65}#mapwrap.map-dark .dot.faded{opacity:.58;border-color:rgba(30,41,59,.75)}
 #mapwrap.map-dark #ctl button,#mapwrap.map-dark #legend,#mapwrap.map-dark .map-theme-btn{background:#1e293b;color:#e2e8f0;border-color:#334155}
 #mapwrap.map-dark #ctl button:hover,#mapwrap.map-dark .map-theme-btn:hover{background:#293548}
-#detail{position:absolute;left:10px;top:10px;width:min(365px,calc(100% - 20px));max-height:calc(100% - 58px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 22px rgba(0,0,0,.18);z-index:6}
+#detail{position:absolute;left:10px;top:10px;width:min(470px,calc(100% - 20px));max-height:calc(100% - 58px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 22px rgba(0,0,0,.18);z-index:6}
 #detail h3{margin:0;font-size:14.5px;padding-right:24px}#detail .ad{color:var(--mut);font-size:11.5px;margin:2px 0 7px;line-height:1.4}
 .x{position:absolute;right:6px;top:6px;border:0;background:none;font-size:18px;color:var(--mut)}
 .kv{font-size:11.5px;margin:2px 0}.kv span{color:var(--mut)}
@@ -219,6 +219,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .ibs-msg.mine{background:#f0fdfa;border-color:#99f6e4}
 .ibs-msg-hd{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11.5px;margin-bottom:2px}
 .ibs-msg-hd .tm{margin-left:auto;color:var(--mut);font-size:11px}
+.ct-row{display:flex;align-items:center;gap:10px;margin:8px 0}.ct-cat{min-width:96px;display:flex;flex-direction:column;font-size:13px}.ct-cat span{font-size:11px;color:var(--mut)}.ct-sel{flex:1}.cattech-plus{width:26px;height:26px;padding:0;font-size:16px;line-height:1;border-radius:50%}
 .ibs-msg-txt{white-space:pre-wrap;word-break:break-word;color:var(--ink)} .ibs-msg-edit{border:0;background:none;color:var(--mut);cursor:pointer;font-size:12px;padding:0 3px} .ibs-msg-edit:hover{color:var(--acc)} .ibs-msg-edited{color:var(--mut);font-size:10.5px;margin-left:4px} .ibs-msg textarea{width:100%;min-height:54px;margin:4px 0;font:inherit} .ibs-msg-ebtn{display:flex;gap:6px;justify-content:flex-end}
 .chat-mention{color:var(--acc);font-weight:700;background:#ccfbf1;padding:0 3px;border-radius:3px}
 .ibs-chat-wrap{position:relative;margin-top:8px}
@@ -409,6 +410,9 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <label for="ibsbd" style="margin-top:8px">Abnahme-Termin *</label><input type="date" id="ibsbd"><label for="ibsbt">Mitarbeiter</label><select id="ibsbt"></select>
 <div class="err" id="ibsbe"></div><div class="btns"><button class="btn ghost" id="ibsbcancel">Abbrechen</button><button class="btn ok" id="ibsbsave">Senden</button></div></div></div>
 
+<div id="ctmodal" class="ov" hidden><div class="lbox" style="width:min(560px,100%)"><button class="x" id="ctx">×</button><div class="brand" style="font-size:16px">Techniker je Branche</div><p class="sub" id="ctcust"></p>
+<div id="ctrows"></div><div class="hint" style="border:0;margin:8px 0 0;padding:0">Die Zuweisung gilt für alle Wartungen dieser Branche beim Kunden. Einzelne Wartungen können weiterhin separat geändert werden.</div>
+<div class="btns"><button class="btn ghost" id="ctcancel">Abbrechen</button><button class="btn ok" id="ctsave">Speichern</button></div></div></div>
 <div id="ibsmodal" class="ov" hidden><div class="lbox" style="width:min(820px,100%)">
 <button class="x" id="ibsx">×</button><div class="brand" id="ibsmtitle" style="font-size:16px">Neuer IBS-Auftrag</div><div id="ibscust" class="hint" style="border:0;padding:0;margin:4px 0 8px"></div>
 <div class="sub-tabs nk-tabs" hidden><button type="button" data-nk="war">Mit Wartungsvertrag</button><button type="button" data-nk="ibs" class="on">IBS-Auftrag (ohne Wartung)</button></div>
@@ -940,6 +944,31 @@ let plShowAll = false;
 const plLimited = () => !!me && ((me.role === 'projektleiter' && !plShowAll) || me.role === 'lead');
 function inMyScopeUser(u) { if (!me || !USERS[u]) return true; if (u === me.u) return true; const mt = myTeams(); return mt.length ? mt.includes(USERS[u].team) : myRegions().indexOf(USERS[u].region) >= 0; }
 // Team eines Kunden aendern: Admin immer; Fuehrungskraft/Projektleiter nur wenn der Kunde in ihrem Team liegt (Gruppen-Team: alle Unterteams)
+// Techniker je Branche: Zusammenfassung und Dialog
+function catTechState(o, cat) { const its = itemsOf(o).filter(x => x.cat === cat), techs = Array.from(new Set(its.map(x => itemTech(x) || ''))); return { n: its.length, cur: techs.length === 1 ? techs[0] : '__mixed__' }; }
+function catTechSummary(o) {
+  const cats = CAT_ORDER.filter(c => itemsOf(o).some(x => x.cat === c));
+  return cats.map(c => { const st = catTechState(o, c); return '<b>' + esc(c) + '</b>: ' + (st.cur === '__mixed__' ? 'gemischt' : st.cur ? esc(tnm(st.cur)) : 'offen'); }).join(' · ');
+}
+function openCatTechModal(oid) {
+  const o = byId(oid); if (!o || !me || (me.role !== 'admin' && me.role !== 'lead')) return;
+  const cats = CAT_ORDER.filter(c => itemsOf(o).some(x => x.cat === c)); if (!cats.length) return;
+  $('#ctcust').textContent = o.n + ' · ' + o.a; $('#ctmodal').dataset.o = oid;
+  $('#ctrows').innerHTML = cats.map(c => { const st = catTechState(o, c), cands = techList().filter(u => techCoversCat(u, c)), cur = st.cur;
+    return `<div class="ct-row"><div class="ct-cat"><b>${esc(c)}</b><span>${st.n} Wartung${st.n === 1 ? '' : 'en'}</span></div><select class="ct-sel" data-cat="${esc(c)}">${cur === '__mixed__' ? '<option value="__keep__" selected>— gemischt (unverändert) —</option>' : ''}<option value=""${cur === '' ? ' selected' : ''}>Nicht zugewiesen</option>${cands.map(u => `<option value="${u}"${cur === u ? ' selected' : ''}>${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}${cur && cur !== '__mixed__' && !cands.includes(cur) ? `<option value="${esc(cur)}" selected>${esc(tnm(cur))}</option>` : ''}</select></div>`; }).join('');
+  $('#ctmodal').hidden = false;
+}
+$('#ctcancel').onclick = $('#ctx').onclick = () => { $('#ctmodal').hidden = true; };
+$('#ctsave').onclick = () => {
+  const o = byId(+$('#ctmodal').dataset.o); if (!o || !me) return; const snap = snapshotCustomerAccess(o.id); let changed = 0, assigned = false;
+  $$('#ctrows .ct-sel').forEach(sel => {
+    const cat = sel.dataset.cat, v = sel.value; if (v === '__keep__') return;
+    itemsOf(o).filter(x => x.cat === cat).forEach(x => { if ((itemTech(x) || '') === v) return; const w = S.wart[x.id] = S.wart[x.id] || { due: addMonths(Date.now(), iiv(x)), ent: [] }; if (v) { w.tech = v; assigned = true; } else delete w.tech; changed++; });
+  });
+  if (assigned) setCustomerFields(o.id, { unassigned: false });
+  $('#ctmodal').hidden = true; if (!changed) return;
+  emitCustomerNotifs(o.id, snap); save(); refresh(); toast('Techniker je Branche gespeichert (' + changed + ' Wartung' + (changed === 1 ? '' : 'en') + ').', true);
+};
 function canChangeCusTeam(o) {
   if (!me || !o) return false; if (me.role === 'admin') return true;
   if (me.role !== 'lead' && me.role !== 'projektleiter') return false;
@@ -955,7 +984,9 @@ document.addEventListener('wheel', e => { if (e.ctrlKey && !(e.target.closest &&
 ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
 const HQ = [53.55, 10.0], lmap = L.map('lmap', { zoomControl:false, minZoom:6, maxZoom:19, preferCanvas:true, wheelPxPerZoomLevel:90 }).setView(HQ, 8);
 lmap.createPane('lblpane'); lmap.getPane('lblpane').style.zIndex = 450; lmap.getPane('lblpane').style.pointerEvents = 'none';
-const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/', esriTiles = (name, o) => L.tileLayer(ESRI + name + '/MapServer/tile/{z}/{y}/{x}', Object.assign({ maxZoom:19, keepBuffer:3 }, o));
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+// Scharfe Karte: auf Retina-/HiDPI-Bildschirmen werden Kacheln mit doppelter Aufloesung geladen (detectRetina); Standardbildschirme laden wie bisher
+const esriTiles = (name, o) => { const opt = Object.assign({ maxZoom:20, keepBuffer:3, detectRetina:true, updateWhenZooming:false }, o), nat = opt.maxNativeZoom || 19; opt.maxNativeZoom = L.Browser.retina ? nat - 1 : nat; return L.tileLayer(ESRI + name + '/MapServer/tile/{z}/{y}/{x}', opt); };
 const baseLight = [esriTiles('Canvas/World_Light_Gray_Base', { maxNativeZoom:16, attribution:'Esri, HERE, Garmin' }), esriTiles('Canvas/World_Light_Gray_Reference', { maxNativeZoom:16, pane:'lblpane' })];
 const baseDark = [esriTiles('Canvas/World_Dark_Gray_Base', { maxNativeZoom:16, attribution:'Esri, HERE, Garmin' }), esriTiles('Canvas/World_Dark_Gray_Reference', { maxNativeZoom:16, pane:'lblpane' })];
 const baseStreet = [esriTiles('World_Street_Map', { attribution:'Esri, HERE, Garmin, OpenStreetMap-Mitwirkende' })];
@@ -963,12 +994,20 @@ let baseMode = 'light'; try { const sb0 = localStorage.getItem('sm_base'); if (s
 function setBase(m) {
   baseLight.concat(baseDark, baseStreet).forEach(l => { if (lmap.hasLayer(l)) lmap.removeLayer(l); });
   (m === 'dark' ? baseDark : m === 'street' ? baseStreet : baseLight).forEach(l => l.addTo(lmap));
-  baseMode = m; const isDark = m === 'dark', mw = $('#mapwrap'), tb = $('#mapthemebtn');
+  baseMode = m; if (typeof syncHiZoom === 'function') syncHiZoom(); const isDark = m === 'dark', mw = $('#mapwrap'), tb = $('#mapthemebtn');
   if (mw) mw.classList.toggle('map-dark', isDark);
   if (tb) { tb.innerHTML = isDark ? '☀ Hell' : '☾ Dunkel'; tb.title = isDark ? 'Zu hellem Kartenmodus wechseln' : 'Zu dunklem Kartenmodus wechseln'; }
   try { localStorage.setItem('sm_base', m); } catch (e) {}
 }
+// Ab Zoom 17 hat die hellgraue Karte keine eigenen Kacheln mehr (wuerde unscharf) -> dort automatisch die detailreiche Strassenkarte zeigen
+function syncHiZoom() {
+  if (baseMode !== 'light') return;
+  const hi = lmap.getZoom() >= 17, street = baseStreet[0], gray = baseLight[0], ref = baseLight[1];
+  if (hi) { if (!lmap.hasLayer(street)) street.addTo(lmap); [gray, ref].forEach(l => { if (lmap.hasLayer(l)) lmap.removeLayer(l); }); }
+  else { if (lmap.hasLayer(street)) lmap.removeLayer(street); [gray, ref].forEach(l => { if (!lmap.hasLayer(l)) l.addTo(lmap); }); }
+}
 setBase(baseMode);
+lmap.on('zoomend', syncHiZoom);
 
 const layer = L.layerGroup().addTo(lmap), home = () => lmap.fitBounds([[52.95, 8.35], [55.05, 14.30]]);
 function markerState(o) {
@@ -1368,7 +1407,8 @@ function renderDetail() {
   if (mode !== 'war' && mode !== 'ibs') mode = 'war';
   const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
   const teamBar = canChangeCusTeam(o) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', me.role === 'admin' || !o.team)}</select></div>` : '';
-  const assignAllBar = (me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>` : '';
+  const assignAllBar = (me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>
+<div class="tech-inline" style="margin:-3px 0 7px"><button type="button" class="btn ghost sm cattech-plus" data-act="cattech" data-o="${o.id}" title="Techniker je Branche (BMA, EMA …) zuweisen">+</button><span style="font-size:11.5px;color:var(--mut)">${catTechSummary(o)}</span></div>` : '';
   const unassCol = (me && !isTechRole(me.role)) ? UNASS_COL : '#64748b', teamTag = o.team ? ` · <span style="color:${teamColor(o.team)};font-weight:700">${esc(teamName(o.team))}</span>` : '';
   d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${teamTag}${isCustomerUnassigned(o) ? ` · <span style="color:${unassCol};font-weight:700">nicht zugewiesen</span>` : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${teamBar}${assignAllBar}<div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='ibs'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="ibs">IBS (${ibsOf(o).length})</button></div>${mode === 'war' ? wartBody(o) : ibsBody(o)}`;
 }
@@ -1676,6 +1716,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return; const t = a.dataset.act;
+  if (t === 'cattech') { openCatTechModal(+a.dataset.o); return; }
   if (t === 'opennotif') {
     const nid = +a.dataset.nid, n = (S.notifs || []).find(v => v.id === nid && v.to === (me && me.u)); if (!n) return;
     if (!n.read) { n.read = true; save(); updateNotifBadge(); }
