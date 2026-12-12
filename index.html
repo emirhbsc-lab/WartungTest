@@ -219,7 +219,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .ibs-msg.mine{background:#f0fdfa;border-color:#99f6e4}
 .ibs-msg-hd{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11.5px;margin-bottom:2px}
 .ibs-msg-hd .tm{margin-left:auto;color:var(--mut);font-size:11px}
-.ct-row{display:flex;align-items:center;gap:10px;margin:8px 0}.ct-cat{min-width:96px;display:flex;flex-direction:column;font-size:13px}.ct-cat span{font-size:11px;color:var(--mut)}.ct-sel{flex:1}.cattech-plus{width:26px;height:26px;padding:0;font-size:16px;line-height:1;border-radius:50%}
+.ibs-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.ct-row{display:flex;align-items:center;gap:10px;margin:8px 0}.ct-cat{min-width:96px;display:flex;flex-direction:column;font-size:13px}.ct-cat span{font-size:11px;color:var(--mut)}.ct-sel{flex:1}.cattech-plus{width:26px;height:26px;padding:0;font-size:16px;line-height:1;border-radius:50%}
 .ibs-msg-txt{white-space:pre-wrap;word-break:break-word;color:var(--ink)} .ibs-msg-edit{border:0;background:none;color:var(--mut);cursor:pointer;font-size:12px;padding:0 3px} .ibs-msg-edit:hover{color:var(--acc)} .ibs-msg-edited{color:var(--mut);font-size:10.5px;margin-left:4px} .ibs-msg textarea{width:100%;min-height:54px;margin:4px 0;font:inherit} .ibs-msg-ebtn{display:flex;gap:6px;justify-content:flex-end}
 .chat-mention{color:var(--acc);font-weight:700;background:#ccfbf1;padding:0 3px;border-radius:3px}
 .ibs-chat-wrap{position:relative;margin-top:8px}
@@ -469,7 +469,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <label id="depAllWrap" hidden style="display:flex;align-items:center;gap:6px;margin:2px 0 8px;font-size:12px;color:var(--ink);cursor:pointer"><input type="checkbox" id="depShowAll" style="width:auto;margin:0"> Auch Mitarbeiter aus anderen Teams anzeigen</label>
 <div class="two" id="depDates"><div><label for="depFrom">Vertretung von (optional)</label><input type="date" id="depFrom"></div><div><label for="depTo">bis einschließlich (optional)</label><input type="date" id="depTo"></div></div>
 <div class="hint" style="border:0;margin:0 0 8px;padding:0">Nach dem Enddatum wird der Vertreter automatisch entfernt. Ohne Datum gilt die Vertretung unbefristet.</div>
-<label for="depSearch">Vertreter suchen</label><input type="text" id="depSearch" class="search-input" placeholder="Name eingeben – zeigt auch Personen aus anderen Teams">
+<label for="depSearch">Vertreter suchen</label><input type="text" id="depSearch" class="search-input" placeholder="Suchen: Name, Rolle oder Team – findet alle Mitarbeiter">
 <label>Vertreter auswählen</label><div class="dep-list" id="depList"></div>
 <div class="btns"><button type="button" class="btn ghost" id="depCancel">Abbrechen</button><button type="button" class="btn" id="depSave">Speichern</button></div>
 </div></div>
@@ -985,8 +985,7 @@ document.addEventListener('wheel', e => { if (e.ctrlKey && !(e.target.closest &&
 const HQ = [53.55, 10.0], lmap = L.map('lmap', { zoomControl:false, minZoom:6, maxZoom:19, preferCanvas:true, wheelPxPerZoomLevel:90 }).setView(HQ, 8);
 lmap.createPane('lblpane'); lmap.getPane('lblpane').style.zIndex = 450; lmap.getPane('lblpane').style.pointerEvents = 'none';
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
-// Scharfe Karte: auf Retina-/HiDPI-Bildschirmen werden Kacheln mit doppelter Aufloesung geladen (detectRetina); Standardbildschirme laden wie bisher
-const esriTiles = (name, o) => { const opt = Object.assign({ maxZoom:20, keepBuffer:3, detectRetina:true, updateWhenZooming:false }, o), nat = opt.maxNativeZoom || 19; opt.maxNativeZoom = L.Browser.retina ? nat - 1 : nat; return L.tileLayer(ESRI + name + '/MapServer/tile/{z}/{y}/{x}', opt); };
+const esriTiles = (name, o) => L.tileLayer(ESRI + name + '/MapServer/tile/{z}/{y}/{x}', Object.assign({ maxZoom:19, keepBuffer:3 }, o));
 const baseLight = [esriTiles('Canvas/World_Light_Gray_Base', { maxNativeZoom:16, attribution:'Esri, HERE, Garmin' }), esriTiles('Canvas/World_Light_Gray_Reference', { maxNativeZoom:16, pane:'lblpane' })];
 const baseDark = [esriTiles('Canvas/World_Dark_Gray_Base', { maxNativeZoom:16, attribution:'Esri, HERE, Garmin' }), esriTiles('Canvas/World_Dark_Gray_Reference', { maxNativeZoom:16, pane:'lblpane' })];
 const baseStreet = [esriTiles('World_Street_Map', { attribution:'Esri, HERE, Garmin, OpenStreetMap-Mitwirkende' })];
@@ -994,20 +993,12 @@ let baseMode = 'light'; try { const sb0 = localStorage.getItem('sm_base'); if (s
 function setBase(m) {
   baseLight.concat(baseDark, baseStreet).forEach(l => { if (lmap.hasLayer(l)) lmap.removeLayer(l); });
   (m === 'dark' ? baseDark : m === 'street' ? baseStreet : baseLight).forEach(l => l.addTo(lmap));
-  baseMode = m; if (typeof syncHiZoom === 'function') syncHiZoom(); const isDark = m === 'dark', mw = $('#mapwrap'), tb = $('#mapthemebtn');
+  baseMode = m; const isDark = m === 'dark', mw = $('#mapwrap'), tb = $('#mapthemebtn');
   if (mw) mw.classList.toggle('map-dark', isDark);
   if (tb) { tb.innerHTML = isDark ? '☀ Hell' : '☾ Dunkel'; tb.title = isDark ? 'Zu hellem Kartenmodus wechseln' : 'Zu dunklem Kartenmodus wechseln'; }
   try { localStorage.setItem('sm_base', m); } catch (e) {}
 }
-// Ab Zoom 17 hat die hellgraue Karte keine eigenen Kacheln mehr (wuerde unscharf) -> dort automatisch die detailreiche Strassenkarte zeigen
-function syncHiZoom() {
-  if (baseMode !== 'light') return;
-  const hi = lmap.getZoom() >= 17, street = baseStreet[0], gray = baseLight[0], ref = baseLight[1];
-  if (hi) { if (!lmap.hasLayer(street)) street.addTo(lmap); [gray, ref].forEach(l => { if (lmap.hasLayer(l)) lmap.removeLayer(l); }); }
-  else { if (lmap.hasLayer(street)) lmap.removeLayer(street); [gray, ref].forEach(l => { if (!lmap.hasLayer(l)) l.addTo(lmap); }); }
-}
 setBase(baseMode);
-lmap.on('zoomend', syncHiZoom);
 
 const layer = L.layerGroup().addTo(lmap), home = () => lmap.fitBounds([[52.95, 8.35], [55.05, 14.30]]);
 function markerState(o) {
@@ -2189,7 +2180,7 @@ function ibsBody(o) {
     const editBtnLbl = canMgr ? '✎ Bearbeiten / + Mitarbeiter' : (isAssigned ? '✎ Kommentar' : 'Auftrag ansehen');
     return `<div class="acc-item" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.title)}</b>${a.nr ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:10px;color:${st[2]||'#fff'};background:${st[1]}">${esc(st[0])}</span></div>
 <div class="sub" style="margin-top:4px">Termin: <b>${fdate(a.term)}</b>${a.termEnd ? ` · Enddatum: <b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b> (${esc(userPositionLabel(a.by))})`}</div>${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
-${memChips}${(a.bevoll || a.projekt || a.aussteller) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:11.5px"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
+${memChips}${(a.bevoll || a.projekt || a.aussteller) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen, um den ganzen Text zu lesen" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:11.5px" class="ibs-clamp" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen, um den ganzen Text zu lesen"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
 ${a.file ? `<div style="margin-top:6px"><a class="lnk" href="${a.file.data}" download="${esc(a.file.name)}" target="_blank" rel="noopener">📎 Bauauftrag: ${esc(a.file.name)}</a></div>` : ''}
 ${hoursHtml}${wipHTML}
 <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button>${(canMgr || isAssigned) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button><button class="btn ghost sm" data-act="ibsedit" data-o="${o.id}" data-a="${a.id}">${editBtnLbl}</button>${statusSel}${acts}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div></div>`;
@@ -2516,10 +2507,10 @@ $('#settingsbtn').onclick = () => {
   $('#depFrom').value = plan ? plan.from : ''; $('#depTo').value = plan ? plan.to : '';
   const fd = d => d ? d.split('-').reverse().join('.') : '';
   $('#depCurrent').textContent = cur && USERS[cur] ? 'Aktueller Vertreter: ' + USERS[cur].name + (userTagShort(cur) ? ' (' + userTagShort(cur) + ')' : '') + (plan.from || plan.to ? ' · ' + (plan.from ? 'ab ' + fd(plan.from) : '') + (plan.from && plan.to ? ' ' : '') + (plan.to ? 'bis ' + fd(plan.to) : '') : '') : 'Aktueller Vertreter: Keiner festgelegt';
-  $('#plTeamsBox').hidden = !isPL; $('#depAllWrap').hidden = !isPL;
-  if (isPL) {
-    $('#depShowAll').checked = false;
-    $('#plTeamsList').innerHTML = TEAM_KEYS.map(k => `<label><input type="checkbox" class="plteam" value="${k}"${cur0.has(k) ? ' checked' : ''}${k === me.team ? ' disabled' : ''}><span style="color:${teamColor(k)}">${esc(teamName(k))}</span></label>`).join('');
+  $('#plTeamsBox').hidden = !isPL; $('#depAllWrap').hidden = true;
+  if (isPL) { // Projektleiter: weitere Teams (auch Gruppen wie Team VOP = VOP 1–4, TOP 2 = 2.1–2.3) dazunehmen
+    const groups = Object.keys(TEAMS).filter(k => TEAMS[k].group), all = groups.concat(TEAM_KEYS);
+    $('#plTeamsList').innerHTML = all.map(k => `<label><input type="checkbox" class="plteam" value="${k}"${cur0.has(k) ? ' checked' : ''}${k === me.team ? ' disabled' : ''}><span style="color:${teamColor(k)}">${esc(teamName(k))}${TEAMS[k].group ? ' <small style="color:var(--mut)">(alle ' + esc(TEAMS[k].sub.replace('alle VOP-Teams', 'VOP 1–4')) + ')</small>' : ''}</span></label>`).join('');
     $('#plTeamsList').onchange = () => renderDepList($('#depSearch').value);
   }
   $('#depList').innerHTML = ''; $('#depSearch').value = ''; renderDepList(''); $('#depmodal').hidden = false;
@@ -2530,8 +2521,7 @@ function renderDepList(searchTerm) {
   const q = (searchTerm || '').trim().toLowerCase(), pickedEl = document.querySelector('#depList input[name="dep"]:checked'), currentDep = pickedEl ? pickedEl.value : ((USERS[me.u].depPlan && USERS[me.u].depPlan.v) || '');
   const matchUser = u => !q || USERS[u].name.toLowerCase().includes(q) || userPositionLabel(u).toLowerCase().includes(q) || teamFull(USERS[u].team).toLowerCase().includes(q);
   let html = `<label class="dep-item"><input type="radio" name="dep" value="" ${!currentDep ? 'checked' : ''}><span class="dep-name">– Kein Vertreter –</span></label>`;
-  const isPL = me.role === 'projektleiter', showAll = isPL && $('#depShowAll').checked;
-  const sel = isPL ? new Set(Array.from(document.querySelectorAll('#plTeamsList .plteam:checked')).map(c => c.value)) : new Set(userOwnTeams(me.u));
+  const showAll = false, sel = new Set(userOwnTeams(me.u));
   const inScope = u => { const usr = USERS[u]; if (!usr) return false; if (sel.size) return (usr.team && sel.has(usr.team)) || (Array.isArray(usr.teams) && usr.teams.some(t => sel.has(t))); return usr.region === me.region; };
   const pool = allUids().filter(u => u !== me.u && USERS[u] && !USERS[u].hidden && USERS[u].role !== 'admin' && (!!q || showAll || inScope(u) || u === currentDep) && matchUser(u));
   const groups = [['Führungskräfte', u => USERS[u].role === 'lead'], ['Projektleiter', u => USERS[u].role === 'projektleiter'], ['Bauleiter', u => USERS[u].role === 'bauleiter'], ['Techniker & Inbetriebsetzer', u => isTechRole(USERS[u].role)]];
@@ -2548,7 +2538,7 @@ $('#depSave').onclick = () => { if (!me || me.role === 'admin') return; const ch
   if (v && dTo && dTo < localISO()) { toast('Das Enddatum liegt in der Vergangenheit.'); return; }
   S.deps = S.deps || {}; S.depDates = S.depDates || {}; S.deps[me.u] = v || null; if (v && (dFrom || dTo)) S.depDates[me.u] = { from: dFrom || '', to: dTo || '' }; else delete S.depDates[me.u];
   applyDepsFromState();
-  if (me.role === 'projektleiter') { const tl = Array.from(document.querySelectorAll('.plteam:checked')).map(c => c.value).filter(t => t !== me.team); S.plTeams = S.plTeams || {}; S.plTeams[me.u] = tl; USERS[me.u].teams = tl; }
+  if (me.role === 'projektleiter') { const tl = Array.from(document.querySelectorAll('#plTeamsList .plteam:checked')).map(c => c.value).filter(t => t !== me.team); S.plTeams = S.plTeams || {}; S.plTeams[me.u] = tl; USERS[me.u].teams = tl; applyDepsFromState(); }
   save(); $('#depmodal').hidden = true; refresh(); toast(me.role === 'projektleiter' ? (v ? 'Einstellungen & Vertreter gespeichert: ' + tnm(v) : 'Einstellungen gespeichert.') : (v ? 'Vertreter festgelegt: ' + tnm(v) : 'Vertreter entfernt.'), true); };
 
 function syncCompHeaders(card) { const hd = card.querySelector('.comp-col-hd'), listEl = card.querySelector('.comp-list'); if (hd && listEl) hd.hidden = listEl.children.length === 0; }
