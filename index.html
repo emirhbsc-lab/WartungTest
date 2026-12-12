@@ -342,7 +342,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 </header>
 <div class="main">
 <aside id="side">
-<div class="tabs"><button id="tWar">Suche</button><button id="tCus" class="on">Team</button><button id="tTeam" hidden>Team</button><button id="tHeu">Buchungen</button><button id="tRep">Bericht</button></div>
+<div class="tabs"><button id="tWar">Suche</button><button id="tCus" class="on">Team</button><button id="tTeam" hidden>Team</button><button id="tHeu">Buchungen</button><button id="tChat">Chat</button></div>
 <div id="techSubTabs" class="tech-subtabs" hidden></div>
 <div id="searchbox"><input id="q" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"><button type="button" id="leadAllBtn" class="btn xs" hidden title="Alle Teammitglieder auf der Karte anzeigen">Alle</button><button type="button" id="plAllBtn" class="btn xs" hidden title="Alle Teams voll sichtbar (sonst 30 %)">Alle sichtbar</button></div>
 <div id="list"></div>
@@ -675,7 +675,7 @@ function seed() {
 
 function loadLocalState() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch(e){} return seed(); }
 let S = loadLocalState(), OBJ = [], ALLI = [], me = null, tab = 'cus', techCusTab = 'war', sel = null, mode = 'war', warSubTab = 'list', ibsSubTab = 'list', leadTechFilter = null;
-const tabSearch = { war:'', cus:'', team:'', heu:'', rep:'' };
+const tabSearch = { war:'', cus:'', team:'', heu:'', chat:'' };
 let hCtx = null, editCtx = null, pendingEditPayload = null, wdCtx = null, vCtx = 0, editCustId = null, rtChannels = [], ibsEditId = null, ibsChatId = null, activeChatMentions = [], mentionSelIdx = 0;
 const expandedU = new Set(), expandedCat = new Set(), detailClosedCats = new Set(), expandedDetailItems = new Set(), closedHeuteCats = new Set(), expandedUserCards = new Set(), expandedUserInfo = new Set(), expandedIbsMembers = new Set();
 
@@ -1149,7 +1149,7 @@ const expandedTL = new Set(), expandedTLC = new Set(), expandedCustInfo = new Se
 const leadTechs = () => techList().filter(u => { const mt = myTeams(); return mt.length ? !!(USERS[u].team && mt.includes(USERS[u].team)) : myRegions().indexOf(USERS[u].region) >= 0; }).sort((a, b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
 function viewTeamMembers(includeAllTeams = false) {
   const all = Object.keys(USERS).filter(u => USERS[u] && USERS[u].role !== 'admin');
-  const filtered = all;
+  const filtered = (!includeAllTeams && me && me.role === 'lead') ? all.filter(u => { const mt = myTeams(); return mt.length ? !!(USERS[u].team && mt.includes(USERS[u].team)) : myRegions().indexOf(USERS[u].region) >= 0; }) : all;
   return filtered.sort((a, b) => { if (plLimited() && !includeAllTeams) { const ia = inMyScopeUser(a) ? 0 : 1, ib = inMyScopeUser(b) ? 0 : 1; if (ia !== ib) return ia - ib; } return compareUsersByTeamAndTitle(a, b); });
 }
 function memberMatches(u, q) {
@@ -1328,74 +1328,103 @@ function renderReport() {
   $('#list').innerHTML = `${wipBanner}<div class="stats"><div class="stat"><b style="font-size:14px">${fh(hi)} / ${fh(hs)}</b><span>Wartung</span></div><div class="stat"><b style="font-size:14px">${fh(ibsI0)}</b><span>IBS (${visibleIbs.length})</span></div><div class="stat"><b>${ov}</b><span>überfällig</span></div><div class="stat"><b>${soon}</b><span>bald fällig</span></div></div><h4 style="margin:6px 0 4px;font-size:12px">Pro Techniker (Wartung)</h4>${rows || '<div class="empty">Noch keine freigegebenen Techniker.</div>'}`;
 }
 
-// ================= Private Nachrichten (1:1, nur Absender und Empfaenger; eigene Tabelle dm_messages mit RLS) =================
-const DM = { msgs: new Map(), unread: new Map(), open: null, ch: null, started: false };
+// ================= Chat: private 1:1-Nachrichten (dm_messages) und Team-Chats (team_messages), jeweils mit Row Level Security =================
+const DM = { msgs: new Map(), unread: new Map(), open: null, chs: [], started: false };
 const dmOn = () => !!(USE_SUPABASE && sb && me);
+const isTeamKey = k => typeof k === 'string' && k.indexOf('team:') === 0;
 const titleRank = u => { const r = (USERS[u] || {}).role; return r === 'admin' ? 0 : r === 'lead' ? 1 : r === 'projektleiter' ? 2 : r === 'bauleiter' ? 3 : 4; };
 const TITLE_GROUPS = ['Admin', 'Führungskräfte', 'Projektleiter', 'Bauleiter', 'Techniker & Inbetriebsetzer'];
 const dmPeers = () => allUids().filter(u => me && u !== me.u && USERS[u] && !USERS[u].hidden);
-function dmPartner(m) { return m.sender === me.u ? m.recipient : m.sender; }
+const myChatTeams = () => { if (!me) return []; if (me.role === 'admin') return TEAM_KEYS.slice(); const set = new Set(userOwnTeams(me.u)); return TEAM_KEYS.filter(k => set.has(k)); };
+const tcReadKey = t => 'sm_tcr_' + (me ? me.u : '') + '_' + t;
+const tcGetRead = t => { try { return +localStorage.getItem(tcReadKey(t)) || 0; } catch (e) { return 0; } };
+const tcSetRead = (t, id) => { try { localStorage.setItem(tcReadKey(t), String(id)); } catch (e) {} };
+function dmPartner(m) { return m.team ? 'team:' + m.team : (m.sender === me.u ? m.recipient : m.sender); }
 function dmAdd(m) { const p = dmPartner(m), arr = DM.msgs.get(p) || []; if (!arr.some(x => x.id === m.id)) { arr.push(m); arr.sort((a, b) => a.id - b.id); } DM.msgs.set(p, arr); }
 function dmUnreadTotal() { let n = 0; DM.unread.forEach(v => { n += v; }); return n; }
-function dmBadge() { const n = dmUnreadTotal(), c = $('#dmcnt'); if (!c) return; c.textContent = n > 99 ? '99+' : n; c.hidden = !n; }
+function dmBadge() { const n = dmUnreadTotal(), c = $('#dmcnt'); if (c) { c.textContent = n > 99 ? '99+' : n; c.hidden = !n; } if (me && typeof renderSide === 'function' && $('#tChat')) $('#tChat').innerHTML = 'Chat' + (n ? '<span class="pill-cnt">' + (n > 99 ? '99+' : n) + '</span>' : ''); }
 async function dmStart() {
   const b = $('#dmbtn'); if (b) b.hidden = !dmOn(); if (!dmOn() || DM.started) return; DM.started = true;
   setTimeout(async () => { // erst nach dem Start laden, damit die Seite nicht verzoegert wird
     try {
       const { data } = await sb.from('dm_messages').select('*').or(`sender.eq.${me.u},recipient.eq.${me.u}`).order('created_at', { ascending: false }).limit(300);
       (data || []).forEach(m => { dmAdd(m); if (m.recipient === me.u && !m.read_at) DM.unread.set(m.sender, (DM.unread.get(m.sender) || 0) + 1); });
-      dmBadge(); if (!$('#dmmodal').hidden) dmRenderList();
     } catch (e) {}
     try {
-      DM.ch = sb.channel('rt-dm-' + me.u).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dm_messages', filter: 'recipient=eq.' + me.u }, p => dmIncoming(p.new)).subscribe();
-      rtChannels.push(DM.ch);
+      const teams = myChatTeams();
+      if (teams.length) {
+        const { data } = await sb.from('team_messages').select('*').in('team', teams).order('created_at', { ascending: false }).limit(300);
+        (data || []).forEach(dmAdd);
+        teams.forEach(t => { const arr = DM.msgs.get('team:' + t) || [], last = arr.length ? arr[arr.length - 1].id : 0, seen = tcGetRead(t);
+          if (!seen) tcSetRead(t, last); else { const n = arr.filter(m => m.id > seen && m.sender !== me.u).length; if (n) DM.unread.set('team:' + t, n); } });
+      }
+    } catch (e) {}
+    dmBadge(); if (!$('#dmmodal').hidden) dmRenderList(); if (tab === 'chat') renderSide();
+    try {
+      const c1 = sb.channel('rt-dm-' + me.u).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dm_messages', filter: 'recipient=eq.' + me.u }, p => dmIncoming(p.new)).subscribe();
+      const c2 = sb.channel('rt-tm-' + me.u).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'team_messages' }, p => dmIncoming(p.new)).subscribe();
+      DM.chs = [c1, c2]; rtChannels.push(c1, c2);
     } catch (e) {}
   }, 1200);
 }
-function dmReset() { DM.msgs.clear(); DM.unread.clear(); DM.open = null; DM.started = false; DM.ch = null; dmBadge(); const b = $('#dmbtn'); if (b) b.hidden = true; $('#dmmodal').hidden = true; }
+function dmReset() { DM.msgs.clear(); DM.unread.clear(); DM.open = null; DM.started = false; DM.chs = []; const c = $('#dmcnt'); if (c) c.hidden = true; const b = $('#dmbtn'); if (b) b.hidden = true; const m = $('#dmmodal'); if (m) m.hidden = true; }
 async function dmMarkRead(p) {
+  if (isTeamKey(p)) { const t = p.slice(5), arr = DM.msgs.get(p) || []; if (arr.length) tcSetRead(t, arr[arr.length - 1].id); DM.unread.delete(p); dmBadge(); return; }
   const n = DM.unread.get(p) || 0; DM.unread.delete(p); dmBadge(); if (!n) return;
   try { await sb.from('dm_messages').update({ read_at: new Date().toISOString() }).eq('recipient', me.u).eq('sender', p).is('read_at', null); } catch (e) {}
 }
 function dmIncoming(m) {
-  if (!m || !me) return; dmAdd(m); const p = dmPartner(m);
+  if (!m || !me) return; const p = dmPartner(m), had = (DM.msgs.get(p) || []).some(x => x.id === m.id); dmAdd(m); if (had || m.sender === me.u) { if (!$('#dmmodal').hidden && DM.open === p) dmRenderThread(); return; }
   if (!$('#dmmodal').hidden && DM.open === p) { dmMarkRead(p); dmRenderThread(); }
-  else { DM.unread.set(p, (DM.unread.get(p) || 0) + 1); toast('Neue Nachricht von ' + tnm(p), true); }
-  dmBadge(); if (!$('#dmmodal').hidden) dmRenderList();
+  else { DM.unread.set(p, (DM.unread.get(p) || 0) + 1); toast(isTeamKey(p) ? 'Team-Chat ' + teamName(p.slice(5)) + ': ' + tnm(m.sender) : 'Neue Nachricht von ' + tnm(p), true); }
+  dmBadge(); if (!$('#dmmodal').hidden) dmRenderList(); if (tab === 'chat') renderSide();
 }
 const dmInit = n => (n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-function dmItemHTML(u, sub) { const last = (DM.msgs.get(u) || []).slice(-1)[0], un = DM.unread.get(u) || 0; return `<div class="dm-item${DM.open === u ? ' on' : ''}" data-dmu="${esc(u)}"><div class="dm-av">${esc(dmInit(tnm(u)))}</div><div class="dm-it-t"><div class="dm-it-n">${esc(tnm(u))}</div><div class="dm-it-s">${esc(last ? (last.sender === me.u ? 'Sie: ' : '') + last.body.replace(/\s+/g, ' ') : (sub || userPositionLabel(u)))}</div></div>${un ? `<span class="pill-cnt">${un}</span>` : ''}</div>`; }
-function dmRenderList() {
-  const q = ($('#dmsearch').value || '').trim().toLowerCase(), box = $('#dmlist'); let h = '';
+function dmItemHTML(key, sub) {
+  const last = (DM.msgs.get(key) || []).slice(-1)[0], un = DM.unread.get(key) || 0, team = isTeamKey(key), name = team ? teamName(key.slice(5)) : tnm(key);
+  const prev = last ? (last.sender === me.u ? 'Sie: ' : (team ? tnm(last.sender) + ': ' : '')) + last.body.replace(/\s+/g, ' ') : (sub || '');
+  return `<div class="dm-item${DM.open === key ? ' on' : ''}" data-act="dmopen" data-u="${esc(key)}"><div class="dm-av"${team ? ' style="background:' + teamColor(key.slice(5)) + '"' : ''}>${team ? '👥' : esc(dmInit(name))}</div><div class="dm-it-t"><div class="dm-it-n">${esc(name)}${team ? ' <span style="font-weight:400;color:var(--mut);font-size:11px">· Team-Chat</span>' : ''}</div><div class="dm-it-s">${esc(prev)}</div></div>${un ? `<span class="pill-cnt">${un}</span>` : ''}</div>`;
+}
+function chatListHTML(q) {
+  q = (q || '').trim().toLowerCase(); let h = '';
   const match = u => !q || tnm(u).toLowerCase().includes(q) || userPositionLabel(u).toLowerCase().includes(q) || teamFull(USERS[u].team).toLowerCase().includes(q);
-  const convs = Array.from(DM.msgs.keys()).filter(u => USERS[u] ? !USERS[u].hidden || true : true).filter(u => !q || (USERS[u] && match(u))).sort((a, b) => { const la = DM.msgs.get(a).slice(-1)[0], lb = DM.msgs.get(b).slice(-1)[0]; return String(lb.created_at).localeCompare(String(la.created_at)); });
+  const teams = myChatTeams().filter(t => !q || teamName(t).toLowerCase().includes(q) || 'team-chat'.includes(q));
+  if (teams.length) h += '<div class="dm-sec">Team-Chats</div>' + teams.sort((a, b) => { const la = (DM.msgs.get('team:' + a) || []).slice(-1)[0], lb = (DM.msgs.get('team:' + b) || []).slice(-1)[0]; return (lb ? lb.id : 0) - (la ? la.id : 0) || teamName(a).localeCompare(teamName(b), 'de'); }).map(t => dmItemHTML('team:' + t, 'Alle im Team sehen diese Nachrichten')).join('');
+  const convs = Array.from(DM.msgs.keys()).filter(k => !isTeamKey(k) && (!q || (USERS[k] && match(k)))).sort((a, b) => (DM.msgs.get(b).slice(-1)[0].id) - (DM.msgs.get(a).slice(-1)[0].id));
   if (convs.length) h += '<div class="dm-sec">Unterhaltungen</div>' + convs.map(u => dmItemHTML(u)).join('');
   const rest = dmPeers().filter(u => !convs.includes(u) && match(u) && (q || (USERS[u].team && USERS[u].team === me.team) || (!me.team && USERS[u].region === me.region)));
   TITLE_GROUPS.forEach((g, i) => { const list = rest.filter(u => titleRank(u) === i).sort(compareUsersByTeamAndTitle); if (list.length) h += `<div class="dm-sec">${esc(q ? g : g + ' · ' + (me.team ? teamName(me.team) : 'Mein Bereich'))}</div>` + list.map(u => dmItemHTML(u, userPositionLabel(u) + (USERS[u].team ? ' · ' + teamName(USERS[u].team) : ''))).join(''); });
-  box.innerHTML = h || `<div class="dm-empty">${q ? 'Keine Treffer.' : 'Suchen Sie eine Person, um zu schreiben.'}</div>`;
+  return h || `<div class="dm-empty">${q ? 'Keine Treffer.' : 'Suchen Sie eine Person, um zu schreiben.'}</div>`;
+}
+const dmRenderList = () => { $('#dmlist').innerHTML = chatListHTML($('#dmsearch').value); };
+function renderChatTab(q) {
+  if (!dmOn()) { $('#list').innerHTML = '<div class="empty">Der Chat ist nur mit Serververbindung verfügbar.</div>'; return; }
+  $('#list').innerHTML = '<div style="padding:4px 6px">' + chatListHTML(q) + '</div>';
 }
 function dmRenderThread() {
-  const p = DM.open, box = $('#dmmsgs'); if (!p) return;
+  const p = DM.open, box = $('#dmmsgs'); if (!p) return; const team = isTeamKey(p);
   const arr = DM.msgs.get(p) || []; let lastDay = '', h = '';
-  arr.forEach(m => { const d = new Date(m.created_at), day = d.toLocaleDateString('de-DE'); if (day !== lastDay) { h += `<div class="dm-day">${day}</div>`; lastDay = day; } h += `<div class="dm-m${m.sender === me.u ? ' mine' : ''}">${esc(m.body)}<small>${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</small></div>`; });
-  box.innerHTML = h || '<div class="dm-empty">Noch keine Nachrichten. Schreiben Sie die erste – nur Sie und ' + esc(tnm(p)) + ' sehen sie.</div>';
+  arr.forEach(m => { const d = new Date(m.created_at), day = d.toLocaleDateString('de-DE'), mine = m.sender === me.u; if (day !== lastDay) { h += `<div class="dm-day">${day}</div>`; lastDay = day; } h += `<div class="dm-m${mine ? ' mine' : ''}">${team && !mine ? `<b style="display:block;font-size:11px;margin-bottom:2px">${esc(tnm(m.sender))}</b>` : ''}${esc(m.body)}<small>${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</small></div>`; });
+  box.innerHTML = h || (team ? '<div class="dm-empty">Noch keine Nachrichten im Team-Chat. Alle Mitglieder von ' + esc(teamName(p.slice(5))) + ' sehen, was Sie hier schreiben.</div>' : '<div class="dm-empty">Noch keine Nachrichten. Schreiben Sie die erste – nur Sie und ' + esc(tnm(p)) + ' sehen sie.</div>');
   box.scrollTop = box.scrollHeight;
 }
 async function dmOpen(p) {
-  if (!dmOn() || !p || p === me.u) return; DM.open = p; $('#dmmodal').hidden = false; $('#dmgrid').classList.add('open');
-  $('#dmwho').innerHTML = `${esc(tnm(p))} <span style="font-weight:400;color:var(--mut);font-size:12px">· ${esc(userPositionLabel(p))}${USERS[p] && USERS[p].team ? ' · ' + esc(teamName(USERS[p].team)) : ''}</span>`;
-  $('#dmcomp').hidden = false; dmRenderList(); dmRenderThread();
+  if (!dmOn() || !p || p === me.u) return; const team = isTeamKey(p); DM.open = p; $('#dmmodal').hidden = false; $('#dmgrid').classList.add('open');
+  $('#dmwho').innerHTML = team ? `👥 ${esc(teamName(p.slice(5)))} <span style="font-weight:400;color:var(--mut);font-size:12px">· Team-Chat · alle im Team lesen mit</span>` : `${esc(tnm(p))} <span style="font-weight:400;color:var(--mut);font-size:12px">· ${esc(userPositionLabel(p))}${USERS[p] && USERS[p].team ? ' · ' + esc(teamName(USERS[p].team)) : ''}</span>`;
+  $('#dmcomp').hidden = false; dmRenderList(); dmRenderThread(); if (tab === 'chat') renderSide();
   try {
-    const { data } = await sb.from('dm_messages').select('*').or(`and(sender.eq.${me.u},recipient.eq.${p}),and(sender.eq.${p},recipient.eq.${me.u})`).order('created_at', { ascending: false }).limit(200);
-    (data || []).forEach(dmAdd); if (DM.open === p) { dmRenderThread(); dmRenderList(); }
+    const q = team ? sb.from('team_messages').select('*').eq('team', p.slice(5)).order('created_at', { ascending: false }).limit(200)
+      : sb.from('dm_messages').select('*').or(`and(sender.eq.${me.u},recipient.eq.${p}),and(sender.eq.${p},recipient.eq.${me.u})`).order('created_at', { ascending: false }).limit(200);
+    const { data } = await q; (data || []).forEach(dmAdd); if (DM.open === p) { dmRenderThread(); dmRenderList(); }
   } catch (e) {}
-  dmMarkRead(p); setTimeout(() => $('#dmtext').focus(), 50);
+  dmMarkRead(p); if (tab === 'chat') renderSide(); setTimeout(() => $('#dmtext').focus(), 50);
 }
 async function dmSend() {
   const t = $('#dmtext'), body = t.value.trim(), p = DM.open; if (!body || !p || !dmOn()) return; t.value = ''; $('#dmsend').disabled = true;
   try {
-    const { data, error } = await sb.from('dm_messages').insert({ sender: me.u, recipient: p, body }).select().single();
-    if (error || !data) throw error || new Error('x'); dmAdd(data); dmRenderThread(); dmRenderList();
+    const row = isTeamKey(p) ? { team: p.slice(5), body } : { sender: me.u, recipient: p, body };
+    const { data, error } = await sb.from(isTeamKey(p) ? 'team_messages' : 'dm_messages').insert(row).select().single();
+    if (error || !data) throw error || new Error('x'); dmAdd(data); if (isTeamKey(p)) tcSetRead(p.slice(5), data.id); dmRenderThread(); dmRenderList(); if (tab === 'chat') renderSide();
   } catch (e) { t.value = body; toast('Nachricht konnte nicht gesendet werden.'); }
   $('#dmsend').disabled = false; t.focus();
 }
@@ -1403,7 +1432,6 @@ $('#dmbtn').onclick = () => { if (!dmOn()) return; $('#dmmodal').hidden = false;
 $('#dmx').onclick = () => { $('#dmmodal').hidden = true; };
 $('#dmback').onclick = () => { $('#dmgrid').classList.remove('open'); };
 $('#dmsearch').oninput = dmRenderList;
-$('#dmlist').onclick = e => { const it = e.target.closest('[data-dmu]'); if (it) dmOpen(it.dataset.dmu); };
 $('#dmsend').onclick = dmSend;
 $('#dmtext').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); dmSend(); } };
 // Team-Reiter fuer Techniker: eigenes Team nach Titeln, Suche findet alle
@@ -1417,11 +1445,11 @@ function renderTeamPeople(q) {
 }
 
 function renderSide() {
-  $('#tWar').className = tab === 'war' ? 'on' : ''; $('#tCus').className = tab === 'cus' ? 'on' : ''; $('#tHeu').className = tab === 'heu' ? 'on' : ''; $('#tRep').className = tab === 'rep' ? 'on' : '';
+  $('#tWar').className = tab === 'war' ? 'on' : ''; $('#tCus').className = tab === 'cus' ? 'on' : ''; $('#tHeu').className = tab === 'heu' ? 'on' : ''; $('#tChat').className = tab === 'chat' ? 'on' : '';
   { const tt = $('#tTeam'), isT = !!(me && isTechRole(me.role)); tt.hidden = !isT; tt.className = tab === 'team' ? 'on' : ''; tt.textContent = 'Team'; if (!isT && tab === 'team') tab = 'cus'; }
   $('#tWar').textContent = 'Suche'; $('#tCus').textContent = (me && !isTechRole(me.role)) ? 'Team (' + viewTeamMembers(false).length + ')' : 'Kunden (' + OBJ.filter(o => isOwnRegion(o)).length + ')';
-  $('#tHeu').textContent = 'Buchungen (' + visibleWipEntries().length + ')'; $('#tRep').textContent = 'Bericht';
-  $('#q').placeholder = tab === 'team' ? 'Mitarbeiter suchen (alle Teams) …' : (tab === 'cus' && me && !isTechRole(me.role)) ? 'Alle Teams: Name, Position, Team oder freie Wartung …' : (tab === 'war' ? 'Suchen: Kunde, Mitarbeiter, Adresse, Vertrag, EQ, Asset-Nr. …' : 'Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …');
+  $('#tHeu').textContent = 'Buchungen (' + visibleWipEntries().length + ')'; $('#tChat').innerHTML = 'Chat' + (dmUnreadTotal() ? '<span class="pill-cnt">' + dmUnreadTotal() + '</span>' : '');
+  $('#q').placeholder = tab === 'chat' ? 'Person suchen (alle Teams) …' : tab === 'team' ? 'Mitarbeiter suchen (alle Teams) …' : (tab === 'cus' && me && !isTechRole(me.role)) ? 'Alle Teams: Name, Position, Team oder freie Wartung …' : (tab === 'war' ? 'Suchen: Kunde, Mitarbeiter, Adresse, Vertrag, EQ, Asset-Nr. …' : 'Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …');
   const q = (tabSearch[tab] || '').trim().toLowerCase(), tsBox = $('#techSubTabs');
   if (tsBox) {
     const showSub = !!(me && isTechRole(me.role) && tab === 'cus'); tsBox.hidden = !showSub;
@@ -1431,7 +1459,7 @@ function renderSide() {
   if (allBtn) { const isLead = !!(me && me.role === 'lead'); allBtn.hidden = !isLead; if (isLead) { allBtn.className = 'btn xs' + (leadTechFilter ? ' off' : ''); allBtn.textContent = leadTechFilter ? 'Alle ↺' : 'Alle'; } }
   const plBtn = $('#plAllBtn'); if (plBtn) { const isPL = !!(me && me.role === 'projektleiter'); plBtn.hidden = !isPL; plBtn.className = 'btn xs' + (plShowAll ? '' : ' off'); plBtn.textContent = plShowAll ? 'Alle sichtbar ✓' : 'Alle sichtbar'; }
   if ($('#q').value !== (tabSearch[tab] || '')) $('#q').value = tabSearch[tab] || '';
-  if (tab === 'rep') renderReport(); else if (tab === 'heu') renderHeute(q); else if (tab === 'team') renderTeamPeople(q); else if (tab === 'cus') renderCusList(q); else renderTree(q);
+  if (tab === 'chat') renderChatTab(q); else if (tab === 'heu') renderHeute(q); else if (tab === 'team') renderTeamPeople(q); else if (tab === 'cus') renderCusList(q); else renderTree(q);
 }
 function timeChipsHTML(e) {
   const a = e.tw0 || e.d, [s0, s1] = entSpan(e), day = dayKey(a);
@@ -1897,7 +1925,7 @@ function renderMyProfile() { if (!me) return; const m = userMeta(me.u); $('#mpma
 $('#mptelsave').onclick = () => { if (!me) return; S.userMeta = S.userMeta || {}; S.userMeta[me.u] = Object.assign({}, S.userMeta[me.u], { tel: $('#mptel').value.trim() }); save(); toast('Telefonnummer gespeichert.', true); };
 $('#calbtn').onclick = () => { renderCalModal(); renderMyProfile(); $('#calmodal').hidden = false; }; $('#calx').onclick = () => { $('#calmodal').hidden = true; };
 function switchTab(next) { tab = next; $('#q').value = tabSearch[tab] || ''; renderSide(); }
-$('#tWar').onclick = () => switchTab('war'); $('#tCus').onclick = () => switchTab('cus'); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tRep').onclick = () => switchTab('rep');
+$('#tWar').onclick = () => switchTab('war'); $('#tCus').onclick = () => switchTab('cus'); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tChat').onclick = () => switchTab('chat');
 $('#q').oninput = () => { tabSearch[tab] = $('#q').value; renderSide(); };
 $('#plAllBtn').onclick = () => { if (!me || me.role !== 'projektleiter') return; plShowAll = !plShowAll; refresh(); };
 $('#leadAllBtn').onclick = () => { if (!me || me.role !== 'lead') return; leadTechFilter = null; refresh(); };
