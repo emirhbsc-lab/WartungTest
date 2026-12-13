@@ -70,6 +70,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #leadAllBtn.off{background:var(--panel);color:var(--acc);border:1.5px solid var(--acc)}
 #list{flex:1;min-height:0;overflow:auto;padding:7px;display:flex;flex-direction:column;gap:5px;background:var(--bg)}
 #list>*{flex-shrink:0}
+#list .user-hd{flex-wrap:nowrap;gap:5px;padding:6px 8px}#list .user-hd .uname{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .user-hd .urole{flex:0 1 auto;min-width:0;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .user-hd .ustat{white-space:nowrap;flex:none}#list .user-hd .xs{padding:1px 5px!important}
+.region-hd[data-act]{cursor:pointer;user-select:none}.region-hd .caret{font-size:10px;color:var(--mut)}
 .region-hd{display:flex;align-items:center;gap:6px;padding:6px 8px;margin-top:4px;border-radius:5px;background:var(--soft);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ink);border-left:4px solid var(--mut)}
 .user-node{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden;margin-bottom:2px;flex-shrink:0}
 .user-node.mine{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.user-node.locked{opacity:.5}
@@ -1146,7 +1148,7 @@ function renderTree(q) {
   $('#list').innerHTML = (nameHit ? pHtml + cHtml : cHtml + pHtml) || '<div class="empty">Keine Treffer.</div>';
 }
 
-const expandedTL = new Set(), expandedTLC = new Set(), expandedCustInfo = new Set();
+const expandedTL = new Set(), expandedTLC = new Set(), expandedCustInfo = new Set(), expandedTG = new Set(), collapsedTG = new Set();
 const leadTechs = () => techList().filter(u => { const mt = myTeams(); return mt.length ? !!(USERS[u].team && mt.includes(USERS[u].team)) : myRegions().indexOf(USERS[u].region) >= 0; }).sort((a, b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
 function viewTeamMembers(includeAllTeams = false) {
   const all = Object.keys(USERS).filter(u => USERS[u] && USERS[u].role !== 'admin');
@@ -1191,16 +1193,18 @@ function renderTeamTree(q) {
   const orderedKeys = Array.from(groups.keys()).sort((a, b) => { const ma = myT.has(a) ? 0 : 1, mb = myT.has(b) ? 0 : 1; if (ma !== mb) return ma - mb; if (a === '__none__') return 1; if (b === '__none__') return -1; return teamName(a).localeCompare(teamName(b), 'de'); });
   let html = orderedKeys.map(tKey => {
     const grp = groups.get(tKey), hdLabel = tKey === '__none__' ? 'Ohne Team' : teamFull(tKey), hdCol = tKey === '__none__' ? '#64748b' : teamColor(tKey), fadedGrp = !q && plLimited() && tKey !== '__none__' && !myT.has(tKey);
-    let gh = `<div class="region-hd" style="border-left-color:${hdCol}${fadedGrp ? ';opacity:.45' : ''}"><span>${esc(hdLabel)}</span><span style="margin-left:auto;color:var(--mut);font-weight:600">${grp.length}</span></div>`;
+    const grpOpen = !!q || (orderedKeys.length === 1 ? !collapsedTG.has(tKey) : expandedTG.has(tKey));
+    let gh = `<div class="region-hd" data-act="tgtoggle" data-t="${esc(tKey)}" style="border-left-color:${hdCol}${fadedGrp ? ';opacity:.45' : ''}"><span class="caret">${grpOpen ? '▼' : '▶'}</span><span>${esc(hdLabel)}</span><span style="margin-left:auto;color:var(--mut);font-weight:600">${grp.length}</span></div>`;
+    if (!grpOpen) return gh;
     gh += grp.map(u => {
       const usr = USERS[u], ibsList = memberIbsList(u), cs = isPL ? [] : techCustomers(u), open = expandedTL.has(u) || (!!q && members.length <= 3), infoOpen = expandedUserInfo.has(u);
       const hasWart = cs.length > 0, st = hasWart ? worstState([].concat(...cs.map(c => c.its.map(istate)))) : 'normal', isSelTech = me && me.role === 'lead' && leadTechFilter === u, ibsColObj = ibsStatusForList(ibsList);
       const borderCol = isPL ? (ibsColObj ? ibsColObj.color : (teamColor(usr.team) || RC(usr.region))) : (hasWart ? WCOL[st] : (ibsColObj ? ibsColObj.color : (teamColor(usr.team) || RC(usr.region)))), ibsCusCnt = new Set(ibsList.map(a => a.o)).size;
       let rightStat = isPL
-        ? (usr.role === 'projektleiter' ? (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsCusCnt} Kunden · ${ibsList.length} IBS</span>` : `<span class="ustat">0 IBS</span>`) : (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsList.length} IBS</span>` : `<span class="ustat">${esc(userPositionLabel(u))}</span>`))
-        : (hasWart ? `<span class="ustat" style="color:${WCOL[st]};font-weight:700">${cs.length} Kunden${ibsList.length ? ' · ' + ibsList.length + ' IBS' : ''}</span>` : (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsList.length} IBS</span>` : `<span class="ustat">${esc(userPositionLabel(u))}</span>`));
-      const infoBtn = `<button type="button" class="btn ghost xs info-btn" data-act="tlinfotoggle" data-u="${u}" title="Mitarbeiterdaten anzeigen">${infoOpen ? '▲ Daten' : 'ℹ Daten'}</button>` + ((dmOn() && u !== me.u) ? `<button type="button" class="btn ghost xs dm-open-btn" data-act="dmopen" data-u="${u}" title="Private Nachricht an ${esc(USERS[u].name)}">💬</button>` : '');
-      let h = `<div class="user-node${isSelTech ? ' mine' : ''}" style="margin-bottom:4px${(!q && plLimited() && !inMyScopeUser(u)) ? ';opacity:.35' : ''}"><div class="user-hd" data-act="tltoggle" data-u="${u}" style="border-left-color:${borderCol}"><span class="caret">${open ? '▼' : '▶'}</span><span class="uname">${esc(usr.name)}</span><span class="urole">${esc(memberTeamBadge(u))}</span>${infoBtn}${rightStat}</div>`;
+        ? (usr.role === 'projektleiter' ? (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsCusCnt} Kunden · ${ibsList.length} IBS</span>` : `<span class="ustat">0 IBS</span>`) : (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsList.length} IBS</span>` : ''))
+        : (hasWart ? `<span class="ustat" style="color:${WCOL[st]};font-weight:700">${cs.length} Kunden${ibsList.length ? ' · ' + ibsList.length + ' IBS' : ''}</span>` : (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsList.length} IBS</span>` : ''));
+      const infoBtn = `<button type="button" class="btn ghost xs info-btn" data-act="tlinfotoggle" data-u="${u}" title="Mitarbeiterdaten anzeigen">${infoOpen ? '▲' : 'ℹ'}</button>` + ((dmOn() && u !== me.u) ? `<button type="button" class="btn ghost xs dm-open-btn" data-act="dmopen" data-u="${u}" title="Private Nachricht an ${esc(USERS[u].name)}">💬</button>` : '');
+      let h = `<div class="user-node${isSelTech ? ' mine' : ''}" style="margin-bottom:4px${(!q && plLimited() && !inMyScopeUser(u)) ? ';opacity:.35' : ''}"><div class="user-hd" data-act="tltoggle" data-u="${u}" style="border-left-color:${borderCol}"><span class="caret">${open ? '▼' : '▶'}</span><span class="uname">${esc(usr.name)}</span><span class="urole" title="${esc(memberTeamBadge(u))}">${esc(userPositionLabel(u))}</span>${infoBtn}${rightStat}</div>`;
       if (infoOpen) h += techContactHTML(u);
       if (open) {
         let bodyHtml = '';
@@ -1330,7 +1334,7 @@ function renderReport() {
 }
 
 // ================= Chat: private 1:1-Nachrichten (dm_messages) und Team-Chats (team_messages), jeweils mit Row Level Security =================
-const DM = { msgs: new Map(), unread: new Map(), open: null, chs: [], started: false };
+const DM = { msgs: new Map(), unread: new Map(), hidden: new Map(), open: null, chs: [], started: false };
 const dmOn = () => !!(USE_SUPABASE && sb && me);
 const isTeamKey = k => typeof k === 'string' && k.indexOf('team:') === 0;
 const titleRank = u => { const r = (USERS[u] || {}).role; return r === 'admin' ? 0 : r === 'lead' ? 1 : r === 'projektleiter' ? 2 : r === 'bauleiter' ? 3 : 4; };
@@ -1351,6 +1355,7 @@ async function dmStart() {
       const { data } = await sb.from('dm_messages').select('*').or(`sender.eq.${me.u},recipient.eq.${me.u}`).order('created_at', { ascending: false }).limit(300);
       (data || []).forEach(m => { dmAdd(m); if (m.recipient === me.u && !m.read_at) DM.unread.set(m.sender, (DM.unread.get(m.sender) || 0) + 1); });
     } catch (e) {}
+    try { const { data } = await sb.from('dm_hidden').select('*'); (data || []).forEach(r => DM.hidden.set(r.partner, +r.upto)); } catch (e) {}
     try {
       const teams = myChatTeams();
       if (teams.length) {
@@ -1368,7 +1373,7 @@ async function dmStart() {
     } catch (e) {}
   }, 1200);
 }
-function dmReset() { DM.msgs.clear(); DM.unread.clear(); DM.open = null; DM.started = false; DM.chs = []; const c = $('#dmcnt'); if (c) c.hidden = true; const b = $('#dmbtn'); if (b) b.hidden = true; const m = $('#dmmodal'); if (m) m.hidden = true; }
+function dmReset() { DM.msgs.clear(); DM.unread.clear(); DM.hidden.clear(); DM.open = null; DM.started = false; DM.chs = []; const c = $('#dmcnt'); if (c) c.hidden = true; const b = $('#dmbtn'); if (b) b.hidden = true; const m = $('#dmmodal'); if (m) m.hidden = true; }
 async function dmMarkRead(p) {
   if (isTeamKey(p)) { const t = p.slice(5), arr = DM.msgs.get(p) || []; if (arr.length) tcSetRead(t, arr[arr.length - 1].id); DM.unread.delete(p); dmBadge(); return; }
   const n = DM.unread.get(p) || 0; DM.unread.delete(p); dmBadge(); if (!n) return;
@@ -1381,18 +1386,27 @@ function dmIncoming(m) {
   dmBadge(); if (!$('#dmmodal').hidden) dmRenderList(); if (tab === 'chat') renderSide();
 }
 const dmInit = n => (n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-function dmItemHTML(key, sub) {
-  const last = (DM.msgs.get(key) || []).slice(-1)[0], un = DM.unread.get(key) || 0, team = isTeamKey(key), name = team ? teamName(key.slice(5)) : tnm(key);
+function dmItemHTML(key, sub, conv) {
+  const last = (conv || isTeamKey(key)) ? (DM.msgs.get(key) || []).slice(-1)[0] : null, un = DM.unread.get(key) || 0, team = isTeamKey(key), name = team ? teamName(key.slice(5)) : tnm(key);
   const prev = last ? (last.sender === me.u ? 'Sie: ' : (team ? tnm(last.sender) + ': ' : '')) + (last.deleted_at ? 'Nachricht gelöscht' : last.body.replace(/\s+/g, ' ')) : (sub || '');
-  return `<div class="dm-item${DM.open === key ? ' on' : ''}" data-act="dmopen" data-u="${esc(key)}"><div class="dm-av"${team ? ' style="background:' + teamColor(key.slice(5)) + '"' : ''}>${team ? '👥' : esc(dmInit(name))}</div><div class="dm-it-t"><div class="dm-it-n">${esc(name)}${team ? ' <span style="font-weight:400;color:var(--mut);font-size:11px">· Team-Chat</span>' : ''}</div><div class="dm-it-s">${esc(prev)}</div></div>${un ? `<span class="pill-cnt">${un}</span>` : ''}</div>`;
+  return `<div class="dm-item${DM.open === key ? ' on' : ''}" data-act="dmopen" data-u="${esc(key)}"><div class="dm-av"${team ? ' style="background:' + teamColor(key.slice(5)) + '"' : ''}>${team ? '👥' : esc(dmInit(name))}</div><div class="dm-it-t"><div class="dm-it-n">${esc(name)}${team ? ' <span style="font-weight:400;color:var(--mut);font-size:11px">· Team-Chat</span>' : ''}</div><div class="dm-it-s">${esc(prev)}</div></div>${un ? `<span class="pill-cnt">${un}</span>` : ''}${(!team && conv) ? `<button type="button" class="ibs-msg-edit" data-act="dmhide" data-u="${esc(key)}" title="Unterhaltung löschen (Verlauf bleibt erhalten)">🗑</button>` : ''}</div>`;
+}
+async function dmHide(p) {
+  const arr = DM.msgs.get(p) || []; if (!arr.length) return;
+  if (!confirm('Unterhaltung mit ' + tnm(p) + ' aus der Liste löschen?\n\nDer Verlauf bleibt erhalten und erscheint wieder, sobald Sie oder die Person neu schreiben.')) return;
+  const upto = arr[arr.length - 1].id; DM.hidden.set(p, upto); DM.unread.delete(p); dmBadge();
+  if (DM.open === p) { DM.open = null; $('#dmcomp').hidden = true; $('#dmwho').textContent = ''; $('#dmgrid').classList.remove('open'); $('#dmmsgs').innerHTML = '<div class="dm-empty">Wählen Sie links eine Person, um eine private Nachricht zu schreiben.</div>'; }
+  dmRenderList(); if (tab === 'chat') renderSide();
+  try { await sb.from('dm_hidden').upsert({ owner: me.u, partner: p, upto }, { onConflict: 'owner,partner' }); } catch (e) {}
 }
 function chatListHTML(q) {
   q = (q || '').trim().toLowerCase(); let h = '';
   const match = u => !q || tnm(u).toLowerCase().includes(q) || userPositionLabel(u).toLowerCase().includes(q) || teamFull(USERS[u].team).toLowerCase().includes(q);
   const teams = myChatTeams().filter(t => !q || teamName(t).toLowerCase().includes(q) || 'team-chat'.includes(q));
   if (teams.length) h += '<div class="dm-sec">Team-Chats</div>' + teams.sort((a, b) => { const la = (DM.msgs.get('team:' + a) || []).slice(-1)[0], lb = (DM.msgs.get('team:' + b) || []).slice(-1)[0]; return (lb ? lb.id : 0) - (la ? la.id : 0) || teamName(a).localeCompare(teamName(b), 'de'); }).map(t => dmItemHTML('team:' + t, 'Alle im Team sehen diese Nachrichten')).join('');
-  const convs = Array.from(DM.msgs.keys()).filter(k => !isTeamKey(k) && (!q || (USERS[k] && match(k)))).sort((a, b) => (DM.msgs.get(b).slice(-1)[0].id) - (DM.msgs.get(a).slice(-1)[0].id));
-  if (convs.length) h += '<div class="dm-sec">Unterhaltungen</div>' + convs.map(u => dmItemHTML(u)).join('');
+  const lastId = k => { const a = DM.msgs.get(k) || []; return a.length ? a[a.length - 1].id : 0; };
+  const convs = Array.from(DM.msgs.keys()).filter(k => !isTeamKey(k) && !(DM.hidden.has(k) && lastId(k) <= DM.hidden.get(k)) && (!q || (USERS[k] && match(k)))).sort((a, b) => (DM.msgs.get(b).slice(-1)[0].id) - (DM.msgs.get(a).slice(-1)[0].id));
+  if (convs.length) h += '<div class="dm-sec">Unterhaltungen</div>' + convs.map(u => dmItemHTML(u, '', true)).join('');
   const rest = dmPeers().filter(u => !convs.includes(u) && match(u) && (q || (USERS[u].team && USERS[u].team === me.team) || (!me.team && USERS[u].region === me.region)));
   TITLE_GROUPS.forEach((g, i) => { const list = rest.filter(u => titleRank(u) === i).sort(compareUsersByTeamAndTitle); if (list.length) h += `<div class="dm-sec">${esc(q ? g : g + ' · ' + (me.team ? teamName(me.team) : 'Mein Bereich'))}</div>` + list.map(u => dmItemHTML(u, userPositionLabel(u) + (USERS[u].team ? ' · ' + teamName(USERS[u].team) : ''))).join(''); });
   return h || `<div class="dm-empty">${q ? 'Keine Treffer.' : 'Suchen Sie eine Person, um zu schreiben.'}</div>`;
@@ -1853,6 +1867,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return; const t = a.dataset.act;
   if (t === 'cattech') { openCatTechModal(+a.dataset.o); return; }
   if (t === 'dmopen') { e.stopPropagation(); dmOpen(a.dataset.u); return; }
+  if (t === 'dmhide') { e.stopPropagation(); dmHide(a.dataset.u); return; }
   if (t === 'opennotif') {
     const nid = +a.dataset.nid, n = (S.notifs || []).find(v => v.id === nid && v.to === (me && me.u)); if (!n) return;
     if (!n.read) { n.read = true; save(); updateNotifBadge(); }
@@ -1866,6 +1881,7 @@ document.addEventListener('click', e => {
   else if (t === 'ibssub') { ibsSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
   else if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
   else if (t === 'tlinfotoggle') { const u = a.dataset.u; if (expandedUserInfo.has(u)) expandedUserInfo.delete(u); else expandedUserInfo.add(u); renderSide(); }
+  else if (t === 'tgtoggle') { const k = a.dataset.t, one = $$('#list .region-hd').length === 1; if (one) { if (collapsedTG.has(k)) collapsedTG.delete(k); else collapsedTG.add(k); } else { if (expandedTG.has(k)) expandedTG.delete(k); else expandedTG.add(k); } renderSide(); }
   else if (t === 'tltoggle') {
     const u = a.dataset.u;
     if (me && me.role === 'lead' && USERS[u] && isTechRole(USERS[u].role)) {
