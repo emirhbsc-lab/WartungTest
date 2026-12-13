@@ -6,13 +6,13 @@
 <title>SIEMENS IBS und Wartung</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{--bg:#eef2f4;--panel:#fff;--ink:#13222b;--mut:#587080;--line:#d9e1e6;--land:#e9eee6;--acc:#007f86;--accink:#fff;--red:#d5303c;--amb:#d98e00;--grn:#2a9a5b;--soft:#f3f6f8}
+:root{--bg:#f1f4f3;--panel:#fff;--ink:#13222b;--mut:#4b6272;--line:#d3dcd9;--land:#e9eee6;--acc:#007a80;--accink:#fff;--red:#c42a36;--amb:#b45309;--grn:#1e7a47;--soft:#f4f7f6}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%;margin:0;touch-action:pan-x pan-y;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:13px/1.35 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .btn{background:var(--acc);color:var(--accink);border:0;border-radius:7px;padding:6px 11px;font-weight:600;font-size:12.5px}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.sm{padding:4px 8px;font-size:12px}.btn.xs{padding:2px 7px;font-size:11.5px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.sm{padding:4px 8px;font-size:12px}.btn.xs{padding:2px 7px;font-size:12px}
 .btn.ok{background:var(--grn);color:#fff}.btn.danger{background:transparent;color:var(--red);border:1px solid #fecaca}
 input,select,textarea{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:12.5px}
 input[readonly],select:disabled,textarea[readonly]{background:#e8ecef;color:var(--mut);cursor:not-allowed}
@@ -23,8 +23,8 @@ label{display:block;font-size:12px;color:var(--mut);margin:9px 0 3px}
 .lbox p{color:var(--mut);margin:5px 0 4px;font-size:12.5px}
 .err{color:var(--red);min-height:18px;font-size:12px;margin-top:6px;white-space:pre-line}
 .okmsg{color:var(--grn);min-height:18px;font-size:12px;margin-top:6px;font-weight:600}
-.warn-box{background:#fff7ed;border:1px solid #fdba74;border-left:4px solid var(--red);color:#9a3412;border-radius:7px;padding:7px 9px;font-size:11.5px;margin-top:7px;font-weight:600;line-height:1.35}
-.hint{font-size:11.5px;color:var(--mut);border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.warn-box{background:#fff7ed;border:1px solid #fdba74;border-left:4px solid var(--red);color:#9a3412;border-radius:7px;padding:7px 9px;font-size:12px;margin-top:7px;font-weight:600;line-height:1.35}
+.hint{font-size:12px;color:var(--mut);border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
 .auth-tabs{display:flex;background:var(--soft);border-radius:8px;padding:3px;margin:10px 0 6px}
 .auth-tabs button{flex:1;border:0;border-radius:6px;padding:6px;font-weight:600;font-size:12.5px;background:none;color:var(--mut)}
 .auth-tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
@@ -34,8 +34,8 @@ label{display:block;font-size:12px;color:var(--mut);margin:9px 0 3px}
 #app{height:100%;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
-.tag{font-size:11px;font-weight:700;border:1px solid #99dfe3;background:linear-gradient(135deg,#f0fdfa 0%,#eff6ff 100%);color:var(--ink);border-radius:99px;padding:2px 10px;letter-spacing:.2px;box-shadow:0 1px 2px rgba(0,127,134,.1)}
-.pill-cnt{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:0 5px;font-size:10.5px;margin-left:4px}
+.tag{font-size:12px;font-weight:700;border:1px solid #99dfe3;background:linear-gradient(135deg,#f0fdfa 0%,#eff6ff 100%);color:var(--ink);border-radius:99px;padding:2px 10px;letter-spacing:.2px;box-shadow:0 1px 2px rgba(0,127,134,.1)}
+.pill-cnt{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:0 5px;font-size:11.5px;margin-left:4px}
 .bell-btn{position:relative;display:inline-flex;align-items:center;gap:2px}
 .bell-btn .pill-cnt{margin-left:2px}
 .bell-btn.has-unread{border-color:var(--acc);color:var(--acc);background:#f0fdfa}
@@ -43,48 +43,49 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .notif-item:hover{background:var(--soft)}
 .notif-item.unread{background:#f0f9ff;border-color:#bae6fd;border-left-color:#0284c7}
 .notif-top{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:3px}
-.notif-tm{margin-left:auto;font-size:11px;color:var(--mut)}
+.notif-tm{margin-left:auto;font-size:12px;color:var(--mut)}
 .notif-sub{font-size:12px;color:var(--ink);font-weight:500}
-.badge-newc{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#ede9fe;color:#5b21b6;border:1px solid #ddd6fe;flex-shrink:0}
-.badge-neww{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#fef3c7;color:#b45309;border:1px solid #fde68a;flex-shrink:0}
-.badge-unass{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;flex-shrink:0}
+.badge-newc{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:#ede9fe;color:#5b21b6;border:1px solid #ddd6fe;flex-shrink:0}
+.badge-neww{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:#fef3c7;color:#b45309;border:1px solid #fde68a;flex-shrink:0}
+.badge-unass{font-size:11.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;flex-shrink:0}
 .badge-unass.ind{background:#ede9fe;color:#5b21b6;border-color:#ddd6fe}
-.badge-ibs-st{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;flex-shrink:0}
+.badge-ibs-st{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:99px;flex-shrink:0}
 .main{flex:1;min-height:0;display:flex}
 #side{width:345px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;background:none;border:0;border-bottom:2.5px solid transparent;padding:7px 2px;font-size:11.5px;color:var(--mut);font-weight:600;white-space:nowrap}
+.tabs button{flex:1;background:none;border:0;border-bottom:2.5px solid transparent;padding:7px 2px;font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
 .tech-subtabs{display:flex;background:#e5ebef;border-radius:8px;padding:3px;margin:6px 8px 0;gap:3px}
 .tech-subtabs button{flex:1;border:0;border-radius:6px;padding:5px 6px;font-weight:700;font-size:12px;background:none;color:var(--mut)}
 .tech-subtabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
 .sub-tabs{display:flex;background:var(--soft);border-radius:7px;padding:3px;margin:0 0 8px;gap:3px}
-.sub-tabs button{flex:1;border:0;border-radius:5px;padding:4px 6px;font-weight:600;font-size:11.5px;background:none;color:var(--mut)}
+.sub-tabs button{flex:1;border:0;border-radius:5px;padding:4px 6px;font-weight:600;font-size:12px;background:none;color:var(--mut)}
 .sub-mini{display:flex;justify-content:flex-end;margin:0 0 6px}
-.sub-mini button{border:1px solid var(--line);background:var(--soft);color:var(--mut);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600;cursor:pointer}
+.sub-mini button{border:1px solid var(--line);background:var(--soft);color:var(--mut);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;cursor:pointer}
 .sub-mini button.on{background:var(--panel);color:var(--ink);border-color:var(--acc)}
 .sub-tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
 #searchbox{padding:6px 8px 0;display:flex;gap:5px;align-items:center}
 #searchbox input{flex:1;min-width:0}
-#leadAllBtn{flex-shrink:0;padding:5px 9px;font-size:11.5px;white-space:nowrap}
+#leadAllBtn{flex-shrink:0;padding:5px 9px;font-size:12px;white-space:nowrap}
 #leadAllBtn.off{background:var(--panel);color:var(--acc);border:1.5px solid var(--acc)}
 #list{flex:1;min-height:0;overflow:auto;padding:7px;display:flex;flex-direction:column;gap:5px;background:var(--bg)}
 #list>*{flex-shrink:0}
 #list .user-hd{flex-wrap:nowrap;gap:5px;padding:6px 8px}#list .user-hd .uname{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .user-hd .urole{flex:0 1 auto;min-width:0;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list .user-hd .ustat{white-space:nowrap;flex:none}#list .user-hd .xs{padding:1px 5px!important}
-.region-hd[data-act]{cursor:pointer;user-select:none}.region-hd .caret{font-size:10px;color:var(--mut)}
-.region-hd{display:flex;align-items:center;gap:6px;padding:6px 8px;margin-top:4px;border-radius:5px;background:var(--soft);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ink);border-left:4px solid var(--mut)}
+.region-hd[data-act]{cursor:pointer;user-select:none}.region-hd .caret{font-size:11.5px;color:var(--mut)}
+.user-node,.subcat-node,.hist-card,.acc-item,.notif-item,.ord-box,.item-sub{box-shadow:0 1px 2px rgba(19,34,43,.07),0 1px 1px rgba(19,34,43,.04)}
+.region-hd{display:flex;align-items:center;gap:6px;padding:6px 8px;margin-top:4px;border-radius:5px;background:var(--soft);font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ink);border-left:4px solid var(--mut)}
 .user-node{border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden;margin-bottom:2px;flex-shrink:0}
 .user-node.mine{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.user-node.locked{opacity:.5}
 .user-node.unassigned{background:#f1f5f9;border-color:#cbd5e1;opacity:.82}
 .user-node.unassigned .user-hd{background:#f1f5f9}.user-node.unassigned .user-hd:hover{background:#e2e8f0}.user-node.unassigned .uname{color:#475569}
 .user-hd{display:flex;align-items:center;gap:5px;padding:7px 10px;cursor:pointer;border-left:4px solid var(--mut);background:var(--panel);flex-wrap:wrap}
-.user-hd:hover{background:var(--soft)}.caret{display:inline-block;width:12px;text-align:center;color:var(--mut);font-size:9px;flex-shrink:0}
+.user-hd:hover{background:var(--soft)}.caret{display:inline-block;width:12px;text-align:center;color:var(--mut);font-size:11.5px;flex-shrink:0}
 .uname{font-weight:700;font-size:12.5px;color:var(--ink)}
-.urole{font-size:10px;letter-spacing:.2px;background:var(--soft);color:var(--mut);padding:1px 6px;border-radius:4px;border:1px solid var(--line);font-weight:700;flex-shrink:0}
-.ustat{font-size:11px;font-weight:normal;color:var(--mut);flex-shrink:0;margin-left:auto}
-.info-btn{padding:1px 6px!important;font-size:10.5px!important;line-height:1.3;flex-shrink:0}
-.dep-badge{width:100%;font-size:11px;color:var(--acc);font-weight:600;padding-left:17px;margin-top:1px}
-.opt-btn{padding:2px 7px!important;font-size:11px!important;flex-shrink:0;margin-left:4px}
+.urole{font-size:11.5px;letter-spacing:.2px;background:var(--soft);color:var(--mut);padding:1px 6px;border-radius:4px;border:1px solid var(--line);font-weight:700;flex-shrink:0}
+.ustat{font-size:12px;font-weight:normal;color:var(--mut);flex-shrink:0;margin-left:auto}
+.info-btn{padding:1px 6px!important;font-size:11.5px!important;line-height:1.3;flex-shrink:0}
+.dep-badge{width:100%;font-size:12px;color:var(--acc);font-weight:600;padding-left:17px;margin-top:1px}
+.opt-btn{padding:2px 7px!important;font-size:12px!important;flex-shrink:0;margin-left:4px}
 .user-items{border-top:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:5px;background:var(--soft)}
 .subcat-node{border:1px solid var(--line);border-radius:7px;background:var(--panel);overflow:hidden}
 .subcat-hd{display:flex;align-items:center;gap:5px;padding:6px 8px;cursor:pointer;background:#f8fafb;font-size:12px}.subcat-hd:hover{background:var(--soft)}
@@ -93,41 +94,41 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .cat-node{border:1px solid var(--line);border-radius:8px;background:var(--soft);margin-bottom:6px;overflow:hidden}
 .cat-node.muted{opacity:.62;background:#f1f5f9}.cat-node.muted .cat-hd{background:#e8eef2;color:var(--mut)}
 .cat-hd{display:flex;align-items:center;gap:5px;padding:6px 8px;cursor:pointer;background:#edf2f5;font-size:12px}.cat-hd:hover{background:#e3eaee}
-.cat-meta{margin-left:auto;font-size:11px;color:var(--mut);font-weight:600}.cat-body{padding:5px 5px 1px;border-top:1px solid var(--line)}
+.cat-meta{margin-left:auto;font-size:12px;color:var(--mut);font-weight:600}.cat-body{padding:5px 5px 1px;border-top:1px solid var(--line)}
 .ent-tree{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
 .ent-list{display:flex;flex-direction:column;gap:4px;padding-left:6px;border-left:2px solid #0284c7}
-.ent-sub{border:1px solid #bae6fd;border-left:3px solid #0284c7;border-radius:6px;padding:5px 7px;background:#f0f9ff;font-size:11.5px}
-.ent-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.ent-meta{color:var(--mut);font-size:11px;margin-top:2px;line-height:1.3}
-.ent-note{color:var(--ink);margin-top:2px;font-size:11.5px}.ent-btns{display:flex;gap:5px;margin-top:6px;align-items:center;flex-wrap:wrap}
+.ent-sub{border:1px solid #bae6fd;border-left:3px solid #0284c7;border-radius:6px;padding:5px 7px;background:#f0f9ff;font-size:12px}
+.ent-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.ent-meta{color:var(--mut);font-size:12px;margin-top:2px;line-height:1.3}
+.ent-note{color:var(--ink);margin-top:2px;font-size:12px}.ent-btns{display:flex;gap:5px;margin-top:6px;align-items:center;flex-wrap:wrap}
 .acc-item{border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:7px;background:var(--panel);margin-bottom:4px;overflow:hidden}
 .acc-item.st-over{border-left-color:#dc2626}.acc-item.st-urg{border-left-color:#f97316}.acc-item.st-soon{border-left-color:#eab308}
 .acc-item.st-ok{border-left-color:#16a34a}.acc-item.st-normal{border-left-color:#94a3b8;background:#f8fafc;opacity:.72}.acc-item.st-normal .acc-hd{background:#f8fafc;color:var(--mut)}.acc-item.st-normal .acc-hd .htitle{color:var(--mut)}.acc-item.st-overbooked{border-left-color:var(--red)}.acc-item.wip{border-left-color:#0284c7}
 .acc-hd{display:flex;align-items:center;gap:5px;padding:6px 8px;cursor:pointer;font-size:12px;background:var(--panel)}.acc-hd:hover{background:var(--soft)}
 .acc-hd .htitle{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.acc-hd .hmeta{font-size:11px;color:var(--mut);font-weight:600;flex-shrink:0}.acc-hd .htm{font-size:11px;color:var(--mut);flex-shrink:0}
-.acc-body{border-top:1px solid var(--line);padding:7px 9px;background:#fafbfc;font-size:11.5px}
+.acc-hd .hmeta{font-size:12px;color:var(--mut);font-weight:600;flex-shrink:0}.acc-hd .htm{font-size:12px;color:var(--mut);flex-shrink:0}
+.acc-body{border-top:1px solid var(--line);padding:7px 9px;background:#fafbfc;font-size:12px}
 .hist-card{border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:7px;background:var(--panel);padding:7px 9px;margin-bottom:5px;cursor:pointer;transition:background .12s}
 .hist-card:hover{background:var(--soft)}.hist-card.wip{border-left-color:#0284c7;background:#f7fbff}.hist-card.wip:hover{background:#eef7ff}
 .hist-top{display:flex;align-items:center;gap:5px;font-size:12px}
 .hist-top .htitle{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.hist-top .htm{font-size:11px;color:var(--mut);flex-shrink:0}
-.hist-sub{font-size:11px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.heu-card{border:1px solid #bae6fd;border-left:4px solid #0284c7;border-radius:7px;padding:7px 8px;background:#f0f9ff;font-size:11.5px}
+.hist-top .htm{font-size:12px;color:var(--mut);flex-shrink:0}
+.hist-sub{font-size:12px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heu-card{border:1px solid #bae6fd;border-left:4px solid #0284c7;border-radius:7px;padding:7px 8px;background:#f0f9ff;font-size:12px}
 .heu-top{display:flex;align-items:center;gap:5px;cursor:pointer}.heu-top:hover b{text-decoration:underline}
-.heu-sub{color:var(--mut);font-size:11px;margin-top:2px}
-.tl{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;margin-top:4px;font-size:11px;color:var(--ink)}.tl .ti{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.tl .ab{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--mut);color:var(--mut);font-size:8px;font-weight:700;line-height:1;cursor:help;flex-shrink:0}.tl .blk{margin-left:auto;color:var(--mut);font-size:10.5px;cursor:help}.heu-note{color:var(--ink);font-size:11.5px;margin-top:2px}
-.item-sub{border:1px solid var(--line);border-left:4px solid var(--mut);border-radius:6px;padding:6px 8px;font-size:11.5px;cursor:pointer;background:var(--panel)}
+.heu-sub{color:var(--mut);font-size:12px;margin-top:2px}
+.tl{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;margin-top:4px;font-size:12px;color:var(--ink)}.tl .ti{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.tl .ab{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--mut);color:var(--mut);font-size:11.5px;font-weight:700;line-height:1;cursor:help;flex-shrink:0}.tl .blk{margin-left:auto;color:var(--mut);font-size:11.5px;cursor:help}.heu-note{color:var(--ink);font-size:12px;margin-top:2px}
+.item-sub{border:1px solid var(--line);border-left:4px solid var(--mut);border-radius:6px;padding:6px 8px;font-size:12px;cursor:pointer;background:var(--panel)}
 .item-sub:hover{background:#fafbfc}.item-sub.wv-over{border-left-color:#ff6a00}.item-sub.wv-soon{border-left-color:var(--amb)}.item-sub.wv-ok{border-left-color:var(--grn)}.item-sub.wv-overbooked{border-left-color:var(--red)}
-.item-sub .row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin-bottom:2px}
-.item-sub .row .tm{margin-left:auto}.item-sub .sub{font-size:11px;color:var(--mut);margin-top:1px}
+.item-sub .row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-bottom:2px}
+.item-sub .row .tm{margin-left:auto}.item-sub .sub{font-size:12px;color:var(--mut);margin-top:1px}
 .bar{height:4px;border-radius:99px;background:var(--soft);overflow:hidden;margin:4px 0 2px}.bar i{display:block;height:100%}
 .empty{color:var(--mut);text-align:center;padding:16px 8px;font-size:12px}
-.pr{font-weight:700;font-size:10.5px;border-radius:4px;padding:0 5px;background:var(--soft);color:var(--ink);border:1px solid var(--line);flex-shrink:0}
+.pr{font-weight:700;font-size:11.5px;border-radius:4px;padding:0 5px;background:var(--soft);color:var(--ink);border:1px solid var(--line);flex-shrink:0}
 .pr.nr-lnk{cursor:pointer;color:var(--acc);border-color:rgba(0,127,134,.35);background:#f0fdfa}.pr.nr-lnk:hover{background:#ccfbf1;text-decoration:underline}
-.badge-wip{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;flex-shrink:0}
-.badge-done{font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#dcfce7;color:#15803d;border:1px solid #bbf700;flex-shrink:0}
-.badge-repl{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#fef3c7;color:#b45309;border:1px solid #fde68a;flex-shrink:0}
-.badge-over{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#fee2e2;color:var(--red);border:1px solid #fecaca;flex-shrink:0}
+.badge-wip{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;flex-shrink:0}
+.badge-done{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:#dcfce7;color:#15803d;border:1px solid #bbf700;flex-shrink:0}
+.badge-repl{font-size:11.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#fef3c7;color:#b45309;border:1px solid #fde68a;flex-shrink:0}
+.badge-over{font-size:11.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#fee2e2;color:var(--red);border:1px solid #fecaca;flex-shrink:0}
 #mapwrap{flex:1;position:relative;min-width:0;background:var(--land)}#map,#lmap{position:absolute;inset:0;overflow:hidden;z-index:0}
 .leaflet-container{font:inherit;background:#eef1f3}
 .dot{--c:#94a3b8;width:18px;height:18px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.45);position:relative;cursor:pointer;transition:transform .15s}
@@ -137,14 +138,14 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .dot.blink-2s::after{animation-duration:2s}
 @keyframes ring{0%{transform:scale(1);opacity:.65}100%{transform:scale(2.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.dot::after{animation:none!important}}
-.lbl{background:rgba(255,255,255,.92);color:var(--ink);border:0;border-radius:5px;font-weight:600;font-size:11px;padding:1px 6px;box-shadow:0 1px 3px rgba(15,23,42,.28)}
+.lbl{background:rgba(255,255,255,.92);color:var(--ink);border:0;border-radius:5px;font-weight:600;font-size:12px;padding:1px 6px;box-shadow:0 1px 3px rgba(15,23,42,.28)}
 .lbl::before{display:none}.nolbl .lbl{display:none}.hiderlbl .reg-lbl{display:none}
-.reg-lbl{background:rgba(255,255,255,.55)!important;border:0!important;box-shadow:none!important;font-size:9.5px!important;padding:0 4px!important;letter-spacing:.5px;font-weight:800;white-space:nowrap;opacity:.85;pointer-events:none}
+.reg-lbl{background:rgba(255,255,255,.55)!important;border:0!important;box-shadow:none!important;font-size:11.5px!important;padding:0 4px!important;letter-spacing:.5px;font-weight:800;white-space:nowrap;opacity:.85;pointer-events:none}
 #ctl{position:absolute;right:10px;bottom:34px;display:flex;flex-direction:column;gap:4px;z-index:5}
 #ctl button{width:32px;height:32px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:15px}
 .map-theme-btn{position:absolute;right:10px;top:10px;z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .map-theme-btn:hover{background:var(--soft)}
-#legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:11px;display:flex;gap:8px 10px;flex-wrap:wrap;max-width:calc(100% - 60px);z-index:5}
+#legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12px;display:flex;gap:8px 10px;flex-wrap:wrap;max-width:calc(100% - 60px);z-index:5}
 #legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 #mapwrap.map-dark,#mapwrap.map-dark #map,#mapwrap.map-dark .leaflet-container{background:#1a2028}
 #mapwrap.map-dark .lbl{background:rgba(19,34,43,.92);color:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.6)}
@@ -153,11 +154,11 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #mapwrap.map-dark #ctl button,#mapwrap.map-dark #legend,#mapwrap.map-dark .map-theme-btn{background:#1e293b;color:#e2e8f0;border-color:#334155}
 #mapwrap.map-dark #ctl button:hover,#mapwrap.map-dark .map-theme-btn:hover{background:#293548}
 #detail{position:absolute;left:10px;top:10px;width:min(470px,calc(100% - 20px));max-height:calc(100% - 58px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 22px rgba(0,0,0,.18);z-index:6}
-#detail h3{margin:0;font-size:14.5px;padding-right:24px}#detail .ad{color:var(--mut);font-size:11.5px;margin:2px 0 7px;line-height:1.4}
+#detail h3{margin:0;font-size:14.5px;padding-right:24px}#detail .ad{color:var(--mut);font-size:12px;margin:2px 0 7px;line-height:1.4}
 .x{position:absolute;right:6px;top:6px;border:0;background:none;font-size:18px;color:var(--mut)}
-.kv{font-size:11.5px;margin:2px 0}.kv span{color:var(--mut)}
-.tech-inline{display:flex;align-items:center;gap:6px;margin:5px 0;font-size:11.5px}.tech-inline span{color:var(--mut);white-space:nowrap}.tech-inline select{padding:3px 6px;font-size:11.5px;border-radius:5px;flex:1}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px}.stat{background:var(--soft);border-radius:7px;padding:5px 8px}.stat b{display:block;font-size:15px}.stat span{font-size:10.5px;color:var(--mut)}
+.kv{font-size:12px;margin:2px 0}.kv span{color:var(--mut)}
+.tech-inline{display:flex;align-items:center;gap:6px;margin:5px 0;font-size:12px}.tech-inline span{color:var(--mut);white-space:nowrap}.tech-inline select{padding:3px 6px;font-size:12px;border-radius:5px;flex:1}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px}.stat{background:var(--soft);border-radius:7px;padding:5px 8px}.stat b{display:block;font-size:15px}.stat span{font-size:11.5px;color:var(--mut)}
 #toast{position:fixed;left:50%;top:56px;transform:translateX(-50%);background:var(--red);color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;font-size:12.5px;z-index:40;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:90%}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:20;padding:14px}.ov .lbox{padding:18px;max-height:94%;overflow:auto;position:relative}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}.btns{display:flex;gap:8px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap}
@@ -167,11 +168,11 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .pl-teams-grid label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin:0;white-space:nowrap;cursor:pointer}
 .pl-teams-grid input{width:auto;margin:0;flex-shrink:0}
 .dep-list{max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:7px;background:var(--soft)}
-.dep-group-hd{padding:5px 10px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);background:#e8eef2;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+.dep-group-hd{padding:5px 10px;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);background:#e8eef2;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
 .dep-item{display:flex;align-items:center;gap:7px;margin:0;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;background:var(--panel);font-size:12.5px;color:var(--ink)}
 .dep-item:last-child{border-bottom:0}.dep-item:hover{background:var(--soft)}.dep-item input{width:auto;margin:0;flex-shrink:0}.dep-name{font-weight:600;color:var(--ink)}
-.dep-role{font-size:9.5px;background:var(--soft);color:var(--mut);padding:1px 5px;border-radius:4px;border:1px solid var(--line);font-weight:700;flex-shrink:0}
-.dep-role.lead{color:var(--acc);border-color:rgba(0,127,134,.35);background:rgba(0,127,134,.08)}.dep-reg{margin-left:auto;font-size:10.5px;color:#fff;padding:1px 6px;border-radius:4px;font-weight:700;flex-shrink:0}
+.dep-role{font-size:11.5px;background:var(--soft);color:var(--mut);padding:1px 5px;border-radius:4px;border:1px solid var(--line);font-weight:700;flex-shrink:0}
+.dep-role.lead{color:var(--acc);border-color:rgba(0,127,134,.35);background:rgba(0,127,134,.08)}.dep-reg{margin-left:auto;font-size:11.5px;color:#fff;padding:1px 6px;border-radius:4px;font-weight:700;flex-shrink:0}
 .ov .lbox.ubox{width:min(760px,100%);display:flex;flex-direction:column;max-height:90vh;overflow:hidden}
 .ov .lbox.ubox>*{flex-shrink:0}
 #usersBody{flex:1 1 auto;min-height:120px;overflow-y:auto;padding-right:4px}
@@ -179,60 +180,60 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .u-card.pending{border-color:#93c5fd;border-left:4px solid #0284c7;background:#f0f9ff}.u-card.rejected{opacity:.68}
 .u-row{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;cursor:pointer}
 .u-row-name{font-weight:700;font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:170px}
-.u-row-func{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px;background:#fff;border:1px solid var(--line);color:var(--acc);white-space:nowrap;flex-shrink:0}
-.u-row-team{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--panel);border:1px solid var(--line);color:var(--mut);white-space:nowrap;flex-shrink:0}
-.u-row-meta{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.u-row-func{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:4px;background:#fff;border:1px solid var(--line);color:var(--acc);white-space:nowrap;flex-shrink:0}
+.u-row-team{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--panel);border:1px solid var(--line);color:var(--mut);white-space:nowrap;flex-shrink:0}
+.u-row-meta{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
 .u-row-acts{display:flex;align-items:center;gap:4px;margin-left:auto;flex-shrink:0}
 .u-edit-body{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
 .u-name-inp{width:100%;background:#fff;padding:4px 7px;font-size:12px;font-weight:700}
 .u-specs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0;padding:5px 7px;background:#fff;border:1px solid var(--line);border-radius:6px}
-.u-specs-lbl{font-size:11px;color:var(--mut);font-weight:600;margin-right:2px}
-.u-spec-chk{display:inline-flex;align-items:center;gap:4px;margin:0;padding:2px 7px;border:1px solid var(--line);border-radius:5px;background:var(--soft);font-size:11.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.u-specs-lbl{font-size:12px;color:var(--mut);font-weight:600;margin-right:2px}
+.u-spec-chk{display:inline-flex;align-items:center;gap:4px;margin:0;padding:2px 7px;border:1px solid var(--line);border-radius:5px;background:var(--soft);font-size:12px;font-weight:600;color:var(--ink);cursor:pointer}
 .u-spec-chk input{width:auto;margin:0}
 .u-ctrls{display:grid;grid-template-columns:1.25fr 1.15fr auto;gap:6px;align-items:center}.u-ctrls select{background:#fff;padding:5px 7px;font-size:12px}.u-acts{display:flex;gap:5px;justify-content:flex-end}
 .u-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px}.u-meta input{background:#fff}
 .cbox{width:min(640px,100%)}.ebox{width:min(560px,100%)}.vbox{width:min(580px,100%)}.wdbox{width:min(540px,100%)}
 .addr-row{display:flex;gap:6px;align-items:stretch}.addr-row input{flex:1}.addr-row .btn{white-space:nowrap}
 .ci-wrap{display:flex;flex-direction:column;gap:8px;margin-top:8px}.ci-card{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--soft);position:relative}
-.ci-card label{margin:5px 0 2px;font-size:11.5px}.ci-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ci-card label{margin:5px 0 2px;font-size:12px}.ci-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .ci-rm{position:absolute;right:8px;top:5px;border:0;background:none;color:var(--mut);font-size:17px;line-height:1}.ci-rm:hover{color:var(--red)}
-.ci-ist{font-size:11px;color:var(--mut);margin-top:4px}.add-bar{display:flex;gap:5px;flex-wrap:wrap}
+.ci-ist{font-size:12px;color:var(--mut);margin-top:4px}.add-bar{display:flex;gap:5px;flex-wrap:wrap}
 .comp-sec{margin-top:8px;padding-top:7px;border-top:1px dashed var(--line)}.comp-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}
-.comp-sec-hd span{font-size:11.5px;font-weight:700;color:var(--ink)}.comp-plus{width:24px;height:24px;padding:0;display:grid;place-items:center;font-size:15px;font-weight:700;line-height:1;border-radius:6px}
-.comp-col-hd{display:grid;grid-template-columns:1.4fr 1fr 1fr 24px;gap:5px;font-size:10.5px;color:var(--mut);padding:0 1px 3px}.comp-col-hd.vm-hd{grid-template-columns:1.35fr 1fr 1fr 56px}
+.comp-sec-hd span{font-size:12px;font-weight:700;color:var(--ink)}.comp-plus{width:24px;height:24px;padding:0;display:grid;place-items:center;font-size:15px;font-weight:700;line-height:1;border-radius:6px}
+.comp-col-hd{display:grid;grid-template-columns:1.4fr 1fr 1fr 24px;gap:5px;font-size:11.5px;color:var(--mut);padding:0 1px 3px}.comp-col-hd.vm-hd{grid-template-columns:1.35fr 1fr 1fr 56px}
 .comp-list{display:flex;flex-direction:column;gap:4px}.comp-row{display:grid;grid-template-columns:1.4fr 1fr 1fr 24px;gap:5px;align-items:center}.comp-row.vm-row{grid-template-columns:1.35fr 1fr 1fr 56px}
-.comp-row input{background:#fff;padding:4px 6px;font-size:11.5px}.comp-row.soon input.cp-next,.comp-row.soon input.vm-next{border-color:var(--amb);background:#fffbeb}.comp-row.over input.cp-next,.comp-row.over input.vm-next{border-color:#ff6a00;background:#fff7ed}
+.comp-row input{background:#fff;padding:4px 6px;font-size:12px}.comp-row.soon input.cp-next,.comp-row.soon input.vm-next{border-color:var(--amb);background:#fffbeb}.comp-row.over input.cp-next,.comp-row.over input.vm-next{border-color:#ff6a00;background:#fff7ed}
 .vm-acts{display:flex;align-items:center;gap:3px;justify-content:flex-end}.comp-del{border:0;background:none;color:var(--mut);font-size:16px;padding:0;width:24px;text-align:center}.comp-del:hover{color:var(--red)}
 .ec-card{border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:var(--soft);margin-bottom:5px}
 .ec-chk{display:flex;align-items:center;gap:7px;margin:0;cursor:pointer;font-size:12px;color:var(--ink);font-weight:600}.ec-chk input{width:auto;margin:0}
-.ec-meta{font-size:11px;color:var(--mut);font-weight:400;margin-left:auto}.ec-dates{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
-.ec-dates label{margin:0 0 2px;font-size:11px}.ec-dates input{background:#fff;padding:4px 6px;font-size:11.5px}
-.rep-sec{margin-top:10px;padding-top:6px;border-top:1px solid var(--line)}.rep-sec-t{font-size:11.5px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.3px;margin-bottom:5px}
+.ec-meta{font-size:12px;color:var(--mut);font-weight:400;margin-left:auto}.ec-dates{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.ec-dates label{margin:0 0 2px;font-size:12px}.ec-dates input{background:#fff;padding:4px 6px;font-size:12px}
+.rep-sec{margin-top:10px;padding-top:6px;border-top:1px solid var(--line)}.rep-sec-t{font-size:12px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.3px;margin-bottom:5px}
 .rep-grid{display:grid;grid-template-columns:150px 1fr;gap:3px 10px;font-size:12px}.rep-grid .rl{color:var(--mut);font-weight:600}.rep-grid .rv{color:var(--ink)}
 .rep-kom{background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:12px;white-space:pre-wrap}
 .ibs-dyn-row{display:flex;gap:5px;align-items:center;margin-bottom:5px}
 .ibs-dyn-row input,.ibs-dyn-row select{flex:1;min-width:0}
 .ibs-pos-chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
-.ibs-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 7px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}
-.ibs-chip b{font-weight:700}.ibs-chip span{color:var(--acc);font-weight:700;font-size:10px}
+.ibs-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 7px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}
+.ibs-chip b{font-weight:700}.ibs-chip span{color:var(--acc);font-weight:700;font-size:11.5px}
 .ibs-fixed-ta{height:118px;min-height:118px;max-height:118px;resize:none;overflow-y:auto;line-height:1.4;padding:8px 10px}
 .ibs-chat-box{overflow-y:auto;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:8px;display:flex;flex-direction:column;gap:6px}
 .ibs-msg{border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:var(--panel);font-size:12.5px}
 .ibs-msg.mine{background:#f0fdfa;border-color:#99f6e4}
-.ibs-msg-hd{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11.5px;margin-bottom:2px}
-.ibs-msg-hd .tm{margin-left:auto;color:var(--mut);font-size:11px}
+.ibs-msg-hd{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;margin-bottom:2px}
+.ibs-msg-hd .tm{margin-left:auto;color:var(--mut);font-size:12px}
 .dm-box{width:min(940px,100%);height:min(660px,92vh);padding:0;display:flex;overflow:hidden}.dm-grid{display:grid;grid-template-columns:300px 1fr;width:100%;height:100%}
 .dm-left{border-right:1px solid var(--line);padding:14px;display:flex;flex-direction:column;min-height:0}.dm-left input{margin-bottom:8px}#dmlist{overflow:auto;flex:1}
-.dm-sec{font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);margin:10px 0 4px}.dm-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer}.dm-item:hover,.dm-item.on{background:var(--soft)}
-.dm-av{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none}.dm-it-t{min-width:0;flex:1}.dm-it-n{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dm-it-s{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-sec{font-size:11.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);margin:10px 0 4px}.dm-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer}.dm-item:hover,.dm-item.on{background:var(--soft)}
+.dm-av{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none}.dm-it-t{min-width:0;flex:1}.dm-it-n{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dm-it-s{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dm-right{display:flex;flex-direction:column;min-height:0;min-width:0}.dm-hd{padding:12px 44px 10px 14px;border-bottom:1px solid var(--line);font-weight:700;display:flex;gap:8px;align-items:center;min-height:46px}.dm-back{display:none}
 .dm-msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--soft)}.dm-empty{margin:auto;color:var(--mut);font-size:13px;text-align:center;padding:20px}
-.dm-m{max-width:78%;padding:7px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:13px;white-space:pre-wrap;word-break:break-word}.dm-m.mine{align-self:flex-end;background:var(--acc);color:#fff;border-color:var(--acc)}.dm-m small{display:block;font-size:10px;opacity:.7;margin-top:2px}.dm-day{align-self:center;font-size:10.5px;color:var(--mut);margin:6px 0 2px}
+.dm-m{max-width:78%;padding:7px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:13px;white-space:pre-wrap;word-break:break-word}.dm-m.mine{align-self:flex-end;background:var(--acc);color:#fff;border-color:var(--acc)}.dm-m small{display:block;font-size:11.5px;opacity:.7;margin-top:2px}.dm-day{align-self:center;font-size:11.5px;color:var(--mut);margin:6px 0 2px}
 .dm-comp{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);align-items:flex-end}.dm-comp textarea{flex:1;resize:none;font:inherit}
 @media(max-width:720px){.dm-grid{grid-template-columns:1fr}.dm-grid.open .dm-left{display:none}.dm-grid:not(.open) .dm-right{display:none}.dm-back{display:inline-block}}
 .dm-open-btn{padding:0 6px;font-size:13px}
-.ibs-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ct-row{display:flex;align-items:center;gap:10px;margin:8px 0}.ct-cat{min-width:96px;display:flex;flex-direction:column;font-size:13px}.ct-cat span{font-size:11px;color:var(--mut)}.ct-sel{flex:1}.cattech-plus{width:26px;height:26px;padding:0;font-size:16px;line-height:1;border-radius:50%}
-.ibs-msg-txt{white-space:pre-wrap;word-break:break-word;color:var(--ink)} .ibs-msg-edit{border:0;background:none;color:var(--mut);cursor:pointer;font-size:12px;padding:0 3px} .ibs-msg-edit:hover{color:var(--acc)} .ibs-msg-edited{color:var(--mut);font-size:10.5px;margin-left:4px} .ibs-msg textarea{width:100%;min-height:54px;margin:4px 0;font:inherit} .ibs-msg-ebtn{display:flex;gap:6px;justify-content:flex-end}
+.ibs-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ct-row{display:flex;align-items:center;gap:10px;margin:8px 0}.ct-cat{min-width:96px;display:flex;flex-direction:column;font-size:13px}.ct-cat span{font-size:12px;color:var(--mut)}.ct-sel{flex:1}.cattech-plus{width:26px;height:26px;padding:0;font-size:16px;line-height:1;border-radius:50%}
+.ibs-msg-txt{white-space:pre-wrap;word-break:break-word;color:var(--ink)} .ibs-msg-edit{border:0;background:none;color:var(--mut);cursor:pointer;font-size:12px;padding:0 3px} .ibs-msg-edit:hover{color:var(--acc)} .ibs-msg-edited{color:var(--mut);font-size:11.5px;margin-left:4px} .ibs-msg textarea{width:100%;min-height:54px;margin:4px 0;font:inherit} .ibs-msg-ebtn{display:flex;gap:6px;justify-content:flex-end}
 .chat-mention{color:var(--acc);font-weight:700;background:#ccfbf1;padding:0 3px;border-radius:3px}
 .ibs-chat-wrap{position:relative;margin-top:8px}
 .ibs-mention-menu{position:absolute;left:0;right:68px;bottom:100%;margin-bottom:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);max-height:165px;overflow-y:auto;z-index:30}
@@ -241,20 +242,20 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .ibs-mention-item:hover,.ibs-mention-item.on{background:#f0fdfa}
 .ibs-chat-inp{display:flex;gap:6px;align-items:center}
 .ibs-chat-inp input{flex:1;min-width:0;background:#fff}
-.ibs-st-sel{width:auto;padding:3px 7px;font-size:11.5px;font-weight:700;border-radius:6px;background:var(--panel);border:1px solid var(--line)}
+.ibs-st-sel{width:auto;padding:3px 7px;font-size:12px;font-weight:700;border-radius:6px;background:var(--panel);border:1px solid var(--line)}
 @media (max-width:480px){.two,.three,.ci-grid,.comp-row,.comp-row.vm-row,.ec-dates,.rep-grid,.u-ctrls,.u-meta{grid-template-columns:1fr}.spec-grid{grid-template-columns:repeat(2,1fr)}.comp-col-hd{display:none}.u-row{flex-wrap:wrap}}
 @media (max-width:820px){.main{flex-direction:column}#side{width:auto;order:2;height:50%;border-right:0;border-top:1px solid var(--line)}#mapwrap{order:1}header .who{display:none}}
 .linkbtn{background:none;border:0;padding:0;color:var(--acc);font-size:12px;font-weight:600;text-decoration:underline}.linkbtn:hover{opacity:.8}
-.cal-nav{display:flex;align-items:center;gap:6px;padding:5px 7px;background:#f8fafb;border-bottom:1px solid var(--line)}.cal-nav .cal-title{flex:1;text-align:center;font-weight:700;font-size:12px}.cal-nav .cal-title small{display:block;font-weight:600;font-size:10.5px;color:var(--mut)}
+.cal-nav{display:flex;align-items:center;gap:6px;padding:5px 7px;background:#f8fafb;border-bottom:1px solid var(--line)}.cal-nav .cal-title{flex:1;text-align:center;font-weight:700;font-size:12px}.cal-nav .cal-title small{display:block;font-weight:600;font-size:11.5px;color:var(--mut)}
 .cal-days{padding:5px;display:flex;flex-direction:column;gap:5px;background:var(--soft)}.cal-day{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:6px;background:var(--panel);overflow:hidden}.cal-day.today{border-left-color:var(--amb)}
-.cal-day-hd{display:flex;align-items:center;gap:6px;padding:4px 8px;background:var(--soft);font-size:11.5px;font-weight:700;cursor:pointer}.cal-day-hd:hover{background:#e8eef2}.cal-day-hd .cal-sum{margin-left:auto;color:var(--mut);font-weight:600}
-.cal-ent{display:grid;grid-template-columns:82px 1fr;gap:7px;padding:5px 8px;border-top:1px solid var(--line);font-size:11.5px}.cal-time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.cal-time small{display:block;font-weight:600;color:var(--mut);font-size:10.5px}
-.cal-what{min-width:0}.cal-what .t{display:flex;align-items:center;gap:5px;font-weight:600}.cal-what .t span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cal-what .s{color:var(--mut);font-size:11px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ord-box{margin:6px 0;border:1px solid var(--line);border-radius:6px;background:var(--panel)}.ord-box summary{cursor:pointer;padding:4px 8px;font-size:11.5px;font-weight:600;color:var(--mut)}
-.ord-grid{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:5px 8px 6px;border-top:1px solid var(--line);font-size:11.5px}.ord-grid span{color:var(--mut)}.ord-grid b{font-weight:600;word-break:break-word}
+.cal-day-hd{display:flex;align-items:center;gap:6px;padding:4px 8px;background:var(--soft);font-size:12px;font-weight:700;cursor:pointer}.cal-day-hd:hover{background:#e8eef2}.cal-day-hd .cal-sum{margin-left:auto;color:var(--mut);font-weight:600}
+.cal-ent{display:grid;grid-template-columns:82px 1fr;gap:7px;padding:5px 8px;border-top:1px solid var(--line);font-size:12px}.cal-time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.cal-time small{display:block;font-weight:600;color:var(--mut);font-size:11.5px}
+.cal-what{min-width:0}.cal-what .t{display:flex;align-items:center;gap:5px;font-weight:600}.cal-what .t span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cal-what .s{color:var(--mut);font-size:12px;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ord-box{margin:6px 0;border:1px solid var(--line);border-radius:6px;background:var(--panel)}.ord-box summary{cursor:pointer;padding:4px 8px;font-size:12px;font-weight:600;color:var(--mut)}
+.ord-grid{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:5px 8px 6px;border-top:1px solid var(--line);font-size:12px}.ord-grid span{color:var(--mut)}.ord-grid b{font-weight:600;word-break:break-word}
 .ci-ord{margin-top:7px;border:1px dashed var(--line);border-radius:7px;padding:4px 8px;background:var(--panel)}.ci-ord summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--mut);padding:2px 0}.ci-ord .ci-grid{margin-top:6px}
-.tl-item{display:flex;align-items:center;gap:7px;padding:5px 9px 5px 22px;border-top:1px solid var(--line);font-size:11.5px;cursor:pointer}.tl-item:hover{background:var(--soft)}.tl-dot{width:10px;height:10px;border-radius:50%;flex:none}.tl-item .tl-d{margin-left:auto;color:var(--mut);white-space:nowrap}
-.cust-h{cursor:pointer;display:flex;align-items:center;gap:6px}.cust-h .caret{font-size:11px;color:var(--mut)}.cust-info{margin:6px 0 8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:12px;display:flex;flex-direction:column;gap:3px}.cust-info .kv{margin:0}
+.tl-item{display:flex;align-items:center;gap:7px;padding:5px 9px 5px 22px;border-top:1px solid var(--line);font-size:12px;cursor:pointer}.tl-item:hover{background:var(--soft)}.tl-dot{width:10px;height:10px;border-radius:50%;flex:none}.tl-item .tl-d{margin-left:auto;color:var(--mut);white-space:nowrap}
+.cust-h{cursor:pointer;display:flex;align-items:center;gap:6px}.cust-h .caret{font-size:12px;color:var(--mut)}.cust-info{margin:6px 0 8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:12px;display:flex;flex-direction:column;gap:3px}.cust-info .kv{margin:0}
 .mp-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mp-row input{flex:1;min-width:140px}
 .slogo{display:inline-flex;align-items:center;gap:11px;background:#000028;border-radius:8px;padding:7px 14px;border-bottom:3px solid #009999;white-space:nowrap}
 .slogo b{color:#00cccc;font-size:17px;font-weight:800;letter-spacing:1.2px}
@@ -616,6 +617,8 @@ const isPrivateMail = m => { let h = 2166136261; for (const c of String(m || '')
 const SUPER_HASH = 'a6b05ac7';
 const isSuperMail = m => { let h = 2166136261; for (const c of String(m || '').trim().toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h.toString(16) === SUPER_HASH; };
 const roleAlias = () => '–';
+function ibsBadgeStyle(hex) { const h = String(hex || '#64748b').replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255, d = x => Math.round(x * .45);
+  return `background:rgba(${r},${g},${b},.16);color:rgb(${d(r)},${d(g)},${d(b)});border:1px solid rgba(${r},${g},${b},.5)`; }
 const isGhost = u => !!u && (USERS[u] ? !!USERS[u].hidden : (USE_SUPABASE && !BASE_USERS[u])); // fuer diesen Betrachter nicht vorhanden
 const allUids = () => Object.getOwnPropertyNames(USERS);
 const ZN = { BMA:'Brandmelderzentrale', EMA:'Einbruchmeldezentrale', ELA:'Elektroakustische Anlage', Comfort:'Comfort-Leittechnik' };
@@ -1142,7 +1145,7 @@ function renderTree(q) {
   if (!q && me && isTechRole(me.role)) { $('#list').innerHTML = `<div class="empty" style="padding:24px 12px"><b style="display:block;color:var(--ink);margin-bottom:5px">Suche</b>Geben Sie oben Kunde, Mitarbeiter, Adresse, Vertrag-Nr., EQ- oder Asset-Nr. ein.</div>`; return; }
   const list = custListFor(q).slice(0, 60);
   const people = q ? Object.keys(USERS).filter(u => USERS[u] && memberMatches(u, q)).sort((x, y) => USERS[x].name.localeCompare(USERS[y].name, 'de')) : [];
-  const pHtml = people.length ? `<div style="padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut)">Mitarbeiter (${people.length})</div>` + people.slice(0, 20).map(u => `<details class="user-node" style="margin-bottom:4px"><summary style="padding:7px 10px;cursor:pointer"><b>${esc(USERS[u].name)}</b> <span style="font-size:11px;color:var(--mut)">${esc(userPositionLabel(u))}</span></summary>${techContactHTML(u)}</details>`).join('') : '';
+  const pHtml = people.length ? `<div style="padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut)">Mitarbeiter (${people.length})</div>` + people.slice(0, 20).map(u => `<details class="user-node" style="margin-bottom:4px"><summary style="padding:7px 10px;cursor:pointer"><b>${esc(USERS[u].name)}</b> <span style="font-size:12px;color:var(--mut)">${esc(userPositionLabel(u))}</span></summary>${techContactHTML(u)}</details>`).join('') : '';
   const cHtml = list.length ? (people.length ? '<div style="padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut)">Kunden</div>' : '') + custCardsHTML(list) : '';
   const nameHit = people.some(u => USERS[u].name.toLowerCase().includes(q));
   $('#list').innerHTML = (nameHit ? pHtml + cHtml : cHtml + pHtml) || '<div class="empty">Keine Treffer.</div>';
@@ -1173,7 +1176,7 @@ function ibsTeamItemsHTML(ibsList) {
   return ibsList.map(a => {
     const o = byId(a.o); if (!o) return '';
     const ist = IBS_ST[a.status || 'offen'] || IBS_ST.offen, hTxt = ibsIst(a) > 0 ? ' · ' + fh(ibsIst(a)) : '', dTxt = fdate(a.term) + (a.termEnd ? '–' + fdate(a.termEnd) : '');
-    return `<div class="tl-item" style="background:var(--panel);border:1px solid var(--line);border-left:3px solid ${ist[1]};border-radius:6px;padding:5px 8px" data-act="openibs" data-o="${o.id}" data-a="${a.id}"><i class="tl-dot" style="background:${ist[1]}"></i><span class="pr">IBS</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.n)} · ${esc(a.title)}</span><span class="badge-ibs-st" style="margin-left:auto;background:${ist[1]};color:${ist[2]||'#fff'}">${esc(ist[0])}</span><span class="tl-d" style="margin-left:4px">${dTxt}${hTxt}</span></div>`;
+    return `<div class="tl-item" style="background:var(--panel);border:1px solid var(--line);border-left:3px solid ${ist[1]};border-radius:6px;padding:5px 8px" data-act="openibs" data-o="${o.id}" data-a="${a.id}"><i class="tl-dot" style="background:${ist[1]}"></i><span class="pr">IBS</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.n)} · ${esc(a.title)}</span><span class="badge-ibs-st" style="margin-left:auto;${ibsBadgeStyle(ist[1])}">${esc(ist[0])}</span><span class="tl-d" style="margin-left:4px">${dTxt}${hTxt}</span></div>`;
   }).join('');
 }
 function renderTeamTree(q) {
@@ -1264,8 +1267,8 @@ function renderCusList(q) {
     if (!ibsList.length) { $('#list').innerHTML = '<div class="empty">Keine zugewiesenen IBS-Aufträge.</div>'; return; }
     $('#list').innerHTML = ibsList.map(({ o, orders }) => {
       const topSt = ibsStatusForList(orders);
-      const rows = orders.map(a => { const st = IBS_ST[a.status || 'offen'] || IBS_ST.offen, dTxt = fdate(a.term) + (a.termEnd ? '–' + fdate(a.termEnd) : ''); return `<div class="tl-item" style="padding:5px 9px" data-act="openibs" data-o="${o.id}" data-a="${a.id}"><i class="tl-dot" style="background:${st[1]}"></i><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span>${a.nr ? `<span class="pr">${esc(a.nr)}</span>` : ''}<span class="badge-ibs-st" style="margin-left:auto;background:${st[1]};color:${st[2]||'#fff'}">${esc(st[0])}</span><span class="tl-d" style="margin-left:4px">${dTxt}</span></div>`; }).join('');
-      return `<div class="user-node" style="margin-bottom:4px"><div class="user-hd" data-act="fitemibs" data-o="${o.id}" style="border-left-color:${topSt.color}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span><span class="ustat" style="color:${topSt.color};font-weight:700">${orders.length} IBS</span></div><div style="padding:0 10px 4px;font-size:11px;color:var(--mut)">${esc(o.a)}</div>${rows}</div>`;
+      const rows = orders.map(a => { const st = IBS_ST[a.status || 'offen'] || IBS_ST.offen, dTxt = fdate(a.term) + (a.termEnd ? '–' + fdate(a.termEnd) : ''); return `<div class="tl-item" style="padding:5px 9px" data-act="openibs" data-o="${o.id}" data-a="${a.id}"><i class="tl-dot" style="background:${st[1]}"></i><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span>${a.nr ? `<span class="pr">${esc(a.nr)}</span>` : ''}<span class="badge-ibs-st" style="margin-left:auto;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span><span class="tl-d" style="margin-left:4px">${dTxt}</span></div>`; }).join('');
+      return `<div class="user-node" style="margin-bottom:4px"><div class="user-hd" data-act="fitemibs" data-o="${o.id}" style="border-left-color:${topSt.color}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span><span class="ustat" style="color:${topSt.color};font-weight:700">${orders.length} IBS</span></div><div style="padding:0 10px 4px;font-size:12px;color:var(--mut)">${esc(o.a)}</div>${rows}</div>`;
     }).join('');
     return;
   }
@@ -1280,7 +1283,7 @@ function custCardsHTML(list) {
     const hasOverb = !isGray && (it.some(isOverbooked) || ist > soll + 0.001), showIndigo = unass && hasFullCusView, barCol = showIndigo ? UNASS_COL : (isGray ? '#94a3b8' : (hasOverb ? 'var(--red)' : WCOL[st])), stCol = showIndigo ? UNASS_COL : (isGray ? '#64748b' : WCOL[st]);
     const stTxt = unass ? 'nicht zugew.' : (isGray ? 'fremd / offen' : (st==='over' ? 'überf.' : st==='urg' ? '≤ 5 Tg.' : st==='soon' ? 'bald' : st==='ok' ? 'ok' : 'normal'));
     const nextDue = earliestDueForViewer(o), dueTxt = (!unass && Number.isFinite(nextDue)) ? ' · fällig ' + fdate(nextDue) : '', wipTotal = allIt.reduce((a,x) => a + wipEntriesCount(x), 0), wipPill = wipTotal ? `<span class="badge-wip">${wipTotal}× i.B.</span>` : '';
-    return `<div class="user-node${isGray && !showIndigo ? ' unassigned' : ''}" style="margin-bottom:4px"><div class="user-hd" data-act="fitemobj" data-o="${o.id}" style="border-left-color:${showIndigo ? UNASS_COL : (isGray ? '#94a3b8' : RC(o.region))}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span>${wipPill}<span class="ustat" style="color:${stCol};font-weight:700">${stTxt}</span>${isAdmin ? `<button type="button" class="btn ghost sm opt-btn" data-act="editcus" data-o="${o.id}">Optionen</button>` : ''}</div><div style="padding:0 10px 7px;font-size:11px;color:var(--mut)">${esc(o.a)}${o.team ? ' · ' + esc(teamName(o.team)) : ''}<br>${unass ? (allIt.length + ' Verträge · kein Techniker zugewiesen') : (it.length + ' eigene / ' + allIt.length + ' Verträge' + dueTxt)}<div class="bar"><i style="width:${hasOverb ? 100 : (it.length ? Math.min(100, Math.round(ist/soll*100)) : 0)}%;background:${barCol}"></i></div></div></div>`;
+    return `<div class="user-node${isGray && !showIndigo ? ' unassigned' : ''}" style="margin-bottom:4px"><div class="user-hd" data-act="fitemobj" data-o="${o.id}" style="border-left-color:${showIndigo ? UNASS_COL : (isGray ? '#94a3b8' : RC(o.region))}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span>${wipPill}<span class="ustat" style="color:${stCol};font-weight:700">${stTxt}</span>${isAdmin ? `<button type="button" class="btn ghost sm opt-btn" data-act="editcus" data-o="${o.id}">Optionen</button>` : ''}</div><div style="padding:0 10px 7px;font-size:12px;color:var(--mut)">${esc(o.a)}${o.team ? ' · ' + esc(teamName(o.team)) : ''}<br>${unass ? (allIt.length + ' Verträge · kein Techniker zugewiesen') : (it.length + ' eigene / ' + allIt.length + ' Verträge' + dueTxt)}<div class="bar"><i style="width:${hasOverb ? 100 : (it.length ? Math.min(100, Math.round(ist/soll*100)) : 0)}%;background:${barCol}"></i></div></div></div>`;
   }).join('');
 }
 function renderHeute(q) {
@@ -1389,7 +1392,7 @@ const dmInit = n => (n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).jo
 function dmItemHTML(key, sub, conv) {
   const last = (conv || isTeamKey(key)) ? (DM.msgs.get(key) || []).slice(-1)[0] : null, un = DM.unread.get(key) || 0, team = isTeamKey(key), name = team ? teamName(key.slice(5)) : tnm(key);
   const prev = last ? (last.sender === me.u ? 'Sie: ' : (team ? tnm(last.sender) + ': ' : '')) + (last.deleted_at ? 'Nachricht gelöscht' : last.body.replace(/\s+/g, ' ')) : (sub || '');
-  return `<div class="dm-item${DM.open === key ? ' on' : ''}" data-act="dmopen" data-u="${esc(key)}"><div class="dm-av"${team ? ' style="background:' + teamColor(key.slice(5)) + '"' : ''}>${team ? '👥' : esc(dmInit(name))}</div><div class="dm-it-t"><div class="dm-it-n">${esc(name)}${team ? ' <span style="font-weight:400;color:var(--mut);font-size:11px">· Team-Chat</span>' : ''}</div><div class="dm-it-s">${esc(prev)}</div></div>${un ? `<span class="pill-cnt">${un}</span>` : ''}${(!team && conv) ? `<button type="button" class="ibs-msg-edit" data-act="dmhide" data-u="${esc(key)}" title="Unterhaltung löschen (Verlauf bleibt erhalten)">🗑</button>` : ''}</div>`;
+  return `<div class="dm-item${DM.open === key ? ' on' : ''}" data-act="dmopen" data-u="${esc(key)}"><div class="dm-av"${team ? ' style="background:' + teamColor(key.slice(5)) + '"' : ''}>${team ? '👥' : esc(dmInit(name))}</div><div class="dm-it-t"><div class="dm-it-n">${esc(name)}${team ? ' <span style="font-weight:400;color:var(--mut);font-size:12px">· Team-Chat</span>' : ''}</div><div class="dm-it-s">${esc(prev)}</div></div>${un ? `<span class="pill-cnt">${un}</span>` : ''}${(!team && conv) ? `<button type="button" class="ibs-msg-edit" data-act="dmhide" data-u="${esc(key)}" title="Unterhaltung löschen (Verlauf bleibt erhalten)">🗑</button>` : ''}</div>`;
 }
 async function dmHide(p) {
   const arr = DM.msgs.get(p) || []; if (!arr.length) return;
@@ -1427,7 +1430,7 @@ function dmUpdated(m) { if (!m || !me) return; const arr = DM.msgs.get(dmPartner
 function dmRenderThread() {
   const p = DM.open, box = $('#dmmsgs'); if (!p) return; const team = isTeamKey(p);
   const arr = DM.msgs.get(p) || []; let lastDay = '', h = '';
-  arr.forEach(m => { const d = new Date(m.created_at), day = d.toLocaleDateString('de-DE'), mine = m.sender === me.u; if (day !== lastDay) { h += `<div class="dm-day">${day}</div>`; lastDay = day; } const gone = !!m.deleted_at; h += `<div class="dm-m${mine ? ' mine' : ''}"${gone ? ' style="opacity:.65"' : ''}>${team && !mine ? `<b style="display:block;font-size:11px;margin-bottom:2px">${esc(tnm(m.sender))}</b>` : ''}${gone ? '<i>Nachricht gelöscht</i>' : esc(m.body)}<small>${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}${mine && !gone ? ` · <a href="#" data-dmdel="${m.id}" title="Nachricht löschen" style="color:inherit">🗑 Löschen</a>` : ''}</small></div>`; });
+  arr.forEach(m => { const d = new Date(m.created_at), day = d.toLocaleDateString('de-DE'), mine = m.sender === me.u; if (day !== lastDay) { h += `<div class="dm-day">${day}</div>`; lastDay = day; } const gone = !!m.deleted_at; h += `<div class="dm-m${mine ? ' mine' : ''}"${gone ? ' style="opacity:.65"' : ''}>${team && !mine ? `<b style="display:block;font-size:12px;margin-bottom:2px">${esc(tnm(m.sender))}</b>` : ''}${gone ? '<i>Nachricht gelöscht</i>' : esc(m.body)}<small>${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}${mine && !gone ? ` · <a href="#" data-dmdel="${m.id}" title="Nachricht löschen" style="color:inherit">🗑 Löschen</a>` : ''}</small></div>`; });
   box.innerHTML = h || (team ? '<div class="dm-empty">Noch keine Nachrichten im Team-Chat. Alle Mitglieder von ' + esc(teamName(p.slice(5))) + ' sehen, was Sie hier schreiben.</div>' : '<div class="dm-empty">Noch keine Nachrichten. Schreiben Sie die erste – nur Sie und ' + esc(tnm(p)) + ' sehen sie.</div>');
   box.scrollTop = box.scrollHeight;
 }
@@ -1557,7 +1560,7 @@ function renderDetail() {
   const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
   const teamBar = canChangeCusTeam(o) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', me.role === 'admin' || !o.team)}</select></div>` : '';
   const assignAllBar = (me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>
-<div class="tech-inline" style="margin:-3px 0 7px"><button type="button" class="btn ghost sm cattech-plus" data-act="cattech" data-o="${o.id}" title="Techniker je Branche (BMA, EMA …) zuweisen">+</button><span style="font-size:11.5px;color:var(--mut)">${catTechSummary(o)}</span></div>` : '';
+<div class="tech-inline" style="margin:-3px 0 7px"><button type="button" class="btn ghost sm cattech-plus" data-act="cattech" data-o="${o.id}" title="Techniker je Branche (BMA, EMA …) zuweisen">+</button><span style="font-size:12px;color:var(--mut)">${catTechSummary(o)}</span></div>` : '';
   const unassCol = (me && !isTechRole(me.role)) ? UNASS_COL : '#64748b', teamTag = o.team ? ` · <span style="color:${teamColor(o.team)};font-weight:700">${esc(teamName(o.team))}</span>` : '';
   d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${teamTag}${isCustomerUnassigned(o) ? ` · <span style="color:${unassCol};font-weight:700">nicht zugewiesen</span>` : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${teamBar}${assignAllBar}<div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='ibs'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="ibs">IBS (${ibsOf(o).filter(a => !isIbsDoneStatus(a.status)).length})</button></div>${mode === 'war' ? wartBody(o) : ibsBody(o)}`;
 }
@@ -2115,7 +2118,7 @@ function openEditModal(it, eid) {
   else { $('#ep0').value = ''; $('#ep1').value = ''; }
   $('#enote').value = ent.note || ''; $('#eerr').textContent = '';
   const existingRepls = irepls(x), prevReplaced = ent.replacedComps || [], exWrap = $('#ecExisting'); exWrap.innerHTML = '';
-  if (!existingRepls.length) exWrap.innerHTML = '<div style="font-size:11px;color:var(--mut);margin-bottom:5px">Keine hinterlegten Tausch-Komponenten – über „+“ manuell hinzufügen.</div>';
+  if (!existingRepls.length) exWrap.innerHTML = '<div style="font-size:12px;color:var(--mut);margin-bottom:5px">Keine hinterlegten Tausch-Komponenten – über „+“ manuell hinzufügen.</div>';
   else existingRepls.forEach(c => {
     const match = prevReplaced.find(rc => (rc.cid && rc.cid === c.id) || rc.name === c.name), yrs = Number(c.years) || (c.installed && c.next ? Math.max(1, Math.round((c.next - c.installed)/(365.25*DAY))) : 5);
     const instVal = match ? match.installed : startMs, nextVal = match ? (match.next || 0) : (c.next ? addYears(startMs, yrs) : 0);
@@ -2305,7 +2308,7 @@ const ibsDoneList = o => ibsOf(o).filter(a => isIbsDoneStatus(a.status)).sort((p
 const ibsLastEnt = a => ibsCurEnt(a).reduce((m, e) => Math.max(m, e.d || 0), 0);
 function ibsDoneCardHTML(a) {
   const ast = IBS_ST[a.status] || IBS_ST.erledigt, ents = ibsCurEnt(a), who = new Set(ents.map(e => e.who)), end = a.doneAt || ibsLastEnt(a);
-  return `<div class="hist-card" style="border-left-color:${ast[1]}" data-act="ibsakte" data-a="${a.id}"><div class="hist-top"><span class="pr">${esc(a.nr || 'IBS')}</span><span class="htitle">${esc(a.title)}</span><span class="badge-ibs-st" style="background:${ast[1]};color:${ast[2] || '#fff'}">${esc(ast[0])}</span><span class="htm">${end ? fdate(end) : ''} ›</span></div><div class="hist-sub">${fh(ibsIst(a))} gebucht · ${who.size} Mitarbeiter · ${ents.length} Buchung${ents.length === 1 ? '' : 'en'}</div></div>`;
+  return `<div class="hist-card" style="border-left-color:${ast[1]}" data-act="ibsakte" data-a="${a.id}"><div class="hist-top"><span class="pr">${esc(a.nr || 'IBS')}</span><span class="htitle">${esc(a.title)}</span><span class="badge-ibs-st" style="${ibsBadgeStyle(ast[1])}">${esc(ast[0])}</span><span class="htm">${end ? fdate(end) : ''} ›</span></div><div class="hist-sub">${fh(ibsIst(a))} gebucht · ${who.size} Mitarbeiter · ${ents.length} Buchung${ents.length === 1 ? '' : 'en'}</div></div>`;
 }
 function ibsHistBody(o) {
   const done = ibsDoneList(o), ev = visibleIbsHistEvents(o).filter(e => !isIbsDoneStatus(e.a.status));
@@ -2316,7 +2319,7 @@ function ibsHistBody(o) {
 function ibsHistEvents(ev) {
   return ev.map(e => {
     const isWip = e.w.status === 'wip', ast = IBS_ST[e.a.status || 'offen'] || IBS_ST.offen;
-    return `<div class="hist-card${isWip ? ' wip' : ''}" style="border-left-color:${isWip ? '#0284c7' : ast[1]}" data-act="openibshist" data-a="${e.a.id}" data-eid="${e.w.id}"><div class="hist-top"><span class="pr">IBS</span><span class="htitle">${esc(e.a.title)} · ${fh(e.w.h)}</span>${isWip ? '<span class="badge-wip">In Bearb.</span>' : ''}<span class="badge-ibs-st" style="background:${ast[1]};color:${ast[2]||'#fff'}">${esc(ast[0])}</span><span class="htm">${fdate(e.w.d)} ›</span></div><div class="hist-sub">${esc(tnm(e.w.who))} · ${esc(e.w.note || '–')}</div></div>`;
+    return `<div class="hist-card${isWip ? ' wip' : ''}" style="border-left-color:${isWip ? '#0284c7' : ast[1]}" data-act="openibshist" data-a="${e.a.id}" data-eid="${e.w.id}"><div class="hist-top"><span class="pr">IBS</span><span class="htitle">${esc(e.a.title)} · ${fh(e.w.h)}</span>${isWip ? '<span class="badge-wip">In Bearb.</span>' : ''}<span class="badge-ibs-st" style="${ibsBadgeStyle(ast[1])}">${esc(ast[0])}</span><span class="htm">${fdate(e.w.d)} ›</span></div><div class="hist-sub">${esc(tnm(e.w.who))} · ${esc(e.w.note || '–')}</div></div>`;
   }).join('');
 }
 function openIbsAkte(aid) {
@@ -2325,13 +2328,13 @@ function openIbsAkte(aid) {
   const by = new Map(); ents.forEach(e => { const r = by.get(e.who) || { h: 0, n: 0 }; r.h += e.h || 0; r.n++; by.set(e.who, r); });
   const people = Array.from(by.entries()).sort((p, q) => q[1].h - p[1].h);
   const row = (l, v) => v ? `<div class="rl">${l}</div><div class="rv">${v}</div>` : '';
-  const th = 'text-align:left;font-size:11px;color:var(--mut);padding:3px 6px;border-bottom:1px solid var(--line)', td = 'padding:4px 6px;border-bottom:1px solid var(--line);font-size:12.5px;vertical-align:top';
+  const th = 'text-align:left;font-size:12px;color:var(--mut);padding:3px 6px;border-bottom:1px solid var(--line)', td = 'padding:4px 6px;border-bottom:1px solid var(--line);font-size:12.5px;vertical-align:top';
   const links = ibsEshareLinks(a).map((lk, i) => `<a class="lnk" href="${esc(safeHref(lk))}" target="_blank" rel="noopener">🔗 Link ${i + 1}</a>`).join(' ');
-  $('#aktebody').innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:24px"><div class="brand" style="font-size:17px">${esc(a.title)}${a.nr ? ` <span>Nr. ${esc(a.nr)}</span>` : ''}</div><span class="badge-ibs-st" style="background:${ast[1]};color:${ast[2] || '#fff'}">${esc(ast[0])}</span></div>
+  $('#aktebody').innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:24px"><div class="brand" style="font-size:17px">${esc(a.title)}${a.nr ? ` <span>Nr. ${esc(a.nr)}</span>` : ''}</div><span class="badge-ibs-st" style="${ibsBadgeStyle(ast[1])}">${esc(ast[0])}</span></div>
 <div style="font-size:12px;color:var(--mut);margin-top:2px">${esc(o.n)} · ${esc(o.a)}</div>
 <div class="rep-sec"><div class="rep-sec-t">Auftrag</div><div class="rep-grid">${row('Termin / Beginn', a.term ? fdate(a.term) : '')}${row('Enddatum', a.termEnd ? fdate(a.termEnd) : '')}${row('Abgeschlossen', end ? fdate(end) : '')}${row('Projekt', esc(a.projekt || ''))}${row('Bevollmächtigter', esc(a.bevoll || ''))}${row('Aussteller', esc(a.aussteller || ''))}${row('Angelegt von', isGhost(a.by) || !a.by ? '' : esc(tnm(a.by)))}${row('eShare', links)}${row('Bauauftrag', a.file ? `<a class="lnk" href="${a.file.data}" download="${esc(a.file.name)}" target="_blank" rel="noopener">📎 ${esc(a.file.name)}</a>` : '')}</div>${a.info ? `<div style="margin-top:6px;white-space:pre-line;font-size:12.5px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12.5px"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}</div>
 <div class="rep-sec"><div class="rep-sec-t">Zusammenfassung</div><div class="rep-grid">${row('Soll', soll > 0 ? fh(soll) : '–')}${row('Ist (gebucht)', '<b>' + fh(ist) + '</b>')}${soll > 0 ? row('Differenz', (ist > soll ? '+' : '') + fh(ist - soll)) : ''}${row('Buchungen', String(ents.length))}${row('Mitarbeiter', String(people.length))}${ents.length ? row('Zeitraum', fdate(ents[0].d) + ' – ' + fdate(ents[ents.length - 1].d)) : ''}</div></div>
-<div class="rep-sec"><div class="rep-sec-t">Stunden je Mitarbeiter</div>${people.length ? `<table style="width:100%;border-collapse:collapse"><tr><th style="${th}">Mitarbeiter</th><th style="${th}">Buchungen</th><th style="${th};text-align:right">Stunden</th></tr>${people.map(([u, r]) => `<tr><td style="${td}"><b>${esc(tnm(u))}</b>${isGhost(u) ? '' : ` <span style="color:var(--mut);font-size:11px">${esc(userPositionLabel(u))}</span>`}</td><td style="${td}">${r.n}</td><td style="${td};text-align:right">${fh(r.h)}</td></tr>`).join('')}<tr><td style="${td}"><b>Gesamt</b></td><td style="${td}">${ents.length}</td><td style="${td};text-align:right"><b>${fh(ist)}</b></td></tr></table>` : '<div class="empty">Keine Stunden gebucht.</div>'}</div>
+<div class="rep-sec"><div class="rep-sec-t">Stunden je Mitarbeiter</div>${people.length ? `<table style="width:100%;border-collapse:collapse"><tr><th style="${th}">Mitarbeiter</th><th style="${th}">Buchungen</th><th style="${th};text-align:right">Stunden</th></tr>${people.map(([u, r]) => `<tr><td style="${td}"><b>${esc(tnm(u))}</b>${isGhost(u) ? '' : ` <span style="color:var(--mut);font-size:12px">${esc(userPositionLabel(u))}</span>`}</td><td style="${td}">${r.n}</td><td style="${td};text-align:right">${fh(r.h)}</td></tr>`).join('')}<tr><td style="${td}"><b>Gesamt</b></td><td style="${td}">${ents.length}</td><td style="${td};text-align:right"><b>${fh(ist)}</b></td></tr></table>` : '<div class="empty">Keine Stunden gebucht.</div>'}</div>
 <div class="rep-sec"><div class="rep-sec-t">Was wurde gemacht (Buchungen)</div>${ents.length ? ents.map(e => `<div class="hist-card" data-act="openibshist" data-a="${a.id}" data-eid="${e.id}" style="border-left-color:${ast[1]}"><div class="hist-top"><span class="htitle">${esc(tnm(e.who))} · ${fh(e.h)}</span>${e.status === 'wip' ? '<span class="badge-wip">In Bearb.</span>' : ''}<span class="htm">${fdate(e.d)}${e.tw0 && e.tw1 ? ', ' + ftime(e.tw0) + '–' + ftime(e.tw1) : ''} ›</span></div><div class="hist-sub" style="white-space:pre-line">${esc(e.note || '–')}</div></div>`).join('') : '<div class="empty">Keine Buchungen vorhanden.</div>'}</div>
 <div class="btns"><button class="btn ghost" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${(a.chat || []).length ? ' (' + a.chat.length + ')' : ''}</button>${me && isIbsManager(me) ? `<button class="btn ghost" data-act="akteedit" data-o="${o.id}" data-a="${a.id}">✎ Bearbeiten</button><button class="btn ghost" data-act="akteh" data-a="${a.id}">Stunden buchen</button><button class="btn ghost" data-act="akteopen" data-a="${a.id}">Wieder öffnen</button>` : ''}<button class="btn" id="aktecl">Schließen</button></div>`;
   $('#aktemodal').hidden = false;
@@ -2349,7 +2352,7 @@ function ibsMemberChipsHTML(a, mems) {
     visible = picked;
   }
   const rest = mems.length - visible.length, chips = visible.filter(u => !isGhost(u)).map(u => `<span class="ibs-chip"><b>${esc(tnm(u))}</b><span>${esc(userPositionLabel(u))}</span></span>`).join('');
-  const btn = mems.length > 3 ? `<button type="button" class="btn ghost xs" data-act="ibsmemtoggle" data-a="${a.id}" style="border-radius:99px;padding:1px 8px;font-size:11px">${showAll ? '▲ Weniger' : `+ ${rest} weitere (${mems.length})`}</button>` : '';
+  const btn = mems.length > 3 ? `<button type="button" class="btn ghost xs" data-act="ibsmemtoggle" data-a="${a.id}" style="border-radius:99px;padding:1px 8px;font-size:12px">${showAll ? '▲ Weniger' : `+ ${rest} weitere (${mems.length})`}</button>` : '';
   return `<div class="ibs-pos-chips">${chips}${btn}</div>`;
 }
 function ibsBody(o) {
@@ -2372,9 +2375,9 @@ function ibsBody(o) {
     const statusSel = allowedSt.length ? `<select class="ibs-st-sel" data-act="ibssetstatus" data-a="${a.id}" style="border-left:5px solid ${st[1]};color:${st[1]}" title="Status ändern">${allowedSt.map(k => { const oSt = IBS_ST[k] || [k, '#64748b']; return `<option value="${k}" style="color:${oSt[1]};font-weight:700"${k === curSt ? ' selected' : ''}>■ ${esc(oSt[0])}</option>`; }).join('')}</select>` : '';
     const acts = ibsActions(a).filter(([k]) => k !== 'bearb').map(([k, lbl]) => k === 'back' ? `<button class="btn ghost sm" data-act="ibsback" data-a="${a.id}">${lbl}</button>` : `<button class="btn ghost sm" data-act="ibsstep" data-a="${a.id}" data-s="${k}">${lbl}</button>`).join('');
     const editBtnLbl = canMgr ? '✎ Bearbeiten / + Mitarbeiter' : (isAssigned ? '✎ Kommentar' : 'Auftrag ansehen');
-    return `<div class="acc-item" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.title)}</b>${a.nr ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:10px;color:${st[2]||'#fff'};background:${st[1]}">${esc(st[0])}</span></div>
+    return `<div class="acc-item" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.title)}</b>${a.nr ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
 <div class="sub" style="margin-top:4px">Termin: <b>${fdate(a.term)}</b>${a.termEnd ? ` · Enddatum: <b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b> (${esc(userPositionLabel(a.by))})`}</div>${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
-${memChips}${(a.bevoll || a.projekt || a.aussteller) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:11.5px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
+${memChips}${(a.bevoll || a.projekt || a.aussteller) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
 ${a.file ? `<div style="margin-top:6px"><a class="lnk" href="${a.file.data}" download="${esc(a.file.name)}" target="_blank" rel="noopener">📎 Bauauftrag: ${esc(a.file.name)}</a></div>` : ''}
 ${hoursHtml}${wipHTML}
 <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button>${(canMgr || isAssigned) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button>${acts}</div>${(statusSel || canDel) ? `<div style="display:flex;gap:6px;margin-top:7px;align-items:center;justify-content:space-between">${statusSel || '<span></span>'}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div>` : ''}</div>`;
@@ -2585,7 +2588,7 @@ function openIbsModal(oid, aid = null) {
   else { $('#ibsfilecur').hidden = true; $('#ibsfilecur').innerHTML = ''; }
   const links = a ? ibsEshareLinks(a) : [];
   if (!editable && links.length) { $('#ibsesharelist').hidden = true; $('#ibsesharelinks').hidden = false; $('#ibsesharelinks').innerHTML = links.map(lk => `<div style="margin-bottom:3px"><a class="lnk" href="${esc(safeHref(lk))}" target="_blank" rel="noopener">🔗 ${esc(lk)}</a></div>`).join(''); }
-  else if (!editable && !links.length) { $('#ibsesharelist').hidden = true; $('#ibsesharelinks').hidden = false; $('#ibsesharelinks').innerHTML = '<span style="font-size:11.5px;color:var(--mut)">Keine eShare-Links hinterlegt.</span>'; }
+  else if (!editable && !links.length) { $('#ibsesharelist').hidden = true; $('#ibsesharelinks').hidden = false; $('#ibsesharelinks').innerHTML = '<span style="font-size:12px;color:var(--mut)">Keine eShare-Links hinterlegt.</span>'; }
   else { $('#ibsesharelist').hidden = false; $('#ibsesharelinks').hidden = true; if (links.length) links.forEach(lk => addIbsEshareRow(lk, false, true)); else addIbsEshareRow('', false, true); }
   const mems = a ? ibsMembers(a).filter(u => !isGhost(u)) : [];
   if (mems.length) mems.forEach(u => addIbsMemberRow(u, false, editable)); else addIbsMemberRow('', false, editable);
@@ -2650,7 +2653,7 @@ function renderWartDetailModal(it, eid) {
   const anfahrtMin = ent.tf0 ? Math.max(0, Math.round((tStart - ent.tf0) / 60000)) : null, rueckMin = ent.tf1 ? Math.max(0, Math.round((ent.tf1 - tEnd) / 60000)) : null, totalHrs = ent.h + (anfahrtMin ? anfahrtMin / 60 : 0) + (rueckMin ? rueckMin / 60 : 0);
   const pauseDisp = pauseMin + ' Min.' + (ent.tp0 && ent.tp1 ? ` (${ftime(ent.tp0)}–${ftime(ent.tp1)})` : '');
   const replHTML = (ent.replacedComps || []).length ? ent.replacedComps.map(c => `<div class="rl">${esc(c.name)}</div><div class="rv">Getauscht am ${fdate(c.installed)}${c.next ? ' · Nächster Tausch: <b>' + fdate(c.next) + '</b>' : ''}</div>`).join('') : '<div class="rl">Komponenten</div><div class="rv">–</div>';
-  $('#wdbody').innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:22px"><div class="brand" style="font-size:16px">Buchung <span>Nr. ${String(ent.id).padStart(4,'0')}</span></div>${isWip ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}</div><div style="font-size:11.5px;color:var(--mut);margin-top:2px">${fdate(ent.d)}, ${ftime(ent.d)} · ${esc(o.n)}</div><div class="rep-sec"><div class="rep-sec-t">Kunde &amp; Anlage</div><div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Adresse</div><div class="rv">${esc(o.a)}</div><div class="rl">Anlage</div><div class="rv"><span class="pr">${esc(x.cat)}</span> ${esc(x.name)} (${esc(x.bldg)})</div><div class="rl">Vertrag / EQ / Asset</div><div class="rv">${esc(x.contractNo||'–')} · EQ ${esc(x.eq||'–')} · Asset ${esc(x.asset||'–')}</div><div class="rl">Telefon / E-Mail</div><div class="rv">${esc(x.tel||'–')} · ${esc(x.email||'–')}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Einsatz</div><div class="rep-grid"><div class="rl">Verantwortlich</div><div class="rv"><b>${esc(tnm(ent.who))}</b></div><div class="rl">Fest zugewiesen</div><div class="rv">${esc(tnm(itemTech(x)))}</div><div class="rl">Prüfintervall / Fällig</div><div class="rv">${esc(intervalLabel(iiv(x)))} · ${fdate(ent.pd || idue(x))}</div></div></div>${!isRepl ? `<div class="rep-sec"><div class="rep-sec-t">Zeiten</div><div class="rep-grid"><div class="rl">Fahrtbeginn</div><div class="rv">${ent.tf0 ? fdate(ent.tf0) + ', ' + ftime(ent.tf0) : '–'}</div><div class="rl">Arbeitsbeginn</div><div class="rv">${fdate(tStart)}, ${ftime(tStart)}</div><div class="rl">Arbeitsende</div><div class="rv">${fdate(tEnd)}, ${ftime(tEnd)}</div><div class="rl">Ende der Fahrt</div><div class="rv">${ent.tf1 ? fdate(ent.tf1) + ', ' + ftime(ent.tf1) : '–'}</div><div class="rl">Anfahrt / Pause / Rückf.</div><div class="rv">${anfahrtMin != null ? anfahrtMin + ' Min.' : '–'} · Pause ${pauseDisp} · ${rueckMin != null ? rueckMin + ' Min.' : '–'}</div><div class="rl">Arbeitszeit / Gesamt</div><div class="rv"><b>${fh(ent.h)}</b> · Gesamt ${fh(totalHrs)}</div></div></div>` : ''}<div class="rep-sec"><div class="rep-sec-t">Komponenten-Tausch</div><div class="rep-grid">${replHTML}</div></div><div class="rep-sec"><div class="rep-sec-t">Kommentar</div><div class="rep-kom">${esc(ent.note || '–')}</div></div><div class="btns" style="margin-top:14px">${(!isRepl && (isWip || canAdminOrLead)) ? `<button type="button" class="btn ghost" data-act="edite" data-it="${x.id}" data-eid="${ent.id}">✎ Bearbeiten</button>` : ''}${(canAdminOrLead || (isWip && ent.who === me.u)) ? `<button type="button" class="btn danger" data-act="dele" data-it="${x.id}" data-eid="${ent.id}">🗑 Löschen</button>` : ''}</div>`;
+  $('#wdbody').innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:22px"><div class="brand" style="font-size:16px">Buchung <span>Nr. ${String(ent.id).padStart(4,'0')}</span></div>${isWip ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}</div><div style="font-size:12px;color:var(--mut);margin-top:2px">${fdate(ent.d)}, ${ftime(ent.d)} · ${esc(o.n)}</div><div class="rep-sec"><div class="rep-sec-t">Kunde &amp; Anlage</div><div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Adresse</div><div class="rv">${esc(o.a)}</div><div class="rl">Anlage</div><div class="rv"><span class="pr">${esc(x.cat)}</span> ${esc(x.name)} (${esc(x.bldg)})</div><div class="rl">Vertrag / EQ / Asset</div><div class="rv">${esc(x.contractNo||'–')} · EQ ${esc(x.eq||'–')} · Asset ${esc(x.asset||'–')}</div><div class="rl">Telefon / E-Mail</div><div class="rv">${esc(x.tel||'–')} · ${esc(x.email||'–')}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Einsatz</div><div class="rep-grid"><div class="rl">Verantwortlich</div><div class="rv"><b>${esc(tnm(ent.who))}</b></div><div class="rl">Fest zugewiesen</div><div class="rv">${esc(tnm(itemTech(x)))}</div><div class="rl">Prüfintervall / Fällig</div><div class="rv">${esc(intervalLabel(iiv(x)))} · ${fdate(ent.pd || idue(x))}</div></div></div>${!isRepl ? `<div class="rep-sec"><div class="rep-sec-t">Zeiten</div><div class="rep-grid"><div class="rl">Fahrtbeginn</div><div class="rv">${ent.tf0 ? fdate(ent.tf0) + ', ' + ftime(ent.tf0) : '–'}</div><div class="rl">Arbeitsbeginn</div><div class="rv">${fdate(tStart)}, ${ftime(tStart)}</div><div class="rl">Arbeitsende</div><div class="rv">${fdate(tEnd)}, ${ftime(tEnd)}</div><div class="rl">Ende der Fahrt</div><div class="rv">${ent.tf1 ? fdate(ent.tf1) + ', ' + ftime(ent.tf1) : '–'}</div><div class="rl">Anfahrt / Pause / Rückf.</div><div class="rv">${anfahrtMin != null ? anfahrtMin + ' Min.' : '–'} · Pause ${pauseDisp} · ${rueckMin != null ? rueckMin + ' Min.' : '–'}</div><div class="rl">Arbeitszeit / Gesamt</div><div class="rv"><b>${fh(ent.h)}</b> · Gesamt ${fh(totalHrs)}</div></div></div>` : ''}<div class="rep-sec"><div class="rep-sec-t">Komponenten-Tausch</div><div class="rep-grid">${replHTML}</div></div><div class="rep-sec"><div class="rep-sec-t">Kommentar</div><div class="rep-kom">${esc(ent.note || '–')}</div></div><div class="btns" style="margin-top:14px">${(!isRepl && (isWip || canAdminOrLead)) ? `<button type="button" class="btn ghost" data-act="edite" data-it="${x.id}" data-eid="${ent.id}">✎ Bearbeiten</button>` : ''}${(canAdminOrLead || (isWip && ent.who === me.u)) ? `<button type="button" class="btn danger" data-act="dele" data-it="${x.id}" data-eid="${ent.id}">🗑 Löschen</button>` : ''}</div>`;
 }
 function openIbsWartDetailModal(aid, eid) { wdCtx = { kind:'ibs', id:aid, eid }; renderIbsWartDetailModal(aid, eid); $('#wdetailmodal').hidden = false; }
 function renderIbsWartDetailModal(aid, eid) {
@@ -2660,7 +2663,7 @@ function renderIbsWartDetailModal(aid, eid) {
   const tStart = ent.tw0 || ent.d, pauseMin = ent.pause || 0, tEnd = ent.tw1 || (tStart + Math.round((ent.h * 3600000) + pauseMin * 60000));
   const anfahrtMin = ent.tf0 ? Math.max(0, Math.round((tStart - ent.tf0) / 60000)) : null, rueckMin = ent.tf1 ? Math.max(0, Math.round((ent.tf1 - tEnd) / 60000)) : null, totalHrs = ent.h + (anfahrtMin ? anfahrtMin / 60 : 0) + (rueckMin ? rueckMin / 60 : 0);
   const pauseDisp = pauseMin + ' Min.' + (ent.tp0 && ent.tp1 ? ` (${ftime(ent.tp0)}–${ftime(ent.tp1)})` : '');
-  $('#wdbody').innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:22px"><div class="brand" style="font-size:16px">IBS Bautagebuch <span>Nr. ${String(ent.id).padStart(4,'0')}</span></div>${isWip ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}<span class="badge-ibs-st" style="background:${ast[1]};color:${ast[2]||'#fff'}">${esc(ast[0])}</span></div><div style="font-size:11.5px;color:var(--mut);margin-top:2px">${fdate(ent.d)}, ${ftime(ent.d)} · ${esc(o.n)}</div><div class="rep-sec"><div class="rep-sec-t">Kunde &amp; IBS-Auftrag</div><div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Adresse</div><div class="rv">${esc(o.a)}</div><div class="rl">IBS-Auftrag</div><div class="rv"><span class="pr">IBS</span> ${esc(ab.title)}${ab.nr ? ' (' + esc(ab.nr) + ')' : ''}</div><div class="rl">Termin</div><div class="rv">${fdate(ab.term)}${ab.termEnd ? ' · Enddatum: <b>' + fdate(ab.termEnd) + '</b>' : ''}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Einsatz</div><div class="rep-grid"><div class="rl">Verantwortlich</div><div class="rv"><b>${esc(tnm(ent.who))}</b></div><div class="rl">Mitarbeiter</div><div class="rv">${esc(ibsMembers(ab).filter(u => !isGhost(u)).map(tnm).join(', ') || '–')}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Zeiten</div><div class="rep-grid"><div class="rl">Fahrtbeginn</div><div class="rv">${ent.tf0 ? fdate(ent.tf0) + ', ' + ftime(ent.tf0) : '–'}</div><div class="rl">Arbeitsbeginn</div><div class="rv">${fdate(tStart)}, ${ftime(tStart)}</div><div class="rl">Arbeitsende</div><div class="rv">${fdate(tEnd)}, ${ftime(tEnd)}</div><div class="rl">Ende der Fahrt</div><div class="rv">${ent.tf1 ? fdate(ent.tf1) + ', ' + ftime(ent.tf1) : '–'}</div><div class="rl">Anfahrt / Pause / Rückf.</div><div class="rv">${anfahrtMin != null ? anfahrtMin + ' Min.' : '–'} · Pause ${pauseDisp} · ${rueckMin != null ? rueckMin + ' Min.' : '–'}</div><div class="rl">Arbeitszeit / Gesamt</div><div class="rv"><b>${fh(ent.h)}</b> · Gesamt ${fh(totalHrs)}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Kommentar</div><div class="rep-kom">${esc(ent.note || '–')}</div></div><div class="btns" style="margin-top:14px">${(isWip || canAdminOrLead) ? `<button type="button" class="btn ghost" data-act="editibse" data-a="${ab.id}" data-eid="${ent.id}">✎ Bearbeiten</button>` : ''}${(canAdminOrLead || (isWip && ent.who === me.u)) ? `<button type="button" class="btn danger" data-act="delibse" data-a="${ab.id}" data-eid="${ent.id}">🗑 Löschen</button>` : ''}</div>`;
+  $('#wdbody').innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:22px"><div class="brand" style="font-size:16px">IBS Bautagebuch <span>Nr. ${String(ent.id).padStart(4,'0')}</span></div>${isWip ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}<span class="badge-ibs-st" style="${ibsBadgeStyle(ast[1])}">${esc(ast[0])}</span></div><div style="font-size:12px;color:var(--mut);margin-top:2px">${fdate(ent.d)}, ${ftime(ent.d)} · ${esc(o.n)}</div><div class="rep-sec"><div class="rep-sec-t">Kunde &amp; IBS-Auftrag</div><div class="rep-grid"><div class="rl">Kunde</div><div class="rv"><b>${esc(o.n)}</b></div><div class="rl">Adresse</div><div class="rv">${esc(o.a)}</div><div class="rl">IBS-Auftrag</div><div class="rv"><span class="pr">IBS</span> ${esc(ab.title)}${ab.nr ? ' (' + esc(ab.nr) + ')' : ''}</div><div class="rl">Termin</div><div class="rv">${fdate(ab.term)}${ab.termEnd ? ' · Enddatum: <b>' + fdate(ab.termEnd) + '</b>' : ''}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Einsatz</div><div class="rep-grid"><div class="rl">Verantwortlich</div><div class="rv"><b>${esc(tnm(ent.who))}</b></div><div class="rl">Mitarbeiter</div><div class="rv">${esc(ibsMembers(ab).filter(u => !isGhost(u)).map(tnm).join(', ') || '–')}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Zeiten</div><div class="rep-grid"><div class="rl">Fahrtbeginn</div><div class="rv">${ent.tf0 ? fdate(ent.tf0) + ', ' + ftime(ent.tf0) : '–'}</div><div class="rl">Arbeitsbeginn</div><div class="rv">${fdate(tStart)}, ${ftime(tStart)}</div><div class="rl">Arbeitsende</div><div class="rv">${fdate(tEnd)}, ${ftime(tEnd)}</div><div class="rl">Ende der Fahrt</div><div class="rv">${ent.tf1 ? fdate(ent.tf1) + ', ' + ftime(ent.tf1) : '–'}</div><div class="rl">Anfahrt / Pause / Rückf.</div><div class="rv">${anfahrtMin != null ? anfahrtMin + ' Min.' : '–'} · Pause ${pauseDisp} · ${rueckMin != null ? rueckMin + ' Min.' : '–'}</div><div class="rl">Arbeitszeit / Gesamt</div><div class="rv"><b>${fh(ent.h)}</b> · Gesamt ${fh(totalHrs)}</div></div></div><div class="rep-sec"><div class="rep-sec-t">Kommentar</div><div class="rep-kom">${esc(ent.note || '–')}</div></div><div class="btns" style="margin-top:14px">${(isWip || canAdminOrLead) ? `<button type="button" class="btn ghost" data-act="editibse" data-a="${ab.id}" data-eid="${ent.id}">✎ Bearbeiten</button>` : ''}${(canAdminOrLead || (isWip && ent.who === me.u)) ? `<button type="button" class="btn danger" data-act="delibse" data-a="${ab.id}" data-eid="${ent.id}">🗑 Löschen</button>` : ''}</div>`;
 }
 $('#wdclose').onclick = () => { wdCtx = null; $('#wdetailmodal').hidden = true; };
 function generateStundenzettelPDF(a, o, rows, extra) {
