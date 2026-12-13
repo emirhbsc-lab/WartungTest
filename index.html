@@ -232,6 +232,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .dm-comp{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);align-items:flex-end}.dm-comp textarea{flex:1;resize:none;font:inherit}
 @media(max-width:720px){.dm-grid{grid-template-columns:1fr}.dm-grid.open .dm-left{display:none}.dm-grid:not(.open) .dm-right{display:none}.dm-back{display:inline-block}}
 .dm-open-btn{padding:0 6px;font-size:13px}
+.placebar{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:3000;background:#000028;color:#fff;border-radius:8px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;font-size:13px}.placebar[hidden]{display:none}.leaflet-container.placing{cursor:crosshair!important}body.placing #detail{opacity:.25;pointer-events:none}
 .ibs-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ct-row{display:flex;align-items:center;gap:10px;margin:8px 0}.ct-cat{min-width:96px;display:flex;flex-direction:column;font-size:13px}.ct-cat span{font-size:12px;color:var(--mut)}.ct-sel{flex:1}.cattech-plus{width:26px;height:26px;padding:0;font-size:16px;line-height:1;border-radius:50%}
 .ibs-msg-txt{white-space:pre-wrap;word-break:break-word;color:var(--ink)} .ibs-msg-edit{border:0;background:none;color:var(--mut);cursor:pointer;font-size:12px;padding:0 3px} .ibs-msg-edit:hover{color:var(--acc)} .ibs-msg-edited{color:var(--mut);font-size:11.5px;margin-left:4px} .ibs-msg textarea{width:100%;min-height:54px;margin:4px 0;font:inherit} .ibs-msg-ebtn{display:flex;gap:6px;justify-content:flex-end}
 .chat-mention{color:var(--acc);font-weight:700;background:#ccfbf1;padding:0 3px;border-radius:3px}
@@ -355,6 +356,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <button type="button" id="mapthemebtn" data-act="maptheme" class="map-theme-btn" title="Karte: Dunkel / Hell wechseln">☾ Dunkel</button>
 <div id="detail" hidden></div>
 <div id="legend"></div>
+<div id="placebar" class="placebar" hidden><span id="placetxt"></span><button class="btn sm" id="placecancel">Abbrechen (Esc)</button></div>
 <div id="ctl"><button data-act="zin">+</button><button data-act="zout">−</button><button data-act="home">⌂</button><button data-act="basemap" title="Kartenstil wechseln (Standard / Straße)">◧</button></div>
 </div>
 </div>
@@ -1025,6 +1027,7 @@ setBase(baseMode);
 const layer = L.layerGroup().addTo(lmap), home = () => lmap.fitBounds([[52.95, 8.35], [55.05, 14.30]]);
 function markerState(o) {
   const unass = isCustomerUnassigned(o), visIbs = (S.ibs || []).filter(a => a.o === o.id);
+  if (!itemsOf(o).length && !visIbs.length) return { mode: (me && isTechRole(me.role)) ? 'dim' : (plLimited() && !isCustomerInPlScope(o) && !isDeputyCustomer(o) ? 'faded' : 'full'), color: '#9ca3af', blink: '' };
   if (me && isTechRole(me.role)) {
     const isDepCus = isDeputyCustomer(o), myWarIts = itemsOf(o).filter(x => itemTech(x) === me.u), myIbs = visIbs.filter(a => isOnIbs(a, me.u) || isDeputyIbs(a));
     if (!myWarIts.length && !myIbs.length && !isDepCus) return { mode: 'dim', color: '#9ca3af', blink: '' };
@@ -1076,8 +1079,40 @@ function drawMap() {
     if (r.sig !== sig) { r.m.setIcon(iconFor(o)); r.m.setLatLng([o.la, o.lo]); r.m.setTooltipContent(esc(lblText(o))); r.m.setZIndexOffset(sel === o.id ? 1000 : st.mode === 'full' ? 500 : st.mode === 'faded' ? 200 : 0); r.sig = sig; }
   });
   markers.forEach((r, id) => { if (!seen.has(id)) { layer.removeLayer(r.m); markers.delete(id); } });
-  updateZoomClasses();
+  updateZoomClasses(); if (typeof drawPins === 'function') drawPins();
 }
+// ===== Positionen von Auftraegen/Wartungen auf der Karte (Kunde bleibt fix an seiner Adresse) =====
+const PIN_ZOOM = 16, pinLayer = L.layerGroup().addTo(lmap), PIN_COL = '#14b8a6';
+let placing = null, placeGhost = null, placeLine = null;
+function pinList() {
+  const out = [];
+  (S.ibs || []).forEach(a => { if (!a.pos || isIbsDoneStatus(a.status)) return; const o = byId(a.o); if (!o || !ibsOf(o).some(v => v.id === a.id) || markerState(o).mode === 'dim') return; const st = IBS_ST[a.status || 'offen'] || IBS_ST.offen; out.push({ o, pos: a.pos, color: st[1], label: (a.nr ? a.nr + ' · ' : '') + a.title, kind: 'ibs', id: a.id }); });
+  Object.keys(S.wart || {}).forEach(k => { const w = S.wart[k]; if (!w || !w.pos) return; const x = ALLI.find(v => v.id === +k); if (!x) return; const o = byId(x.o); if (!o || markerState(o).mode === 'dim') return; out.push({ o, pos: w.pos, color: WCOL[istate(x)] || WCOL.normal, label: x.cat + ' · ' + x.name, kind: 'war', id: x.id }); });
+  return out;
+}
+function drawPins() {
+  pinLayer.clearLayers(); if (!placing && lmap.getZoom() < PIN_ZOOM) return;
+  pinList().forEach(p => {
+    L.polyline([[p.o.la, p.o.lo], [p.pos.la, p.pos.lo]], { color: PIN_COL, weight: 1, opacity: .85, interactive: false }).addTo(pinLayer);
+    L.circleMarker([p.pos.la, p.pos.lo], { radius: 6, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 1 }).bindTooltip(esc(p.label), { direction: 'top', offset: [0, -6] }).on('click', () => focus(p.o.id, p.kind === 'war' ? p.id : null, p.kind === 'ibs' ? 'ibs' : null)).addTo(pinLayer);
+  });
+}
+function pinTarget(k, id) {
+  if (k === 'ibs') { const a = (S.ibs || []).find(v => v.id === id); const o = a && byId(a.o); return o ? { rec: a, o, label: (a.nr ? a.nr + ' · ' : '') + a.title } : null; }
+  const x = ALLI.find(v => v.id === id), o = x && byId(x.o); if (!o) return null;
+  return { rec: (S.wart[x.id] = S.wart[x.id] || { due: addMonths(Date.now(), iiv(x)), ent: [] }), o, label: x.cat + ' · ' + x.name };
+}
+function stopPlacing() { placing = null; if (placeGhost) { lmap.removeLayer(placeGhost); placeGhost = null; } if (placeLine) { lmap.removeLayer(placeLine); placeLine = null; } $('#placebar').hidden = true; document.body.classList.remove('placing'); lmap.getContainer().classList.remove('placing'); drawPins(); }
+function startPlacing(k, id) {
+  const t = pinTarget(k, id); if (!t) return; stopPlacing(); placing = { k, id, o: t.o, rec: t.rec };
+  $('#placetxt').textContent = 'Position festlegen: ' + t.label + ' – auf die Karte klicken'; $('#placebar').hidden = false; document.body.classList.add('placing'); lmap.getContainer().classList.add('placing');
+  lmap.setView([t.o.la, t.o.lo], Math.max(lmap.getZoom(), 17)); drawPins();
+}
+lmap.on('mousemove', e => { if (!placing) return; if (!placeGhost) { placeGhost = L.circleMarker(e.latlng, { radius: 6, color: '#fff', weight: 2, fillColor: PIN_COL, fillOpacity: .9, interactive: false }).addTo(lmap); placeLine = L.polyline([[placing.o.la, placing.o.lo], e.latlng], { color: PIN_COL, weight: 1, dashArray: '4 4', interactive: false }).addTo(lmap); } placeGhost.setLatLng(e.latlng); placeLine.setLatLngs([[placing.o.la, placing.o.lo], e.latlng]); });
+lmap.on('click', e => { if (!placing) return; placing.rec.pos = { la: +e.latlng.lat.toFixed(6), lo: +e.latlng.lng.toFixed(6) }; stopPlacing(); save(); refresh(); toast('Position gespeichert.', true); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && placing) stopPlacing(); });
+$('#placecancel').onclick = stopPlacing;
+lmap.on('zoomend', drawPins);
 function updateZoomClasses() { const z = lmap.getZoom(); $('#lmap').classList.toggle('nolbl', z < 12); $('#lmap').classList.toggle('hiderlbl', z >= 10); }
 lmap.on('zoomend', updateZoomClasses); new ResizeObserver(() => { if (me) lmap.invalidateSize(); }).observe($('#map'));
 function focus(id, openItemId = null, targetMode = null) {
@@ -1151,7 +1186,7 @@ function renderTree(q) {
   $('#list').innerHTML = (nameHit ? pHtml + cHtml : cHtml + pHtml) || '<div class="empty">Keine Treffer.</div>';
 }
 
-const expandedTL = new Set(), expandedTLC = new Set(), expandedCustInfo = new Set(), expandedTG = new Set(), collapsedTG = new Set();
+const expandedIBS = new Set(), expandedTL = new Set(), expandedTLC = new Set(), expandedCustInfo = new Set(), expandedTG = new Set(), collapsedTG = new Set();
 const leadTechs = () => techList().filter(u => { const mt = myTeams(); return mt.length ? !!(USERS[u].team && mt.includes(USERS[u].team)) : myRegions().indexOf(USERS[u].region) >= 0; }).sort((a, b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
 function viewTeamMembers(includeAllTeams = false) {
   const all = Object.keys(USERS).filter(u => USERS[u] && USERS[u].role !== 'admin');
@@ -1526,7 +1561,7 @@ function itemAccordionHTML(x) {
   const isOwnAssigned = !me || !isTechRole(me.role) || assigned === me.u;
   const wipHTML = wipEnt.length ? `<div class="ent-tree"><div class="ent-list">${wipEnt.map(e => wipEntryHTML(x, e)).join('')}</div></div>` : '', bookBtnLabel = (me && isTechLike(me) && (!isTechRole(me.role) || !isOwnAssigned)) ? 'Stunden auf mich buchen' : 'Stunden buchen';
   const unassBadge = !assigned ? `<span class="badge-unass${(me && !isTechRole(me.role)) ? ' ind' : ''}">nicht zugew.</span>` : '';
-  return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div><div class="kv"><span>Letzte Wartung:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartung als durchgeführt eintragen / nächsten Termin setzen"><b>${esc(lastDoneTxt(x))}</b> ✎</a></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button></div></div>` : ''}</div>`;
+  return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}">${esc(x.contractNo||'–')} ↗</a> · <span>EQ:</span> ${esc(x.eq||'–')} · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div><div class="kv"><span>Letzte Wartung:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartung als durchgeführt eintragen / nächsten Termin setzen"><b>${esc(lastDoneTxt(x))}</b> ✎</a></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button>${(me && (isAdm() || me.role === 'lead' || me.role === 'bauleiter' || itemTech(x) === me.u)) ? `<button class="btn sm ghost" data-act="pinset" data-k="war" data-id="${x.id}" title="Wartung auf der Karte platzieren">📍 ${(S.wart[x.id] || {}).pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${(S.wart[x.id] || {}).pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="war" data-id="${x.id}" title="Position entfernen">✕</button>` : ''}` : ''}</div></div>` : ''}</div>`;
 }
 function wartBody(o) {
   const allIts = itemsOf(o), warHistCount = visibleHistEvents(o).length;
@@ -1869,6 +1904,9 @@ document.addEventListener('change', e => {
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return; const t = a.dataset.act;
   if (t === 'cattech') { openCatTechModal(+a.dataset.o); return; }
+  if (t === 'pinset') { startPlacing(a.dataset.k, +a.dataset.id); return; }
+  if (t === 'pinclear') { const tg = pinTarget(a.dataset.k, +a.dataset.id); if (tg && tg.rec.pos && confirm('Position auf der Karte entfernen?')) { delete tg.rec.pos; save(); refresh(); } return; }
+  if (t === 'ibstoggle') { const id = +a.dataset.a; if (expandedIBS.has(id)) expandedIBS.delete(id); else expandedIBS.add(id); renderDetail(); return; }
   if (t === 'dmopen') { e.stopPropagation(); dmOpen(a.dataset.u); return; }
   if (t === 'dmhide') { e.stopPropagation(); dmHide(a.dataset.u); return; }
   if (t === 'opennotif') {
@@ -2375,12 +2413,13 @@ function ibsBody(o) {
     const statusSel = allowedSt.length ? `<select class="ibs-st-sel" data-act="ibssetstatus" data-a="${a.id}" style="border-left:5px solid ${st[1]};color:${st[1]}" title="Status ändern">${allowedSt.map(k => { const oSt = IBS_ST[k] || [k, '#64748b']; return `<option value="${k}" style="color:${oSt[1]};font-weight:700"${k === curSt ? ' selected' : ''}>■ ${esc(oSt[0])}</option>`; }).join('')}</select>` : '';
     const acts = ibsActions(a).filter(([k]) => k !== 'bearb').map(([k, lbl]) => k === 'back' ? `<button class="btn ghost sm" data-act="ibsback" data-a="${a.id}">${lbl}</button>` : `<button class="btn ghost sm" data-act="ibsstep" data-a="${a.id}" data-s="${k}">${lbl}</button>`).join('');
     const editBtnLbl = canMgr ? '✎ Bearbeiten / + Mitarbeiter' : (isAssigned ? '✎ Kommentar' : 'Auftrag ansehen');
-    return `<div class="acc-item" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.title)}</b>${a.nr ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
-<div class="sub" style="margin-top:4px">Termin: <b>${fdate(a.term)}</b>${a.termEnd ? ` · Enddatum: <b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b> (${esc(userPositionLabel(a.by))})`}</div>${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
+    const multi = list.length > 1, isOpen = !multi || expandedIBS.has(a.id);
+    return `<div class="acc-item" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}<b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.title)}</b>${a.nr ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
+${isOpen ? `<div class="sub" style="margin-top:4px">Termin: <b>${fdate(a.term)}</b>${a.termEnd ? ` · Enddatum: <b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b> (${esc(userPositionLabel(a.by))})`}</div>${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
 ${memChips}${(a.bevoll || a.projekt || a.aussteller) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
 ${a.file ? `<div style="margin-top:6px"><a class="lnk" href="${a.file.data}" download="${esc(a.file.name)}" target="_blank" rel="noopener">📎 Bauauftrag: ${esc(a.file.name)}</a></div>` : ''}
 ${hoursHtml}${wipHTML}
-<div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button>${(canMgr || isAssigned) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button>${acts}</div>${(statusSel || canDel) ? `<div style="display:flex;gap:6px;margin-top:7px;align-items:center;justify-content:space-between">${statusSel || '<span></span>'}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div>` : ''}</div>`;
+<div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button>${(canMgr || isAssigned) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button>${(canMgr || isAssigned) ? `<button class="btn sm ghost" data-act="pinset" data-k="ibs" data-id="${a.id}" title="Auftrag auf der Karte platzieren">📍 ${a.pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${a.pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="ibs" data-id="${a.id}" title="Position entfernen">✕</button>` : ''}` : ''}${acts}</div>${(statusSel || canDel) ? `<div style="display:flex;gap:6px;margin-top:7px;align-items:center;justify-content:space-between">${statusSel || '<span></span>'}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div>` : ''}` : ''}</div>`;
   }).join('');
 }
 function ibsNotify(a, txt) { const o = byId(a.o); if (!o) return; ibsAllParticipants(a).forEach(to => { if (to && (!me || to !== me.u)) pushNotif(to, 'ibs_upd', o.id, null, 'IBS-Auftrag', `${o.n} · ${a.title} · ${txt}`, a.id); }); }
@@ -2755,7 +2794,7 @@ function addCItemRow(opts = {}) {
   const selCat = card.querySelector('.ci-cat'), inpName = card.querySelector('.ci-name');
   selCat.onchange = () => { if (/^(Brandmelderzentrale|Einbruchmeldezentrale|Elektroakustische Anlage|Comfort-Leittechnik)\s+\d+$/.test(inpName.value.trim())) { const n2 = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s !== selCat && s.value === selCat.value).length + 1; inpName.value = (ZN[selCat.value] || selCat.value) + ' ' + n2; } };
   card.querySelector('.ci-iv').onchange = e => { if (!iid) card.querySelector('.ci-due').value = fmtDateInput(addMonths(Date.now(), parseInt(e.target.value, 10) || 3)); };
-  card.querySelector('.ci-rm').onclick = () => { if ($('#citems').children.length <= 1) { $('#cerr').textContent = 'Mindestens ein Wartungsvertrag erforderlich.'; return; } if (iid && istHours > 0 && !confirm('Auf diesem Vertrag sind bereits Stunden gebucht. Trotzdem entfernen?')) return; card.remove(); };
+  card.querySelector('.ci-rm').onclick = () => { if (iid && istHours > 0 && !confirm('Auf diesem Vertrag sind bereits Stunden gebucht. Trotzdem entfernen?')) return; card.remove(); };
   $('#citems').appendChild(card); return card;
 }
 function setCoordsForRegion(regKey) { const r = REGIONS[regKey]; if (!r) return; $('#cla').value = (r.center[0] + (Math.random()-0.5)*0.04).toFixed(4); $('#clo').value = (r.center[1] + (Math.random()-0.5)*0.04).toFixed(4); }
@@ -2806,7 +2845,7 @@ $('#csave').onclick = async () => {
   }
   const la = parseFloat($('#cla').value), lo = parseFloat($('#clo').value);
   if (!Number.isFinite(la) || !Number.isFinite(lo)) { er.textContent = 'Bitte Adresse prüfen.'; return; }
-  const cards = Array.from($('#citems').querySelectorAll('.ci-card')); if (!cards.length && !(editCustId && (S.ibs || []).some(a => a.o === editCustId))) { er.textContent = 'Mindestens ein Wartungsvertrag anlegen.'; return; }
+  const cards = Array.from($('#citems').querySelectorAll('.ci-card')); if (!cards.length && !editCustId) { er.textContent = 'Mindestens ein Wartungsvertrag anlegen.'; return; }
   const parsedItems = [];
   for (let i = 0; i < cards.length; i++) {
     const c = cards[i], iid = c.dataset.iid ? +c.dataset.iid : 0, cat = c.querySelector('.ci-cat').value, bldg = c.querySelector('.ci-bldg').value.trim() || 'Gebäude A', name = c.querySelector('.ci-name').value.trim(), contractNo = c.querySelector('.ci-cno').value.trim(), eq = c.querySelector('.ci-eq').value.trim(), asset = c.querySelector('.ci-asset').value.trim(), email = c.querySelector('.ci-email').value.trim(), tel = c.querySelector('.ci-tel').value.trim(), soll = parseFloat(c.querySelector('.ci-soll').value), interval = parseInt(c.querySelector('.ci-iv').value, 10) || 3, dueStr = c.querySelector('.ci-due').value, due = dueStr ? new Date(dueStr + 'T12:00:00').getTime() : 0, tech = c.querySelector('.ci-tech').value;
