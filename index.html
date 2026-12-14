@@ -232,6 +232,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .dm-comp{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);align-items:flex-end}.dm-comp textarea{flex:1;resize:none;font:inherit}
 @media(max-width:720px){.dm-grid{grid-template-columns:1fr}.dm-grid.open .dm-left{display:none}.dm-grid:not(.open) .dm-right{display:none}.dm-back{display:inline-block}}
 .dm-open-btn{padding:0 6px;font-size:13px}
+.modebar{display:flex;gap:6px;padding:8px 10px 6px;background:var(--panel)}.modebar button{flex:1;border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:7px 4px;font-weight:700;font-size:13px;color:var(--mut);cursor:pointer}.modebar button.on{background:#000028;border-color:#000028;color:#fff;box-shadow:inset 0 -3px 0 #009999}.modebar button[data-mode=stoerung].on{background:#7f1d1d;border-color:#7f1d1d;box-shadow:inset 0 -3px 0 #f87171}
 .placebar{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:3000;background:#000028;color:#fff;border-radius:8px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;font-size:13px}.placebar[hidden]{display:none}.leaflet-container.placing{cursor:crosshair!important}body.placing #detail{opacity:.25;pointer-events:none}
 .ibs-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ct-row{display:flex;align-items:center;gap:10px;margin:8px 0}.ct-cat{min-width:96px;display:flex;flex-direction:column;font-size:13px}.ct-cat span{font-size:12px;color:var(--mut)}.ct-sel{flex:1}.cattech-plus{width:26px;height:26px;padding:0;font-size:16px;line-height:1;border-radius:50%}
 .ibs-msg-txt{white-space:pre-wrap;word-break:break-word;color:var(--ink)} .ibs-msg-edit{border:0;background:none;color:var(--mut);cursor:pointer;font-size:12px;padding:0 3px} .ibs-msg-edit:hover{color:var(--acc)} .ibs-msg-edited{color:var(--mut);font-size:11.5px;margin-left:4px} .ibs-msg textarea{width:100%;min-height:54px;margin:4px 0;font:inherit} .ibs-msg-ebtn{display:flex;gap:6px;justify-content:flex-end}
@@ -346,6 +347,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 </header>
 <div class="main">
 <aside id="side">
+<div class="modebar" id="modebar"><button data-mode="war">Wartung</button><button data-mode="ibs">IBS</button><button data-mode="stoerung">Störung</button></div>
 <div class="tabs"><button id="tWar">Suche</button><button id="tCus" class="on">Team</button><button id="tTeam" hidden>Team</button><button id="tHeu">Buchungen</button><button id="tChat">Chat</button></div>
 <div id="techSubTabs" class="tech-subtabs" hidden></div>
 <div id="searchbox"><input id="q" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"><button type="button" id="leadAllBtn" class="btn xs" hidden title="Alle Teammitglieder auf der Karte anzeigen">Alle</button><button type="button" id="plAllBtn" class="btn xs" hidden title="Alle Teams voll sichtbar (sonst 30 %)">Alle sichtbar</button></div>
@@ -444,9 +446,10 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 </div>
 <div class="two"><div><label for="ibsnr">Auftrags-Nr.</label><input type="text" id="ibsnr"></div><div><label for="ibssoll">Soll-Stunden (h)</label><input type="number" id="ibssoll" min="0" max="1000" step="0.5" placeholder="optional"></div></div>
 <div class="two"><div><label for="ibsterm">Termin / Beginn (optional)</label><input type="date" id="ibsterm"></div><div><label for="ibstermend">Enddatum / Fertigstellung</label><input type="date" id="ibstermend"></div></div>
-<div class="comp-sec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>eShare</span><button type="button" class="btn ghost comp-plus" id="ibseshareadd" title="Weiteren eShare-Link hinzufügen">+</button></div><div id="ibsesharelist"></div><div id="ibsesharelinks" hidden></div></div>
+<div class="comp-sec" id="ibseshsec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>eShare</span><button type="button" class="btn ghost comp-plus" id="ibseshareadd" title="Weiteren eShare-Link hinzufügen">+</button></div><div id="ibsesharelist"></div><div id="ibsesharelinks" hidden></div></div>
 <label for="ibstitle">Bezeichnung *</label><input type="text" id="ibstitle" placeholder="z. B. IBS BMA Neubau Gebäude C">
-<div class="three" style="margin-top:2px"><div><label for="ibsbevoll">Bevollmächtigter des Kunden</label><input type="text" id="ibsbevoll" autocomplete="off"></div><div><label for="ibsprojekt">Projekt</label><input type="text" id="ibsprojekt" autocomplete="off"></div><div><label for="ibsaussteller">Aussteller</label><input type="text" id="ibsaussteller" autocomplete="off"></div></div>
+<div id="ibsprowrap" hidden><label for="ibsprio">Priorität</label><select id="ibsprio"><option value="normal">Normal</option><option value="hoch">Dringend</option><option value="notfall">Notfall</option></select></div>
+<div class="three" id="ibsmeta" style="margin-top:2px"><div><label for="ibsbevoll">Bevollmächtigter des Kunden</label><input type="text" id="ibsbevoll" autocomplete="off"></div><div><label for="ibsprojekt">Projekt</label><input type="text" id="ibsprojekt" autocomplete="off"></div><div><label for="ibsaussteller">Aussteller</label><input type="text" id="ibsaussteller" autocomplete="off"></div></div>
 <div class="comp-sec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>Mitarbeiter (optional)</span><button type="button" class="btn ghost comp-plus" id="ibsmemberadd" title="Weiteren Mitarbeiter hinzufügen">+</button></div><div id="ibsmemberlist"></div><div id="ibsmemberbadges" class="ibs-pos-chips"></div></div>
 <label for="ibsinfo">Infos zum Auftrag</label><textarea id="ibsinfo" class="ibs-fixed-ta" placeholder="Ansprechpartner, Zugang, Umfang, Besonderheiten …"></textarea>
 <div id="ibskomwrap"><label for="ibskom">Kommentar (Techniker / Team)</label><textarea id="ibskom" class="ibs-fixed-ta" placeholder="Fortschritt, Rückmeldung, Hinweise vom Einsatz …"></textarea></div>
@@ -1025,8 +1028,16 @@ function setBase(m) {
 setBase(baseMode);
 
 const layer = L.layerGroup().addTo(lmap), home = () => lmap.fitBounds([[52.95, 8.35], [55.05, 14.30]]);
+function orderMarkerState(o) {
+  const list = ibsOf(o), isTech = !!(me && isTechRole(me.role));
+  if (!list.length) return { mode: isTech ? 'dim' : (plLimited() && !isCustomerInPlScope(o) && !isDeputyCustomer(o) ? 'faded' : 'full'), color: '#9ca3af', blink: '' };
+  const st = ibsStatusForList(list); if (isTech) return { mode: 'full', color: st.color, blink: st.blink };
+  const inScope = !plLimited() || isCustomerInPlScope(o) || isDeputyCustomer(o) || !!(o.team && myTeams().includes(o.team));
+  return { mode: inScope ? 'full' : 'faded', color: st.color, blink: inScope ? st.blink : '' };
+}
 function markerState(o) {
-  const unass = isCustomerUnassigned(o), visIbs = (S.ibs || []).filter(a => a.o === o.id);
+  if (mode !== 'war') return orderMarkerState(o);
+  const unass = isCustomerUnassigned(o), visIbs = [];
   if (!itemsOf(o).length && !visIbs.length) return { mode: (me && isTechRole(me.role)) ? 'dim' : (plLimited() && !isCustomerInPlScope(o) && !isDeputyCustomer(o) ? 'faded' : 'full'), color: '#9ca3af', blink: '' };
   if (me && isTechRole(me.role)) {
     const isDepCus = isDeputyCustomer(o), myWarIts = itemsOf(o).filter(x => itemTech(x) === me.u), myIbs = visIbs.filter(a => isOnIbs(a, me.u) || isDeputyIbs(a));
@@ -1043,8 +1054,10 @@ function markerState(o) {
     return { mode: 'full', color: '#007f86', blink: '' };
   }
   if (me && me.role === 'projektleiter') {
-    if (visIbs.length) { const ibsSt = ibsStatusForList(visIbs), inScope = !plLimited() || isCustomerInPlScope(o); return { mode: inScope ? 'full' : 'faded', color: ibsSt.color, blink: inScope ? ibsSt.blink : '' }; }
-    return { mode: plLimited() ? 'faded' : 'dim', color: '#9ca3af', blink: '' };
+    const inScope = !plLimited() || isCustomerInPlScope(o) || isDeputyCustomer(o), its = itemsOf(o);
+    if (!its.length) return { mode: inScope ? 'full' : 'faded', color: '#9ca3af', blink: '' };
+    const wst = worstState(its.map(istate)) || 'normal';
+    return { mode: inScope ? 'full' : 'faded', color: WCOL[wst] || WCOL.normal, blink: inScope ? (wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '') : '' };
   }
   if (me && me.role === 'lead') {
     if (leadTechFilter) {
@@ -1086,15 +1099,15 @@ const PIN_ZOOM = 16, pinLayer = L.layerGroup().addTo(lmap), PIN_COL = '#14b8a6';
 let placing = null, placeGhost = null, placeLine = null;
 function pinList() {
   const out = [];
-  (S.ibs || []).forEach(a => { if (!a.pos || isIbsDoneStatus(a.status)) return; const o = byId(a.o); if (!o || !ibsOf(o).some(v => v.id === a.id) || markerState(o).mode === 'dim') return; const st = IBS_ST[a.status || 'offen'] || IBS_ST.offen; out.push({ o, pos: a.pos, color: st[1], label: (a.nr ? a.nr + ' · ' : '') + a.title, kind: 'ibs', id: a.id }); });
-  Object.keys(S.wart || {}).forEach(k => { const w = S.wart[k]; if (!w || !w.pos) return; const x = ALLI.find(v => v.id === +k); if (!x) return; const o = byId(x.o); if (!o || markerState(o).mode === 'dim') return; out.push({ o, pos: w.pos, color: WCOL[istate(x)] || WCOL.normal, label: x.cat + ' · ' + x.name, kind: 'war', id: x.id }); });
+  if (mode !== 'war') (S.ibs || []).forEach(a => { if (!a.pos || kindOf(a) !== curKind() || isIbsDoneStatus(a.status)) return; const o = byId(a.o); if (!o || !ibsOf(o).some(v => v.id === a.id) || markerState(o).mode === 'dim') return; const st = IBS_ST[a.status || 'offen'] || IBS_ST.offen; out.push({ o, pos: a.pos, color: st[1], label: (a.nr ? a.nr + ' · ' : '') + a.title, kind: 'ibs', id: a.id }); });
+  if (mode === 'war') Object.keys(S.wart || {}).forEach(k => { const w = S.wart[k]; if (!w || !w.pos) return; const x = ALLI.find(v => v.id === +k); if (!x) return; const o = byId(x.o); if (!o || markerState(o).mode === 'dim') return; out.push({ o, pos: w.pos, color: WCOL[istate(x)] || WCOL.normal, label: x.cat + ' · ' + x.name, kind: 'war', id: x.id }); });
   return out;
 }
 function drawPins() {
   pinLayer.clearLayers(); if (!placing && lmap.getZoom() < PIN_ZOOM) return;
   pinList().forEach(p => {
     L.polyline([[p.o.la, p.o.lo], [p.pos.la, p.pos.lo]], { color: PIN_COL, weight: 1, opacity: .85, interactive: false }).addTo(pinLayer);
-    L.circleMarker([p.pos.la, p.pos.lo], { radius: 6, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 1 }).bindTooltip(esc(p.label), { direction: 'top', offset: [0, -6] }).on('click', () => focus(p.o.id, p.kind === 'war' ? p.id : null, p.kind === 'ibs' ? 'ibs' : null)).addTo(pinLayer);
+    L.circleMarker([p.pos.la, p.pos.lo], { radius: 6, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 1 }).bindTooltip(esc(p.label), { direction: 'top', offset: [0, -6] }).on('click', () => p.kind === 'ibs' ? focusIbsOrder(p.o.id, p.id) : focus(p.o.id, p.id)).addTo(pinLayer);
   });
 }
 function pinTarget(k, id) {
@@ -1122,15 +1135,21 @@ function focus(id, openItemId = null, targetMode = null) {
   if (targetMode === 'his') { mode = 'war'; warSubTab = 'his'; }
   else if (targetMode) mode = targetMode;
   else if (openItemId) mode = 'war';
-  else if (me && (me.role === 'projektleiter' || me.role === 'inbetriebsetzer')) mode = 'ibs';
-  else mode = 'war';
-  if (openItemId) { const it = ALLI.find(v => v.id === openItemId); if (it) { detailClosedCats.delete(o.id + ':' + it.cat); expandedDetailItems.add(String(it.id)); } }
+  techCusTab = mode === 'war' ? 'war' : 'ibs';
+  if (openItemId) { const it = ALLI.find(v => v.id === openItemId); if (it) { detailClosedCats.delete(o.id + ':' + it.cat); expandedDetailItems.clear(); expandedDetailItems.add(String(it.id)); } }
   lmap.setView([o.la, o.lo], Math.max(lmap.getZoom(), 13)); refresh();
+  if (openItemId) setTimeout(() => { const el = document.querySelector(`#detail [data-it="${openItemId}"]`); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 40);
+}
+// IBS-Auftrag aus der linken Liste / Karte: Kunde oeffnen und nur diesen Auftrag aufklappen
+function focusIbsOrder(oid, aid) {
+  const a = (S.ibs || []).find(v => v.id === aid), km = a && kindOf(a) === 'stoerung' ? 'stoerung' : 'ibs'; if (!a) { focus(oid, null, 'ibs'); return; }
+  if (isIbsDoneStatus(a.status)) { focus(oid, null, km); openIbsAkte(aid); return; }
+  expandedIBS.clear(); expandedIBS.add(aid); ibsSubTab = 'list'; focus(oid, null, km);
+  setTimeout(() => { const el = document.querySelector(`#detail [data-act="ibstoggle"][data-a="${aid}"], #detail [data-act="ibsopen"][data-a="${aid}"]`); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 40);
 }
 function renderLegend() {
   const dot = (c, t, op) => `<span><i style="background:${c}${op ? ';opacity:' + op : ''}"></i>${t}</span>`;
-  const ibsView = me && (me.role === 'projektleiter' || me.role === 'inbetriebsetzer' || (isTechRole(me.role) && techCusTab === 'ibs') || (sel && mode === 'ibs'));
-  if (ibsView) { $('#legend').innerHTML = IBS_ST_KEYS.map(k => dot(IBS_ST[k][1], esc(IBS_ST[k][0]))).join(''); return; }
+  if (mode !== 'war') { $('#legend').innerHTML = (mode === 'stoerung' ? ['offen', 'bearb', 'erledigt', 'abgebr'] : IBS_ST_KEYS).map(k => dot(IBS_ST[k][1], esc(IBS_ST[k][0]))).join('') + dot('#9ca3af', 'keine Einträge'); return; }
   let extra = dot(UNASS_COL, 'nicht zugewiesen (blinkt)');
   if (me && isTechRole(me.role)) extra = dot('#007f86', 'IBS-Auftrag') + dot('#9ca3af', 'anderer Techniker / nicht zugewiesen');
   else if (me && (me.role === 'lead' || plLimited())) extra = leadTechFilter ? dot('#9ca3af', 'nicht ausgewählt / nicht zugewiesen') : (dot(TEAM_BLUE, 'eigenes Team') + dot(UNASS_COL, 'nicht zugewiesen') + dot('#64748b', 'andere Teams (fade)', '.52'));
@@ -1206,7 +1225,7 @@ function techCustomers(u) {
   ALLI.forEach(x => { if (itemTech(x) !== u) return; const o = byId(x.o); if (!o) return; if (!m.has(o.id)) m.set(o.id, { o, its: [] }); m.get(o.id).its.push(x); });
   return Array.from(m.values()).sort((a, b) => Math.min(...a.its.map(idue)) - Math.min(...b.its.map(idue)) || a.o.n.localeCompare(b.o.n, 'de'));
 }
-function memberIbsList(u) { return (S.ibs || []).filter(a => isOnIbs(a, u)).sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || (a.term || 8.64e15) - (b.term || 8.64e15)); }
+function memberIbsList(u) { return (S.ibs || []).filter(a => kindOf(a) === curKind() && isOnIbs(a, u)).sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || (a.term || 8.64e15) - (b.term || 8.64e15)); }
 function ibsTeamItemsHTML(ibsList) {
   return ibsList.map(a => {
     const o = byId(a.o); if (!o) return '';
@@ -1215,10 +1234,10 @@ function ibsTeamItemsHTML(ibsList) {
   }).join('');
 }
 function renderTeamTree(q) {
-  q = q || ''; const isPL = !!(me && me.role === 'projektleiter');
+  q = q || ''; const isPL = !!(me && me.role === 'projektleiter') && mode !== 'war';
   let members = viewTeamMembers(!!q).filter(u => memberMatches(u, q));
   if (isPL) members = members.filter(u => USERS[u].role === 'projektleiter' || memberIbsList(u).length > 0 || (!!q && memberMatches(u, q)));
-  const unassCus = isPL ? [] : OBJ.map(o => {
+  const unassCus = (isPL || mode !== 'war') ? [] : OBJ.map(o => {
     const inScope = seesAll(me) || (o.team ? myTeams().includes(o.team) : myRegions().includes(o.region)); if (!inScope && !q) return null;
     const allIts = itemsOf(o); let freeIts = allIts.filter(x => !itemTech(x));
     if (q) freeIts = freeIts.filter(x => itemSearchStr(x, o).includes(q) || 'nicht zugewiesen'.includes(q));
@@ -1235,12 +1254,12 @@ function renderTeamTree(q) {
     let gh = `<div class="region-hd" data-act="tgtoggle" data-t="${esc(tKey)}" style="border-left-color:${hdCol}${fadedGrp ? ';opacity:.45' : ''}"><span class="caret">${grpOpen ? '▼' : '▶'}</span><span>${esc(hdLabel)}</span><span style="margin-left:auto;color:var(--mut);font-weight:600">${grp.length}</span></div>`;
     if (!grpOpen) return gh;
     gh += grp.map(u => {
-      const usr = USERS[u], ibsList = memberIbsList(u), cs = isPL ? [] : techCustomers(u), open = expandedTL.has(u) || (!!q && members.length <= 3), infoOpen = expandedUserInfo.has(u);
+      const usr = USERS[u], ibsList = mode === 'war' ? [] : memberIbsList(u), cs = mode !== 'war' ? [] : techCustomers(u), open = expandedTL.has(u) || (!!q && members.length <= 3), infoOpen = expandedUserInfo.has(u);
       const hasWart = cs.length > 0, st = hasWart ? worstState([].concat(...cs.map(c => c.its.map(istate)))) : 'normal', isSelTech = me && me.role === 'lead' && leadTechFilter === u, ibsColObj = ibsStatusForList(ibsList);
       const borderCol = isPL ? (ibsColObj ? ibsColObj.color : (teamColor(usr.team) || RC(usr.region))) : (hasWart ? WCOL[st] : (ibsColObj ? ibsColObj.color : (teamColor(usr.team) || RC(usr.region)))), ibsCusCnt = new Set(ibsList.map(a => a.o)).size;
       let rightStat = isPL
-        ? (usr.role === 'projektleiter' ? (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsCusCnt} Kunden · ${ibsList.length} IBS</span>` : `<span class="ustat">0 IBS</span>`) : (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsList.length} IBS</span>` : ''))
-        : (hasWart ? `<span class="ustat" style="color:${WCOL[st]};font-weight:700">${cs.length} Kunden${ibsList.length ? ' · ' + ibsList.length + ' IBS' : ''}</span>` : (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsList.length} IBS</span>` : ''));
+        ? (usr.role === 'projektleiter' ? (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsCusCnt} Kunden · ${ibsList.length} ${modeWord()}</span>` : `<span class="ustat">0 ${modeWord()}</span>`) : (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsList.length} ${modeWord()}</span>` : ''))
+        : (hasWart ? `<span class="ustat" style="color:${WCOL[st]};font-weight:700">${cs.length} Kunden${ibsList.length ? ' · ' + ibsList.length + ' ' + modeWord() : ''}</span>` : (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsList.length} ${modeWord()}</span>` : ''));
       const infoBtn = `<button type="button" class="btn ghost xs info-btn" data-act="tlinfotoggle" data-u="${u}" title="Mitarbeiterdaten anzeigen">${infoOpen ? '▲' : 'ℹ'}</button>` + ((dmOn() && u !== me.u) ? `<button type="button" class="btn ghost xs dm-open-btn" data-act="dmopen" data-u="${u}" title="Private Nachricht an ${esc(USERS[u].name)}">💬</button>` : '');
       let h = `<div class="user-node${isSelTech ? ' mine' : ''}" style="margin-bottom:4px${(!q && plLimited() && !inMyScopeUser(u)) ? ';opacity:.35' : ''}"><div class="user-hd" data-act="tltoggle" data-u="${u}" style="border-left-color:${borderCol}"><span class="caret">${open ? '▼' : '▶'}</span><span class="uname">${esc(usr.name)}</span><span class="urole" title="${esc(memberTeamBadge(u))}">${esc(userPositionLabel(u))}</span>${infoBtn}${rightStat}</div>`;
       if (infoOpen) h += techContactHTML(u);
@@ -1253,7 +1272,7 @@ function renderTeamTree(q) {
           return r + '</div>';
         }).join('');
         if (ibsList.length) bodyHtml += ibsTeamItemsHTML(ibsList);
-        if (!cs.length && !ibsList.length) bodyHtml += `<div class="empty" style="padding:8px">${isPL ? 'Keine IBS-Aufträge.' : 'Keine zugewiesenen Wartungen.'}</div>`;
+        if (!cs.length && !ibsList.length) bodyHtml += `<div class="empty" style="padding:8px">${mode === 'stoerung' ? 'Keine Störungen.' : (mode === 'ibs' ? 'Keine IBS-Aufträge.' : 'Keine zugewiesenen Wartungen.')}</div>`;
         h += '<div class="user-items">' + bodyHtml + '</div>';
       }
       return h + '</div>';
@@ -1289,7 +1308,7 @@ function techWartCusList(q) {
 function techIbsCusList(q) {
   const list = [];
   OBJ.forEach(o => {
-    const orders = (S.ibs || []).filter(a => a.o === o.id && (isOnIbs(a, me.u) || isDeputyIbs(a))); if (!orders.length) return;
+    const orders = (S.ibs || []).filter(a => a.o === o.id && kindOf(a) === curKind() && (isOnIbs(a, me.u) || isDeputyIbs(a))); if (!orders.length) return;
     if (q) { const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q), mOrd = orders.some(a => [a.title, a.nr, a.info].filter(Boolean).join(' ').toLowerCase().includes(q)); if (!mObj && !mOrd) return; }
     list.push({ o, orders: orders.slice().sort((a,b) => isIbsDoneStatus(a.status)-isIbsDoneStatus(b.status) || (a.term || 8.64e15) - (b.term || 8.64e15)) });
   });
@@ -1299,11 +1318,11 @@ function renderCusList(q) {
   if (me && !isTechRole(me.role)) { renderTeamTree(q); return; }
   const warList = techWartCusList(q), ibsList = techIbsCusList(q);
   if (techCusTab === 'ibs') {
-    if (!ibsList.length) { $('#list').innerHTML = '<div class="empty">Keine zugewiesenen IBS-Aufträge.</div>'; return; }
+    if (!ibsList.length) { $('#list').innerHTML = '<div class="empty">' + (mode === 'stoerung' ? 'Keine zugewiesenen Störungen.' : 'Keine zugewiesenen IBS-Aufträge.') + '</div>'; return; }
     $('#list').innerHTML = ibsList.map(({ o, orders }) => {
       const topSt = ibsStatusForList(orders);
       const rows = orders.map(a => { const st = IBS_ST[a.status || 'offen'] || IBS_ST.offen, dTxt = fdate(a.term) + (a.termEnd ? '–' + fdate(a.termEnd) : ''); return `<div class="tl-item" style="padding:5px 9px" data-act="openibs" data-o="${o.id}" data-a="${a.id}"><i class="tl-dot" style="background:${st[1]}"></i><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span>${a.nr ? `<span class="pr">${esc(a.nr)}</span>` : ''}<span class="badge-ibs-st" style="margin-left:auto;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span><span class="tl-d" style="margin-left:4px">${dTxt}</span></div>`; }).join('');
-      return `<div class="user-node" style="margin-bottom:4px"><div class="user-hd" data-act="fitemibs" data-o="${o.id}" style="border-left-color:${topSt.color}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span><span class="ustat" style="color:${topSt.color};font-weight:700">${orders.length} IBS</span></div><div style="padding:0 10px 4px;font-size:12px;color:var(--mut)">${esc(o.a)}</div>${rows}</div>`;
+      return `<div class="user-node" style="margin-bottom:4px"><div class="user-hd" data-act="fitemibs" data-o="${o.id}" style="border-left-color:${topSt.color}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span><span class="ustat" style="color:${topSt.color};font-weight:700">${orders.length} ${modeWord()}</span></div><div style="padding:0 10px 4px;font-size:12px;color:var(--mut)">${esc(o.a)}</div>${rows}</div>`;
     }).join('');
     return;
   }
@@ -1508,13 +1527,14 @@ function renderTeamPeople(q) {
 
 function renderSide() {
   $('#tWar').className = tab === 'war' ? 'on' : ''; $('#tCus').className = tab === 'cus' ? 'on' : ''; $('#tHeu').className = tab === 'heu' ? 'on' : ''; $('#tChat').className = tab === 'chat' ? 'on' : '';
+  $$('#modebar button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   { const tt = $('#tTeam'), isT = !!(me && isTechRole(me.role)); tt.hidden = !isT; tt.className = tab === 'team' ? 'on' : ''; tt.textContent = 'Team'; if (!isT && tab === 'team') tab = 'cus'; }
   $('#tWar').textContent = 'Suche'; $('#tCus').textContent = (me && !isTechRole(me.role)) ? 'Team (' + viewTeamMembers(false).length + ')' : 'Kunden (' + OBJ.filter(o => isOwnRegion(o)).length + ')';
   $('#tHeu').textContent = 'Buchungen (' + visibleWipEntries().length + ')'; $('#tChat').innerHTML = 'Chat' + (dmUnreadTotal() ? '<span class="pill-cnt">' + dmUnreadTotal() + '</span>' : '');
   $('#q').placeholder = tab === 'chat' ? 'Person suchen (alle Teams) …' : tab === 'team' ? 'Mitarbeiter suchen (alle Teams) …' : (tab === 'cus' && me && !isTechRole(me.role)) ? 'Alle Teams: Name, Position, Team oder freie Wartung …' : (tab === 'war' ? 'Suchen: Kunde, Mitarbeiter, Adresse, Vertrag, EQ, Asset-Nr. …' : 'Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …');
   const q = (tabSearch[tab] || '').trim().toLowerCase(), tsBox = $('#techSubTabs');
   if (tsBox) {
-    const showSub = !!(me && isTechRole(me.role) && tab === 'cus'); tsBox.hidden = !showSub;
+    const showSub = false; tsBox.hidden = true;
     if (showSub) { const wCnt = techWartCusList(q).length, iCnt = techIbsCusList(q).length; tsBox.innerHTML = `<button type="button" class="${techCusTab==='war'?'on':''}" data-act="techcustab" data-t="war">Wartung (${wCnt})</button><button type="button" class="${techCusTab==='ibs'?'on':''}" data-act="techcustab" data-t="ibs">IBS (${iCnt})</button>`; }
   }
   const allBtn = $('#leadAllBtn');
@@ -1591,13 +1611,13 @@ function histBody(o) {
 function renderDetail() {
   const d = $('#detail'); if (!sel || !byId(sel)) { d.hidden = true; return; }
   const o = byId(sel); d.hidden = false;
-  if (mode !== 'war' && mode !== 'ibs') mode = 'war';
-  const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button><button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button></div>` : '';
+  if (mode !== 'war' && mode !== 'ibs' && mode !== 'stoerung') mode = 'war';
+  const adminBar = me && me.role === 'admin' ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button>${mode === 'war' ? `<button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button>` : ''}</div>` : '';
   const teamBar = canChangeCusTeam(o) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', me.role === 'admin' || !o.team)}</select></div>` : '';
-  const assignAllBar = (me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>
+  const assignAllBar = (mode === 'war' && me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>
 <div class="tech-inline" style="margin:-3px 0 7px"><button type="button" class="btn ghost sm cattech-plus" data-act="cattech" data-o="${o.id}" title="Techniker je Branche (BMA, EMA …) zuweisen">+</button><span style="font-size:12px;color:var(--mut)">${catTechSummary(o)}</span></div>` : '';
   const unassCol = (me && !isTechRole(me.role)) ? UNASS_COL : '#64748b', teamTag = o.team ? ` · <span style="color:${teamColor(o.team)};font-weight:700">${esc(teamName(o.team))}</span>` : '';
-  d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${teamTag}${isCustomerUnassigned(o) ? ` · <span style="color:${unassCol};font-weight:700">nicht zugewiesen</span>` : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${teamBar}${assignAllBar}<div style="display:flex;background:var(--soft);border-radius:8px;padding:3px;margin-bottom:7px"><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='war'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="war">Wartung (${itemsOf(o).length})</button><button style="flex:1;border:0;border-radius:6px;padding:5px;font-weight:600;font-size:12px;${mode==='ibs'?'background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.18)':'background:none;color:var(--mut)'}" data-act="mode" data-m="ibs">IBS (${ibsOf(o).filter(a => !isIbsDoneStatus(a.status)).length})</button></div>${mode === 'war' ? wartBody(o) : ibsBody(o)}`;
+  d.innerHTML = `<button class="x" data-act="close">×</button><h3 class="cust-h" data-act="custinfo" title="Kundendaten ein-/ausblenden">${esc(o.n)}<span class="caret">${expandedCustInfo.has(o.id) ? '▼' : '▶'}</span></h3>${expandedCustInfo.has(o.id) ? custInfoHTML(o) : ''}<div class="ad">${esc(o.a)}<br><span style="color:${RC(o.region)};font-weight:700">${REGIONS[o.region].name}</span>${teamTag}${isCustomerUnassigned(o) ? ` · <span style="color:${unassCol};font-weight:700">nicht zugewiesen</span>` : ''} · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.a)}">Route starten</a></div>${adminBar}${teamBar}${assignAllBar}${mode === 'war' ? wartBody(o) : ibsBody(o)}`;
 }
 function updateHeaderWho() {
   if (!me) return;
@@ -1641,7 +1661,7 @@ function enterAppWithUser(userObj) {
   startSessionWatch(userObj.u);
   const sInfo = getLoginTs();
   if (sInfo && $('#out')) $('#out').title = 'Automatische Abmeldung um ' + ftime(sInfo.ts + SESSION_MAX_MS) + ' Uhr';
-  $('#newcusbtn').hidden = !(isAdm() || me.role === 'projektleiter'); $('#settingsbtn').hidden = me.role === 'admin'; $('#calbtn').hidden = me.role === 'admin'; $('#syncbtn').hidden = !USE_SUPABASE; dmStart();
+  $('#newcusbtn').hidden = !(isAdm() || me.role === 'projektleiter'); $('#settingsbtn').hidden = me.role === 'admin'; $('#calbtn').hidden = me.role === 'admin'; $('#syncbtn').hidden = !USE_SUPABASE; mode = (me.role === 'projektleiter' || me.role === 'inbetriebsetzer') ? 'ibs' : 'war'; techCusTab = mode === 'war' ? 'war' : 'ibs'; sel = null; dmStart();
   expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); expandedUserInfo.clear(); if (me.u) expandedU.add(me.u); requestAnimationFrame(() => { lmap.invalidateSize(); home(); refresh(); });
 }
 function showSetPwScreen(session) { showAuthScreen('#setpw'); const meta = (session && session.user && session.user.user_metadata) || {}; $('#spfname').value = meta.first_name || ''; $('#splname').value = meta.last_name || ''; $('#sppw1').value = ''; $('#sppw2').value = ''; $('#sperr').textContent = ''; }
@@ -1932,7 +1952,7 @@ document.addEventListener('click', e => {
   }
   else if (t === 'tlcust') { const k = a.dataset.k, id = +a.dataset.o; if (expandedTLC.has(k)) { expandedTLC.delete(k); renderSide(); } else { expandedTLC.add(k); focus(id); } }
   else if (t === 'tlitem') focus(+a.dataset.o, +a.dataset.it);
-  else if (t === 'openibs') { focus(+a.dataset.o, null, 'ibs'); openIbsModal(+a.dataset.o, +a.dataset.a); }
+  else if (t === 'openibs') focusIbsOrder(+a.dataset.o, +a.dataset.a);
   else if (t === 'custinfo') { if (expandedCustInfo.has(sel)) expandedCustInfo.delete(sel); else expandedCustInfo.add(sel); renderDetail(); }
   else if (t === 'calprev' || t === 'calnext' || t === 'caltoday') {
     const u = a.dataset.u, v = calMonthOf(u);
@@ -1964,7 +1984,7 @@ document.addEventListener('click', e => {
   else if (t === 'ibsakte') openIbsAkte(+a.dataset.a);
   else if (t === 'akteedit') { $('#aktemodal').hidden = true; openIbsModal(+a.dataset.o, +a.dataset.a); }
   else if (t === 'akteh') { $('#aktemodal').hidden = true; openIbsHoursModal(+a.dataset.a); }
-  else if (t === 'akteopen') { const ab = ibsById(+a.dataset.a); if (ab) { $('#aktemodal').hidden = true; ibsSetStatus(ab, 'ibs'); } }
+  else if (t === 'akteopen') { const ab = ibsById(+a.dataset.a); if (ab) { $('#aktemodal').hidden = true; ibsSetStatus(ab, kindOf(ab) === 'stoerung' ? 'bearb' : 'ibs'); } }
   else if (t === 'ibsstep') { const ab = (S.ibs || []).find(v => v.id === +a.dataset.a); if (ab) ibsSetStatus(ab, a.dataset.s); }
   else if (t === 'ibsback') { openIbsBack(+a.dataset.a); }
   else if (t === 'ibsdel') { const ab = (S.ibs || []).find(v => v.id === +a.dataset.a); if (ab && me && (me.role === 'admin' || me.role === 'projektleiter') && confirm('IBS-Auftrag „' + ab.title + '“ wirklich löschen?')) { S.ibs = S.ibs.filter(v => v !== ab); if (ibsChatId === ab.id) { ibsChatId = null; $('#ibschatmodal').hidden = true; } save(); refresh(); } }
@@ -1997,6 +2017,7 @@ $('#mptelsave').onclick = () => { if (!me) return; S.userMeta = S.userMeta || {}
 $('#calbtn').onclick = () => { renderCalModal(); renderMyProfile(); $('#calmodal').hidden = false; }; $('#calx').onclick = () => { $('#calmodal').hidden = true; };
 function switchTab(next) { tab = next; $('#q').value = tabSearch[tab] || ''; renderSide(); }
 $('#tWar').onclick = () => switchTab('war'); $('#tCus').onclick = () => switchTab('cus'); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tChat').onclick = () => switchTab('chat');
+$('#modebar').onclick = e => { const b = e.target.closest('button[data-mode]'); if (!b || b.dataset.mode === mode) return; if (typeof stopPlacing === 'function') stopPlacing(); mode = b.dataset.mode; techCusTab = mode === 'war' ? 'war' : 'ibs'; ibsSubTab = 'list'; refresh(); };
 $('#q').oninput = () => { tabSearch[tab] = $('#q').value; renderSide(); };
 $('#plAllBtn').onclick = () => { if (!me || me.role !== 'projektleiter') return; plShowAll = !plShowAll; refresh(); };
 $('#leadAllBtn').onclick = () => { if (!me || me.role !== 'lead') return; leadTechFilter = null; refresh(); };
@@ -2117,7 +2138,7 @@ $('#hgo').onclick = () => {
   if (isIbs) {
     ab.ent = ab.ent || []; ab.ent.push(newEnt);
     if ((ab.status || 'offen') === 'offen') ab.status = 'bearb';
-    save(); $('#hmodal').hidden = true; mode = 'ibs'; ibsSubTab = 'list'; refresh();
+    save(); $('#hmodal').hidden = true; ibsSubTab = 'list'; refresh();
     const overDiff = ibsSoll(ab) > 0 ? (ibsIst(ab) - ibsSoll(ab)) : 0;
     if (overDiff > 0.001) toast(`${fh(h)} gebucht – Warnung: IBS Soll-Stunden um +${fh(overDiff)} überschritten!`, false);
     else toast(isSelf ? fh(h) + ' auf IBS gebucht (In Bearbeitung · unter „Bearbeiten“ vervollständigen & abschließen).' : fh(h) + ' auf IBS gebucht für ' + tnm(u) + '.', true);
@@ -2325,9 +2346,11 @@ $('#vsave').onclick = () => {
 const isIbsManager = u => !!u && (u.role === 'admin' || u.role === 'projektleiter' || u.role === 'bauleiter' || u.role === 'lead');
 const canIbsCreate = () => isIbsManager(me);
 const canIbsManagePeople = a => isIbsManager(me) || (!!me && !!a && a.by === me.u);
-const ibsOf = o => (S.ibs || []).filter(a => a.o === o.id && (!me || !isTechRole(me.role) || isOnIbs(a, me.u) || isDeputyIbs(a))).sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || (a.abn && a.back ? a.abn : (a.term || 8.64e15)) - (b.abn && b.back ? b.abn : (b.term || 8.64e15)));
+const kindOf = a => (a && a.kind) || 'ibs', curKind = () => mode === 'stoerung' ? 'stoerung' : 'ibs', modeWord = () => mode === 'stoerung' ? 'Störung' : 'IBS';
+const ibsOf = o => (S.ibs || []).filter(a => a.o === o.id && kindOf(a) === curKind() && (!me || !isTechRole(me.role) || isOnIbs(a, me.u) || isDeputyIbs(a))).sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || (a.abn && a.back ? a.abn : (a.term || 8.64e15)) - (b.abn && b.back ? b.abn : (b.term || 8.64e15)));
 function ibsActions(a) {
   const isDep = !!me && isDeputyIbs(a), isT = !!me && (isOnIbs(a, me.u) || isDep), isPL = isIbsManager(me) || isDep, st = a.status || 'offen', r = [];
+  if (kindOf(a) === 'stoerung') { if (st === 'offen' && (isT || isPL)) r.push(['bearb', 'In Bearbeitung setzen']); if (st === 'bearb' && (isT || isPL)) r.push(['erledigt', '✓ Erledigt']); if (isIbsDoneStatus(st) && isPL) r.push(['bearb', 'Wieder öffnen']); return r; }
   if ((st === 'offen' || st === 'ready' || st === 'termin') && (isT || isPL)) r.push(['bearb', 'In Bearbeitung setzen']);
   if ((st === 'bearb' || st === 'ibs_akt') && (isT || isPL)) r.push(['ibs', '✓ IBS erledigt']);
   if (st === 'ibs' && !a.back && isPL) r.push(['back', 'Zur Abnahme an Mitarbeiter senden']);
@@ -2336,7 +2359,7 @@ function ibsActions(a) {
   return r;
 }
 function ibsAllowedStatusKeys(a) {
-  if (isIbsManager(me) || (me && (isOnIbs(a, me.u) || isDeputyIbs(a)))) return IBS_ST_KEYS.slice();
+  if (isIbsManager(me) || (me && (isOnIbs(a, me.u) || isDeputyIbs(a)))) return kindOf(a) === 'stoerung' ? ['offen', 'bearb', 'erledigt', 'abgebr'] : IBS_ST_KEYS.slice();
   return [];
 }
 function visibleIbsHistEvents(o) {
@@ -2397,8 +2420,8 @@ function ibsBody(o) {
   const list = ibsOf(o).filter(a => !isIbsDoneStatus(a.status)), ibsHistCount = ibsDoneList(o).length + visibleIbsHistEvents(o).filter(e => !isIbsDoneStatus(e.a.status)).length;
   const subNav = `<div class="sub-mini">${ibsSubTab==='his' ? `<button type="button" class="on" data-act="ibssub" data-t="list">← Zurück</button>` : `<button type="button" class="on" data-act="ibssub" data-t="his">🕘 Historie (${ibsHistCount})</button>`}</div>`;
   if (ibsSubTab === 'his') return subNav + ibsHistBody(o);
-  const add = canIbsCreate() ? `<button class="btn ok sm" data-act="ibsnew" data-o="${o.id}" style="margin-bottom:8px">+ Neuer IBS-Auftrag</button>` : '';
-  if (!list.length) return subNav + add + `<div class="empty" style="padding:18px 10px">${ibsDoneList(o).length ? 'Keine offenen IBS-Aufträge. Abgeschlossene Aufträge finden Sie in der Historie.' : 'Keine IBS-Aufträge vorhanden.'}</div>`;
+  const add = canIbsCreate() ? `<button class="btn ok sm" data-act="ibsnew" data-o="${o.id}" style="margin-bottom:8px">+ ${mode === 'stoerung' ? 'Neue Störung' : 'Neuer IBS-Auftrag'}</button>` : '';
+  if (!list.length) return subNav + add + `<div class="empty" style="padding:18px 10px">${ibsDoneList(o).length ? (mode === 'stoerung' ? 'Keine offenen Störungen. Abgeschlossene finden Sie in der Historie.' : 'Keine offenen IBS-Aufträge. Abgeschlossene Aufträge finden Sie in der Historie.') : (mode === 'stoerung' ? 'Keine Störungen vorhanden.' : 'Keine IBS-Aufträge vorhanden.')}</div>`;
   return subNav + add + list.map(a => {
     const rawSt = a.status || 'offen';
     const curSt = IBS_ST_KEYS.includes(rawSt) ? rawSt : (rawSt === 'verzug' || rawSt === 'behind' ? 'ibs_akt' : rawSt === 'teilabn' || rawSt === 'abn' ? 'abnahme' : rawSt === 'nichtnotw' ? 'abgebr' : 'offen');
@@ -2414,7 +2437,7 @@ function ibsBody(o) {
     const acts = ibsActions(a).filter(([k]) => k !== 'bearb').map(([k, lbl]) => k === 'back' ? `<button class="btn ghost sm" data-act="ibsback" data-a="${a.id}">${lbl}</button>` : `<button class="btn ghost sm" data-act="ibsstep" data-a="${a.id}" data-s="${k}">${lbl}</button>`).join('');
     const editBtnLbl = canMgr ? '✎ Bearbeiten / + Mitarbeiter' : (isAssigned ? '✎ Kommentar' : 'Auftrag ansehen');
     const multi = list.length > 1, isOpen = !multi || expandedIBS.has(a.id);
-    return `<div class="acc-item" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}<b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.title)}</b>${a.nr ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
+    return `<div class="acc-item" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}<b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.title)}</b>${a.nr ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${(a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
 ${isOpen ? `<div class="sub" style="margin-top:4px">Termin: <b>${fdate(a.term)}</b>${a.termEnd ? ` · Enddatum: <b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b> (${esc(userPositionLabel(a.by))})`}</div>${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
 ${memChips}${(a.bevoll || a.projekt || a.aussteller) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
 ${a.file ? `<div style="margin-top:6px"><a class="lnk" href="${a.file.data}" download="${esc(a.file.name)}" target="_blank" rel="noopener">📎 Bauauftrag: ${esc(a.file.name)}</a></div>` : ''}
@@ -2597,22 +2620,24 @@ $$('[data-nk]').forEach(btn => { btn.onclick = () => {
     $('#cn').value = v.n; $('#ca').value = v.a; $('#cteam').value = v.team; $('#creg').value = v.reg;
   }
 }; });
+let ibsKind = 'ibs';
+function applyIbsKindUI() { const st = ibsKind === 'stoerung'; ['#ibseshsec', '#ibsmeta', '#ibsfilewrap'].forEach(q => { $(q).hidden = st; }); if (st) $('#ibsfilecur').hidden = true; $('#ibsprowrap').hidden = !st; $('#ibstitle').placeholder = st ? 'z. B. Brandmelderzentrale Sammelstörung' : 'z. B. IBS BMA Neubau Gebäude C'; }
 function openIbsModal(oid, aid = null) {
   const isNew = !oid && !aid, o = isNew ? null : byId(oid); if (!isNew && !o) return; if (isNew && !(isAdm() && canIbsCreate())) return;
-  $('#ibsnewcus').hidden = !isNew; $('#ibsmodal .nk-tabs').hidden = !isNew;
+  $('#ibsnewcus').hidden = !isNew; $('#ibsmodal .nk-tabs').hidden = true;
   if (isNew) {
     $('#nkteam').innerHTML = teamOptionsHTML('', true);
     $('#nkreg').innerHTML = Object.keys(REGIONS).map(k => `<option value="${k}">${esc(REGIONS[k].name)} (${esc(REGIONS[k].short)})</option>`).join('');
     $('#nkreg').value = REGIONS[me.region] ? me.region : Object.keys(REGIONS)[0];
     ['#nkn', '#nka', '#nkla', '#nklo'].forEach(q => { $(q).value = ''; }); nkGeoOk = false; nkFailed = '';
   }
-  ibsCtx = oid; ibsEditId = aid || null;
-  $('#ibserr').textContent = ''; $('#ibscust').textContent = isNew ? 'Kunde ohne Siemens-Wartung anlegen und IBS-Auftrag erstellen.' : o.n + ' · ' + o.a;
+  ibsCtx = oid; ibsEditId = aid || null; { const ea = aid ? (S.ibs || []).find(v => v.id === aid) : null; ibsKind = ea ? kindOf(ea) : curKind(); applyIbsKindUI(); $('#ibsprio').value = (ea && ea.prio) || 'normal'; }
+  $('#ibserr').textContent = ''; $('#ibscust').textContent = isNew ? (ibsKind === 'stoerung' ? 'Neuen Kunden anlegen und Störung erfassen.' : 'Kunde ohne Siemens-Wartung anlegen und IBS-Auftrag erstellen.') : o.n + ' · ' + o.a;
   $('#ibsesharelist').innerHTML = ''; $('#ibsmemberlist').innerHTML = ''; $('#ibsfile').value = '';
   const a = ibsEditId ? (S.ibs || []).find(v => v.id === ibsEditId) : null;
   if (ibsEditId && !a) return;
   const editable = a ? canIbsManagePeople(a) : canIbsCreate(), canKom = editable || (!!a && !!me && (isOnIbs(a, me.u) || isDeputyIbs(a)));
-  $('#ibsmtitle').textContent = a ? ('IBS-Auftrag: ' + a.title + (a.nr ? ' (' + a.nr + ')' : '')) : (isNew ? 'Neuer Kunde mit IBS-Auftrag' : 'Neuer IBS-Auftrag');
+  $('#ibsmtitle').textContent = a ? ((ibsKind === 'stoerung' ? 'Störung: ' : 'IBS-Auftrag: ') + a.title + (a.nr ? ' (' + a.nr + ')' : '')) : (ibsKind === 'stoerung' ? (isNew ? 'Neuer Kunde mit Störung' : 'Neue Störung') : (isNew ? 'Neuer Kunde mit IBS-Auftrag' : 'Neuer IBS-Auftrag'));
   $('#ibsnr').value = a ? (a.nr || '') : '';
   $('#ibsterm').value = a && a.term ? fmtDateInput(a.term) : '';
   $('#ibstermend').value = (a && a.termEnd) ? fmtDateInput(a.termEnd) : '';
@@ -2632,7 +2657,7 @@ function openIbsModal(oid, aid = null) {
   const mems = a ? ibsMembers(a).filter(u => !isGhost(u)) : [];
   if (mems.length) mems.forEach(u => addIbsMemberRow(u, false, editable)); else addIbsMemberRow('', false, editable);
   $('#ibsmemberlist').hidden = !editable; $('#ibssave').hidden = !(editable || canKom);
-  $('#ibssave').textContent = !a ? (isNew ? 'Kunde & Auftrag anlegen' : 'Auftrag anlegen & Mitarbeiter informieren') : (editable ? 'Änderungen speichern' : 'Kommentar speichern');
+  $('#ibssave').textContent = !a ? (ibsKind === 'stoerung' ? (isNew ? 'Kunde & Störung anlegen' : 'Störung anlegen & Mitarbeiter informieren') : (isNew ? 'Kunde & Auftrag anlegen' : 'Auftrag anlegen & Mitarbeiter informieren')) : (editable ? 'Änderungen speichern' : 'Kommentar speichern');
   $('#ibscancel').textContent = (editable || canKom) ? 'Abbrechen' : 'Schließen';
   $('#ibsmodal').hidden = false;
 }
@@ -2642,7 +2667,7 @@ $('#ibssave').onclick = async () => {
   const existing = ibsEditId ? (S.ibs || []).find(v => v.id === ibsEditId) : null;
   const editable = existing ? canIbsManagePeople(existing) : canIbsCreate(), canKom = editable || (!!existing && !!me && (isOnIbs(existing, me.u) || isDeputyIbs(existing)));
   if (!editable && !canKom) return;
-  if (existing && !editable && canKom) { existing.kommentar = $('#ibskom').value.trim(); ibsNotify(existing, 'Kommentar aktualisiert'); ibsEditId = null; save(); $('#ibsmodal').hidden = true; mode = 'ibs'; refresh(); toast('Kommentar gespeichert.', true); return; }
+  if (existing && !editable && canKom) { existing.kommentar = $('#ibskom').value.trim(); ibsNotify(existing, 'Kommentar aktualisiert'); ibsEditId = null; save(); $('#ibsmodal').hidden = true; refresh(); toast('Kommentar gespeichert.', true); return; }
   const title = $('#ibstitle').value.trim(), tS = $('#ibsterm').value, tEndS = $('#ibstermend').value, f = $('#ibsfile').files[0];
   const soll = Math.max(0, parseFloat($('#ibssoll').value) || 0);
   const members = Array.from(new Set(Array.from($('#ibsmemberlist').querySelectorAll('.ibs-member-sel')).map(s => s.value).filter(Boolean)));
@@ -2671,16 +2696,17 @@ $('#ibssave').onclick = async () => {
   const nr = $('#ibsnr').value.trim(), info = $('#ibsinfo').value.trim(), kommentar = $('#ibskom').value.trim(), bevoll = $('#ibsbevoll').value.trim(), projekt = $('#ibsprojekt').value.trim(), aussteller = $('#ibsaussteller').value.trim();
   if (existing) {
     const prevMembers = new Set(ibsMembers(existing));
+    if (kindOf(existing) === 'stoerung') existing.prio = $('#ibsprio').value;
     existing.nr = nr; existing.eshare = eshare; existing.title = title; existing.term = term; existing.termEnd = termEnd; existing.soll = soll;
     existing.members = members; existing.tech = members[0] || ''; existing.info = info; existing.kommentar = kommentar; existing.file = file; existing.bevoll = bevoll; existing.projekt = projekt; existing.aussteller = aussteller;
     existing.ent = existing.ent || [];
     members.forEach(u => { if (!prevMembers.has(u)) pushNotif(u, 'new_ibs', o.id, null, 'Neuer IBS-Auftrag', `${o.n} · ${title} · Termin ${fdate(term)}${termEnd ? ' – ' + fdate(termEnd) : ''}`, existing.id); });
-    ibsEditId = null; save(); $('#ibsmodal').hidden = true; mode = 'ibs'; refresh(); toast('IBS-Auftrag aktualisiert.', true);
+    ibsEditId = null; save(); $('#ibsmodal').hidden = true; refresh(); toast((ibsKind === 'stoerung' ? 'Störung' : 'IBS-Auftrag') + ' aktualisiert.', true);
   } else {
     S.ibs = S.ibs || []; S.ibseq = (S.ibseq || 0) + 1; const newId = S.ibseq;
-    S.ibs.push({ id: newId, o: o.id, nr, eshare, title, term, termEnd, soll, ent: [], members, tech: members[0] || '', info, kommentar, file, bevoll, projekt, aussteller, chat: [], by: me.u, ts: Date.now(), status: 'offen' });
+    S.ibs.push({ kind: ibsKind, prio: ibsKind === 'stoerung' ? $('#ibsprio').value : undefined, id: newId, o: o.id, nr, eshare, title, term, termEnd, soll, ent: [], members, tech: members[0] || '', info, kommentar, file, bevoll, projekt, aussteller, chat: [], by: me.u, ts: Date.now(), status: 'offen' });
     members.forEach(u => pushNotif(u, 'new_ibs', o.id, null, 'Neuer IBS-Auftrag', `${o.n} · ${title} · Termin ${fdate(term)}${termEnd ? ' – ' + fdate(termEnd) : ''}`, newId));
-    ibsEditId = null; save(); $('#ibsmodal').hidden = true; mode = 'ibs'; if (isNew) { syncObj(); focus(o.id, null, 'ibs'); } else refresh(); toast((isNew ? 'Kunde und IBS-Auftrag angelegt' : 'IBS-Auftrag angelegt') + (members.length ? ', ' + members.length + ' Mitarbeiter wurden informiert.' : '.'), true);
+    ibsEditId = null; save(); $('#ibsmodal').hidden = true; if (isNew) { syncObj(); focus(o.id); } else refresh(); toast((isNew ? 'Kunde und ' + (ibsKind === 'stoerung' ? 'Störung' : 'IBS-Auftrag') + ' angelegt' : (ibsKind === 'stoerung' ? 'Störung' : 'IBS-Auftrag') + ' angelegt') + (members.length ? ', ' + members.length + ' Mitarbeiter wurden informiert.' : '.'), true);
   }
 };
 function openWartDetailModal(it, eid) { wdCtx = { kind:'war', id:it, eid }; renderWartDetailModal(it, eid); $('#wdetailmodal').hidden = false; }
@@ -2799,7 +2825,7 @@ function addCItemRow(opts = {}) {
 }
 function setCoordsForRegion(regKey) { const r = REGIONS[regKey]; if (!r) return; $('#cla').value = (r.center[0] + (Math.random()-0.5)*0.04).toFixed(4); $('#clo').value = (r.center[1] + (Math.random()-0.5)*0.04).toFixed(4); }
 function openCustomerModal(oid = null, jumpAddBma = false) {
-  if (!me || (!isAdm() && !(me.role === 'projektleiter' && !oid))) return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid; cFailed = ''; cGeoAddr = oid && byId(oid) ? (byId(oid).a || '').trim() : ''; $('#cmodal .nk-tabs').hidden = !!oid || !(isAdm() && canIbsCreate());
+  if (!me || (!isAdm() && !(me.role === 'projektleiter' && !oid))) return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid; cFailed = ''; cGeoAddr = oid && byId(oid) ? (byId(oid).a || '').trim() : ''; $('#cmodal .nk-tabs').hidden = true;
   $('#cteam').innerHTML = teamOptionsHTML('', true);
   $('#creg').innerHTML = Object.keys(REGIONS).map(k => `<option value="${k}">${esc(REGIONS[k].name)} (${esc(REGIONS[k].short)})</option>`).join(''); $('#citems').innerHTML = ''; $('#cerr').textContent = '';
   if (oid) {
@@ -2812,7 +2838,7 @@ function openCustomerModal(oid = null, jumpAddBma = false) {
   } else { $('#ctitle').textContent = 'Neuer Kunde mit Wartungsvertrag'; $('#cteam').value = ''; $('#creg').value = 'HH'; $('#cn').value = ''; $('#ca').value = ''; setCoordsForRegion('HH'); addCItemRow({ cat:'BMA' }); }
   $('#cmodal').hidden = false;
 }
-$('#newcusbtn').onclick = () => openCustomerModal(null, false);
+$('#newcusbtn').onclick = () => { if (mode === 'war') openCustomerModal(null, false); else openIbsModal(null, null); };
 $('#cteam').onchange = e => { if (e.target.value && TEAMS[e.target.value]) { $('#creg').value = teamRegion(e.target.value); if (!editCustId) setCoordsForRegion($('#creg').value); } };
 $('#creg').onchange = e => { if (!editCustId) setCoordsForRegion(e.target.value); };
 $$('[data-addcat]').forEach(btn => { btn.onclick = () => { $('#cerr').textContent = ''; addCItemRow({ cat:btn.dataset.addcat }).scrollIntoView({ behavior:'smooth', block:'nearest' }); }; });
