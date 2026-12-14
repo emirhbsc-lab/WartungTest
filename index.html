@@ -444,8 +444,9 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <label for="nka">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="nka" placeholder="z. B. Musterstraße 10, 20095 Hamburg"><button type="button" class="btn ghost sm" id="nkgeo">Auf Karte suchen</button></div>
 <div class="two" hidden><div><label for="nkla">Breitengrad (Lat)</label><input id="nkla" type="number" step="0.0001"></div><div><label for="nklo">Längengrad (Lon)</label><input id="nklo" type="number" step="0.0001"></div></div>
 </div>
-<div class="two"><div><label for="ibsnr">Auftrags-Nr.</label><input type="text" id="ibsnr"></div><div><label for="ibssoll">Soll-Stunden (h)</label><input type="number" id="ibssoll" min="0" max="1000" step="0.5" placeholder="optional"></div></div>
-<div class="two"><div><label for="ibsterm">Termin / Beginn (optional)</label><input type="date" id="ibsterm"></div><div><label for="ibstermend">Enddatum / Fertigstellung</label><input type="date" id="ibstermend"></div></div>
+<div class="two" id="ibsnrsrow"><div><label for="ibsnr">Auftrags-Nr.</label><input type="text" id="ibsnr"></div><div><label for="ibssoll">Soll-Stunden (h)</label><input type="number" id="ibssoll" min="0" max="1000" step="0.5" placeholder="optional"></div></div>
+<div id="ibssttimewrap" hidden><label for="ibssttime">Störung eingegangen am (Datum &amp; Uhrzeit) *</label><input type="datetime-local" id="ibssttime"></div>
+<div class="two" id="ibstermrow"><div><label for="ibsterm">Termin / Beginn (optional)</label><input type="date" id="ibsterm"></div><div><label for="ibstermend">Enddatum / Fertigstellung</label><input type="date" id="ibstermend"></div></div>
 <div class="comp-sec" id="ibseshsec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>eShare</span><button type="button" class="btn ghost comp-plus" id="ibseshareadd" title="Weiteren eShare-Link hinzufügen">+</button></div><div id="ibsesharelist"></div><div id="ibsesharelinks" hidden></div></div>
 <label for="ibstitle">Bezeichnung *</label><input type="text" id="ibstitle" placeholder="z. B. IBS BMA Neubau Gebäude C">
 <div id="ibsprowrap" hidden><label for="ibsprio">Priorität</label><select id="ibsprio"><option value="normal">Normal</option><option value="hoch">Dringend</option><option value="notfall">Notfall</option></select></div>
@@ -508,6 +509,19 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label style="margin:0;font-weight:700;color:var(--ink)">Wartungsverträge / Anlagen *</label><div class="add-bar"><button type="button" class="btn ghost sm" data-addcat="BMA">+ BMA</button><button type="button" class="btn ghost sm" data-addcat="EMA">+ EMA</button><button type="button" class="btn ghost sm" data-addcat="ELA">+ ELA</button><button type="button" class="btn ghost sm" data-addcat="Comfort">+ Comfort</button></div></div>
 <div class="ci-wrap" id="citems"></div><div class="err" id="cerr"></div>
 <div class="btns"><button class="btn danger" id="cdel" hidden style="margin-right:auto">Kunde löschen</button><button class="btn ghost" id="ccancel">Abbrechen</button><button class="btn ok" id="csave">Speichern</button></div>
+</div></div>
+
+<div id="cusordersmodal" class="ov" hidden><div class="lbox cbox" style="width:min(820px,100%)">
+<button class="x" id="cox">×</button>
+<div class="brand" id="cotitle" style="font-size:16px">Kunde bearbeiten</div>
+<div class="hint" id="cosub" style="border:0;margin:4px 0 8px;padding:0"></div>
+<div class="three"><div><label for="con">Kunde / Objektname *</label><input id="con"></div><div><label for="coteam">Team (optional)</label><select id="coteam"></select></div><div><label for="coreg">Region *</label><select id="coreg"></select></div></div>
+<label for="coa">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="coa"><button type="button" class="btn ghost sm" id="cogeo">Auf Karte suchen</button></div>
+<div class="two" hidden><div><label for="cola">Breitengrad (Lat)</label><input id="cola" type="number" step="0.0001"></div><div><label for="colo">Längengrad (Lon)</label><input id="colo" type="number" step="0.0001"></div></div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label id="colistlbl" style="margin:0;font-weight:700;color:var(--ink)">Aufträge</label><button type="button" class="btn ok sm" id="coaddbtn">+ Neu</button></div>
+<div class="ci-wrap" id="colist" style="max-height:42vh;overflow-y:auto"></div>
+<div class="err" id="coerr"></div>
+<div class="btns"><button type="button" class="btn danger" id="codel" hidden style="margin-right:auto">Kunde löschen</button><button type="button" class="btn ghost" id="cocancel">Schließen</button><button type="button" class="btn ok" id="cosave">Kundendaten speichern</button></div>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -1254,7 +1268,7 @@ function renderTeamTree(q) {
     let gh = `<div class="region-hd" data-act="tgtoggle" data-t="${esc(tKey)}" style="border-left-color:${hdCol}${fadedGrp ? ';opacity:.45' : ''}"><span class="caret">${grpOpen ? '▼' : '▶'}</span><span>${esc(hdLabel)}</span><span style="margin-left:auto;color:var(--mut);font-weight:600">${grp.length}</span></div>`;
     if (!grpOpen) return gh;
     gh += grp.map(u => {
-      const usr = USERS[u], ibsList = mode === 'war' ? [] : memberIbsList(u), cs = mode !== 'war' ? [] : techCustomers(u), open = expandedTL.has(u) || (!!q && members.length <= 3), infoOpen = expandedUserInfo.has(u);
+      const usr = USERS[u], ibsList = mode === 'war' ? [] : memberIbsList(u), cs = mode === 'war' ? techCustomers(u) : [], open = expandedTL.has(u) || (!!q && members.length <= 3), infoOpen = expandedUserInfo.has(u);
       const hasWart = cs.length > 0, st = hasWart ? worstState([].concat(...cs.map(c => c.its.map(istate)))) : 'normal', isSelTech = me && me.role === 'lead' && leadTechFilter === u, ibsColObj = ibsStatusForList(ibsList);
       const borderCol = isPL ? (ibsColObj ? ibsColObj.color : (teamColor(usr.team) || RC(usr.region))) : (hasWart ? WCOL[st] : (ibsColObj ? ibsColObj.color : (teamColor(usr.team) || RC(usr.region)))), ibsCusCnt = new Set(ibsList.map(a => a.o)).size;
       let rightStat = isPL
@@ -1516,6 +1530,7 @@ $('#dmmsgs').addEventListener('click', e => { const a = e.target.closest('[data-
 $('#dmsend').onclick = dmSend;
 $('#dmtext').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); dmSend(); } };
 // Team-Reiter fuer Techniker: eigenes Team nach Titeln, Suche findet alle
+```js
 function renderTeamPeople(q) {
   const own = u => (USERS[u].team && USERS[u].team === me.team) || (!me.team && USERS[u].region === me.region);
   const match = u => !q || tnm(u).toLowerCase().includes(q) || userPositionLabel(u).toLowerCase().includes(q) || teamFull(USERS[u].team).toLowerCase().includes(q);
@@ -2621,7 +2636,7 @@ $$('[data-nk]').forEach(btn => { btn.onclick = () => {
   }
 }; });
 let ibsKind = 'ibs';
-function applyIbsKindUI() { const st = ibsKind === 'stoerung'; ['#ibseshsec', '#ibsmeta', '#ibsfilewrap'].forEach(q => { $(q).hidden = st; }); if (st) $('#ibsfilecur').hidden = true; $('#ibsprowrap').hidden = !st; $('#ibstitle').placeholder = st ? 'z. B. Brandmelderzentrale Sammelstörung' : 'z. B. IBS BMA Neubau Gebäude C'; }
+function applyIbsKindUI() { const st = ibsKind === 'stoerung'; ['#ibseshsec', '#ibsmeta', '#ibsfilewrap', '#ibsnrsrow'].forEach(q => { $(q).hidden = st; }); if (st) $('#ibsfilecur').hidden = true; $('#ibssttimewrap').hidden = !st; $('#ibsprowrap').hidden = !st; $('#ibstitle').placeholder = st ? 'z. B. Brandmelderzentrale Sammelstörung' : 'z. B. IBS BMA Neubau Gebäude C'; }
 function openIbsModal(oid, aid = null) {
   const isNew = !oid && !aid, o = isNew ? null : byId(oid); if (!isNew && !o) return; if (isNew && !(isAdm() && canIbsCreate())) return;
   $('#ibsnewcus').hidden = !isNew; $('#ibsmodal .nk-tabs').hidden = true;
@@ -2639,6 +2654,7 @@ function openIbsModal(oid, aid = null) {
   const editable = a ? canIbsManagePeople(a) : canIbsCreate(), canKom = editable || (!!a && !!me && (isOnIbs(a, me.u) || isDeputyIbs(a)));
   $('#ibsmtitle').textContent = a ? ((ibsKind === 'stoerung' ? 'Störung: ' : 'IBS-Auftrag: ') + a.title + (a.nr ? ' (' + a.nr + ')' : '')) : (ibsKind === 'stoerung' ? (isNew ? 'Neuer Kunde mit Störung' : 'Neue Störung') : (isNew ? 'Neuer Kunde mit IBS-Auftrag' : 'Neuer IBS-Auftrag'));
   $('#ibsnr').value = a ? (a.nr || '') : '';
+  $('#ibssttime').value = a && a.ts ? loc(a.ts) : loc(Date.now());
   $('#ibsterm').value = a && a.term ? fmtDateInput(a.term) : '';
   $('#ibstermend').value = (a && a.termEnd) ? fmtDateInput(a.termEnd) : '';
   $('#ibssoll').value = (a && a.soll > 0) ? a.soll : '';
@@ -2646,7 +2662,7 @@ function openIbsModal(oid, aid = null) {
   $('#ibsbevoll').value = a ? (a.bevoll || '') : ''; $('#ibsprojekt').value = a ? (a.projekt || '') : ''; $('#ibsaussteller').value = a ? (a.aussteller || '') : '';
   ['#ibsbevoll', '#ibsprojekt', '#ibsaussteller'].forEach(id => { $(id).readOnly = !editable; });
   $('#ibsinfo').value = a ? (a.info || '') : ''; $('#ibskom').value = a ? (a.kommentar || '') : '';
-  $('#ibsnr').readOnly = !editable; $('#ibsterm').readOnly = !editable; $('#ibstermend').readOnly = !editable; $('#ibssoll').readOnly = !editable; $('#ibstitle').readOnly = !editable; $('#ibsinfo').readOnly = !editable; $('#ibskom').readOnly = !canKom;
+  $('#ibsnr').readOnly = !editable; $('#ibssttime').readOnly = !editable; $('#ibsterm').readOnly = !editable; $('#ibstermend').readOnly = !editable; $('#ibssoll').readOnly = !editable; $('#ibstitle').readOnly = !editable; $('#ibsinfo').readOnly = !editable; $('#ibskom').readOnly = !canKom;
   $('#ibseshareadd').hidden = !editable; $('#ibsmemberadd').hidden = !editable; $('#ibsfilewrap').hidden = !editable;
   if (a && a.file) { $('#ibsfilecur').hidden = false; $('#ibsfilecur').innerHTML = `<a class="lnk" href="${a.file.data}" download="${esc(a.file.name)}" target="_blank" rel="noopener">📎 Aktueller Bauauftrag: ${esc(a.file.name)}</a>`; }
   else { $('#ibsfilecur').hidden = true; $('#ibsfilecur').innerHTML = ''; }
@@ -2668,8 +2684,10 @@ $('#ibssave').onclick = async () => {
   const editable = existing ? canIbsManagePeople(existing) : canIbsCreate(), canKom = editable || (!!existing && !!me && (isOnIbs(existing, me.u) || isDeputyIbs(existing)));
   if (!editable && !canKom) return;
   if (existing && !editable && canKom) { existing.kommentar = $('#ibskom').value.trim(); ibsNotify(existing, 'Kommentar aktualisiert'); ibsEditId = null; save(); $('#ibsmodal').hidden = true; refresh(); toast('Kommentar gespeichert.', true); return; }
-  const title = $('#ibstitle').value.trim(), tS = $('#ibsterm').value, tEndS = $('#ibstermend').value, f = $('#ibsfile').files[0];
-  const soll = Math.max(0, parseFloat($('#ibssoll').value) || 0);
+  const isSt = ibsKind === 'stoerung', title = $('#ibstitle').value.trim(), tS = $('#ibsterm').value, tEndS = $('#ibstermend').value, f = $('#ibsfile').files[0];
+  const soll = isSt ? 0 : Math.max(0, parseFloat($('#ibssoll').value) || 0);
+  const stTs = isSt ? tv('#ibssttime') : 0;
+  if (isSt && !stTs) { er.textContent = 'Bitte Datum und Uhrzeit des Störungseingangs angeben.'; return; }
   const members = Array.from(new Set(Array.from($('#ibsmemberlist').querySelectorAll('.ibs-member-sel')).map(s => s.value).filter(Boolean)));
   const prevA = ibsEditId ? (S.ibs || []).find(x => x.id === ibsEditId) : null;
   if (prevA) (prevA.members || []).concat(prevA.tech || []).forEach(u => { if (isGhost(u) && !members.includes(u)) members.push(u); });
@@ -2693,20 +2711,20 @@ $('#ibssave').onclick = async () => {
     syncObj(); o = byId(nid); ibsCtx = nid;
     emitCustomerNotifs(nid, { prevTeam:'', prevLeads:new Set(), prevTechItems:new Map() });
   }
-  const nr = $('#ibsnr').value.trim(), info = $('#ibsinfo').value.trim(), kommentar = $('#ibskom').value.trim(), bevoll = $('#ibsbevoll').value.trim(), projekt = $('#ibsprojekt').value.trim(), aussteller = $('#ibsaussteller').value.trim();
+  const nr = isSt ? '' : $('#ibsnr').value.trim(), info = $('#ibsinfo').value.trim(), kommentar = $('#ibskom').value.trim(), bevoll = $('#ibsbevoll').value.trim(), projekt = $('#ibsprojekt').value.trim(), aussteller = $('#ibsaussteller').value.trim();
   if (existing) {
     const prevMembers = new Set(ibsMembers(existing));
-    if (kindOf(existing) === 'stoerung') existing.prio = $('#ibsprio').value;
+    if (kindOf(existing) === 'stoerung') { existing.prio = $('#ibsprio').value; existing.ts = stTs; }
     existing.nr = nr; existing.eshare = eshare; existing.title = title; existing.term = term; existing.termEnd = termEnd; existing.soll = soll;
     existing.members = members; existing.tech = members[0] || ''; existing.info = info; existing.kommentar = kommentar; existing.file = file; existing.bevoll = bevoll; existing.projekt = projekt; existing.aussteller = aussteller;
     existing.ent = existing.ent || [];
-    members.forEach(u => { if (!prevMembers.has(u)) pushNotif(u, 'new_ibs', o.id, null, 'Neuer IBS-Auftrag', `${o.n} · ${title} · Termin ${fdate(term)}${termEnd ? ' – ' + fdate(termEnd) : ''}`, existing.id); });
-    ibsEditId = null; save(); $('#ibsmodal').hidden = true; refresh(); toast((ibsKind === 'stoerung' ? 'Störung' : 'IBS-Auftrag') + ' aktualisiert.', true);
+    members.forEach(u => { if (!prevMembers.has(u)) pushNotif(u, 'new_ibs', o.id, null, isSt ? 'Neue Störung' : 'Neuer IBS-Auftrag', `${o.n} · ${title}${isSt ? ' · Eingang ' + fdate(stTs) + ' ' + ftime(stTs) : ' · Termin ' + fdate(term) + (termEnd ? ' – ' + fdate(termEnd) : '')}`, existing.id); });
+    ibsEditId = null; save(); $('#ibsmodal').hidden = true; refresh(); toast((isSt ? 'Störung' : 'IBS-Auftrag') + ' aktualisiert.', true);
   } else {
     S.ibs = S.ibs || []; S.ibseq = (S.ibseq || 0) + 1; const newId = S.ibseq;
-    S.ibs.push({ kind: ibsKind, prio: ibsKind === 'stoerung' ? $('#ibsprio').value : undefined, id: newId, o: o.id, nr, eshare, title, term, termEnd, soll, ent: [], members, tech: members[0] || '', info, kommentar, file, bevoll, projekt, aussteller, chat: [], by: me.u, ts: Date.now(), status: 'offen' });
-    members.forEach(u => pushNotif(u, 'new_ibs', o.id, null, 'Neuer IBS-Auftrag', `${o.n} · ${title} · Termin ${fdate(term)}${termEnd ? ' – ' + fdate(termEnd) : ''}`, newId));
-    ibsEditId = null; save(); $('#ibsmodal').hidden = true; if (isNew) { syncObj(); focus(o.id); } else refresh(); toast((isNew ? 'Kunde und ' + (ibsKind === 'stoerung' ? 'Störung' : 'IBS-Auftrag') + ' angelegt' : (ibsKind === 'stoerung' ? 'Störung' : 'IBS-Auftrag') + ' angelegt') + (members.length ? ', ' + members.length + ' Mitarbeiter wurden informiert.' : '.'), true);
+    S.ibs.push({ kind: ibsKind, prio: isSt ? $('#ibsprio').value : undefined, id: newId, o: o.id, nr, eshare, title, term, termEnd, soll, ent: [], members, tech: members[0] || '', info, kommentar, file, bevoll, projekt, aussteller, chat: [], by: me.u, ts: isSt ? stTs : Date.now(), status: 'offen' });
+    members.forEach(u => pushNotif(u, 'new_ibs', o.id, null, isSt ? 'Neue Störung' : 'Neuer IBS-Auftrag', `${o.n} · ${title}${isSt ? ' · Eingang ' + fdate(stTs) + ' ' + ftime(stTs) : ' · Termin ' + fdate(term) + (termEnd ? ' – ' + fdate(termEnd) : '')}`, newId));
+    ibsEditId = null; save(); $('#ibsmodal').hidden = true; if (isNew) { syncObj(); focus(o.id); } else refresh(); toast((isNew ? 'Kunde und ' + (isSt ? 'Störung' : 'IBS-Auftrag') + ' angelegt' : (isSt ? 'Störung' : 'IBS-Auftrag') + ' angelegt') + (members.length ? ', ' + members.length + ' Mitarbeiter wurden informiert.' : '.'), true);
   }
 };
 function openWartDetailModal(it, eid) { wdCtx = { kind:'war', id:it, eid }; renderWartDetailModal(it, eid); $('#wdetailmodal').hidden = false; }
