@@ -100,6 +100,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .ent-sub{border:1px solid #bae6fd;border-left:3px solid #0284c7;border-radius:6px;padding:5px 7px;background:#f0f9ff;font-size:12px}
 .ent-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.ent-meta{color:var(--mut);font-size:12px;margin-top:2px;line-height:1.3}
 .ent-note{color:var(--ink);margin-top:2px;font-size:12px}.ent-btns{display:flex;gap:5px;margin-top:6px;align-items:center;flex-wrap:wrap}
+.btn.ibs-close{background:#6d28d9;border-color:#5b21b6;color:#fff;font-weight:700;box-shadow:0 1px 4px rgba(109,40,217,.35)}.btn.ibs-close:hover{background:#5b21b6}
 .acc-item.ibs-sel{background:#e3e9ec;border-color:#9fb0b8;box-shadow:0 0 0 1px #9fb0b8 inset}
 .pin-sel-w{position:relative;width:22px;height:22px}.pin-sel-w i{position:absolute;inset:4px;border-radius:50%;background:var(--c)}.pin-sel-w .pr{animation:ring 1.1s ease-out infinite}.pin-sel-w .pd{border:2px solid #fff;box-sizing:border-box;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .acc-item{border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:7px;background:var(--panel);margin-bottom:4px;overflow:hidden}
@@ -446,6 +447,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="three"><div><label for="nkn">Kunde / Objektname *</label><input id="nkn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="nkteam">Team (optional)</label><select id="nkteam"></select></div><div><label for="nkreg">Region *</label><select id="nkreg"></select></div></div>
 <label for="nka">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="nka" placeholder="z. B. Musterstraße 10, 20095 Hamburg"><button type="button" class="btn ghost sm" id="nkgeo">Auf Karte suchen</button></div>
 <div class="two" hidden><div><label for="nkla">Breitengrad (Lat)</label><input id="nkla" type="number" step="0.0001"></div><div><label for="nklo">Längengrad (Lon)</label><input id="nklo" type="number" step="0.0001"></div></div>
+<div class="three"><div><label for="nktel">Telefon (optional)</label><input id="nktel" type="tel" placeholder="+49 40 …"></div><div><label for="nkmail">E-Mail (optional)</label><input id="nkmail" type="email" placeholder="kunde@firma.de"></div><div><label for="nkeq">EQ-Nr. (optional)</label><input id="nkeq" placeholder="z. B. 1000101"></div></div>
+<label for="nkkon">Ansprechpartner (optional)</label><input id="nkkon" placeholder="Name des Ansprechpartners">
 </div>
 <div class="two" id="ibsnrsrow"><div><label for="ibsnr">Auftrags-Nr.</label><input type="text" id="ibsnr"></div><div><label for="ibssoll">Soll-Stunden (h)</label><input type="number" id="ibssoll" min="0" max="1000" step="0.5" placeholder="optional"></div></div>
 <div id="ibssttimewrap" hidden><label for="ibssttime">Störung eingegangen am (Datum &amp; Uhrzeit) *</label><input type="datetime-local" id="ibssttime"></div>
@@ -509,6 +512,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="three"><div><label for="cn">Kunde / Objektname *</label><input id="cn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="cteam">Team (optional)</label><select id="cteam"></select></div><div><label for="creg">Region *</label><select id="creg"></select></div></div>
 <label for="ca">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="ca" placeholder="z. B. Musterstraße 10, 20095 Hamburg"><button type="button" class="btn ghost sm" id="cgeo">Auf Karte suchen</button></div>
 <div class="two" hidden><div><label for="cla">Breitengrad (Lat)</label><input id="cla" type="number" step="0.0001"></div><div><label for="clo">Längengrad (Lon)</label><input id="clo" type="number" step="0.0001"></div></div>
+<div class="three"><div><label for="ctel">Telefon (optional)</label><input id="ctel" type="tel" placeholder="+49 40 …"></div><div><label for="cmail">E-Mail (optional)</label><input id="cmail" type="email" placeholder="kunde@firma.de"></div><div><label for="ceq">EQ-Nr. (optional)</label><input id="ceq" placeholder="z. B. 1000101"></div></div>
+<label for="ckon">Ansprechpartner (optional)</label><input id="ckon" placeholder="Name des Ansprechpartners">
 <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label style="margin:0;font-weight:700;color:var(--ink)">Wartungsverträge / Anlagen *</label><div class="add-bar"><button type="button" class="btn ghost sm" data-addcat="BMA">+ BMA</button><button type="button" class="btn ghost sm" data-addcat="EMA">+ EMA</button><button type="button" class="btn ghost sm" data-addcat="ELA">+ ELA</button><button type="button" class="btn ghost sm" data-addcat="Comfort">+ Comfort</button></div></div>
 <div class="ci-wrap" id="citems"></div><div class="err" id="cerr"></div>
 <div class="btns"><button class="btn danger" id="cdel" hidden style="margin-right:auto">Kunde löschen</button><button class="btn ghost" id="ccancel">Abbrechen</button><button class="btn ok" id="csave">Speichern</button></div>
@@ -521,6 +526,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="three"><div><label for="con">Kunde / Objektname *</label><input id="con"></div><div><label for="coteam">Team (optional)</label><select id="coteam"></select></div><div><label for="coreg">Region *</label><select id="coreg"></select></div></div>
 <label for="coa">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="coa"><button type="button" class="btn ghost sm" id="cogeo">Auf Karte suchen</button></div>
 <div class="two" hidden><div><label for="cola">Breitengrad (Lat)</label><input id="cola" type="number" step="0.0001"></div><div><label for="colo">Längengrad (Lon)</label><input id="colo" type="number" step="0.0001"></div></div>
+<div class="three"><div><label for="cotel">Telefon (optional)</label><input id="cotel" type="tel" placeholder="+49 40 …"></div><div><label for="comail">E-Mail (optional)</label><input id="comail" type="email" placeholder="kunde@firma.de"></div><div><label for="coeq">EQ-Nr. (optional)</label><input id="coeq" placeholder="z. B. 1000101"></div></div>
+<label for="cokon">Ansprechpartner (optional)</label><input id="cokon" placeholder="Name des Ansprechpartners">
 <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label id="colistlbl" style="margin:0;font-weight:700;color:var(--ink)">Aufträge</label><button type="button" class="btn ok sm" id="coaddbtn">+ Neu</button></div>
 <div class="ci-wrap" id="colist" style="max-height:42vh;overflow-y:auto"></div>
 <div class="err" id="coerr"></div>
@@ -642,9 +649,25 @@ function ibsBadgeStyle(hex) { const h = String(hex || '#64748b').replace('#', ''
 const isGhost = u => !!u && (USERS[u] ? !!USERS[u].hidden : (USE_SUPABASE && !BASE_USERS[u]));
 const allUids = () => Object.getOwnPropertyNames(USERS);
 const ZN = { BMA:'Brandmelderzentrale', EMA:'Einbruchmeldezentrale', ELA:'Elektroakustische Anlage', Comfort:'Comfort-Leittechnik' };
-const BASE = [
+const BASE_REAL = [
 [1,'Siemens AG, Niederlassung Hamburg','Lindenplatz 2, 20099 Hamburg',53.5557,10.0143,'1000101','BMA EMA ELA Comfort','HH'],
-].map(([id,n,a,la,lo,eq,c,region,unassigned]) => ({ id, n, a, la, lo, eq, region, unassigned:!!unassigned, cs: c.split(' ') }));
+];
+// Virtuelle Test-Kunden: je Team 2 (1× Wartung + Störung, 1× IBS)
+const VIRT_REG = {
+  HH:  { c:[53.5511, 9.9937],  city:'Hamburg', plz:['20095','20144','20249','20357','20459','21029','21073','22041','22081','22301','22529','22765'] },
+  KI:  { c:[54.3233, 10.1228], city:'Kiel',    plz:['24103','24105','24114','24116','24143'] },
+  HRO: { c:[54.0924, 12.1286], city:'Rostock', plz:['18055','18057','18059','18069','18106'] }
+};
+const VIRT_STREETS = ['Teststraße', 'Beispielweg', 'Musterallee', 'Demostraße', 'Probeweg', 'Übungsring', 'Pilotstraße', 'Versuchsweg'];
+const BASE_VIRT = [];
+TEAM_KEYS.filter(k => k !== 'APM').forEach((k, i) => {
+  const t = TEAMS[k], r = VIRT_REG[t.region] || VIRT_REG.HH, short = t.name.replace(/^Team /, '');
+  const la0 = r.c[0] + (((i * 7) % 9) - 4) * 0.012, lo0 = r.c[1] + (((i * 5) % 9) - 4) * 0.02, plz = r.plz[i % r.plz.length], st = VIRT_STREETS[i % VIRT_STREETS.length];
+  const idW = 5001 + i * 2, idI = idW + 1;
+  BASE_VIRT.push([idW, 'Virtuell ' + short + ' · Wartung/Störung', st + ' ' + (10 + i) + ', ' + plz + ' ' + r.city, +(la0).toFixed(4), +(lo0).toFixed(4), 'V' + idW, 'BMA EMA', t.region, true, k]);
+  BASE_VIRT.push([idI, 'Virtuell ' + short + ' · IBS', st + ' ' + (30 + i) + ', ' + plz + ' ' + r.city, +(la0 + 0.006).toFixed(4), +(lo0 + 0.008).toFixed(4), 'V' + idI, '', t.region, false, k]);
+});
+const BASE = BASE_REAL.concat(BASE_VIRT).map(([id,n,a,la,lo,eq,c,region,unassigned,team]) => ({ id, n, a, la, lo, eq, region, unassigned:!!unassigned, cs: c ? c.split(' ') : [], team: team || '', virt: !!team }));
 
 const N0_SEED = Date.now(), mkRepl = (id, name, years, next) => ({ id, name, years, installed: addYears(next, -years), next });
 function mkItem(o, seq, cat, bldg, name, soll, interval = 3, repl = []) {
@@ -1341,22 +1364,22 @@ function renderTeamTree(q) {
 }
 function custInfoHTML(o) {
   const its = itemsOf(o), uniq = f => Array.from(new Set(its.map(f).filter(Boolean))), cap = (arr, fmt) => arr.slice(0, 4).map(fmt).join(' · ') + (arr.length > 4 ? ' · +' + (arr.length - 4) : ''), row = (l, v) => v ? `<div class="kv"><span>${l}:</span> ${v}</div>` : '';
-  return `<div class="cust-info">${row('Adresse', esc(o.a) + ' · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(o.a) + '">Route</a>')}${row('Telefon', cap(uniq(x => x.tel), t => `<a class="lnk" href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t)}</a>`))}${row('E-Mail', cap(uniq(x => x.email), m => `<a class="lnk" href="mailto:${esc(m)}">${esc(m)}</a>`))}${row('Ansprechpartner', cap(uniq(x => (x.ord || {}).kontakt), esc))}${row('EQ-Nr.', esc(o.eq || ''))}${row('Team', o.team ? esc(teamFull(o.team)) : '')}${row('Region', esc((REGIONS[o.region] || {}).name || o.region || ''))}${row('Verträge', String(its.length))}</div>`;
+  return `<div class="cust-info">${row('Adresse', esc(o.a) + ' · <a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(o.a) + '">Route</a>')}${row('Telefon', cap(Array.from(new Set([o.tel].concat(its.map(x => x.tel)).filter(Boolean))), t => `<a class="lnk" href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t)}</a>`))}${row('E-Mail', cap(Array.from(new Set([o.email].concat(its.map(x => x.email)).filter(Boolean))), m => `<a class="lnk" href="mailto:${esc(m)}">${esc(m)}</a>`))}${row('Ansprechpartner', cap(Array.from(new Set([o.kontakt].concat(its.map(x => (x.ord || {}).kontakt)).filter(Boolean))), esc))}${row('EQ-Nr.', esc(o.eq || ''))}${row('Team', o.team ? esc(teamFull(o.team)) : '')}${row('Region', esc((REGIONS[o.region] || {}).name || o.region || ''))}${its.length ? row('Verträge', String(its.length)) : ''}</div>`;
 }
 function custListFor(q) {
   const isPL = !!(me && me.role === 'projektleiter'), pool = q ? OBJ : OBJ.filter(o => isOwnRegion(o) && (!isPL || ibsOf(o, mode === 'ibs' ? 'ibs' : 'stoerung').length > 0));
-  return pool.filter(o => !q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q)) || (S.ibs || []).some(a => a.o === o.id && [a.title, a.nr, a.eq, a.info].filter(Boolean).join(' ').toLowerCase().includes(q)))
+  return pool.filter(o => !q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q)) || (S.ibs || []).some(a => a.o === o.id && [a.title, a.nr, a.eq, a.info].filter(Boolean).join(' ').toLowerCase().includes(q)))
     .sort((a,b) => { const ownDiff = (isOwnRegion(b)?1:0)-(isOwnRegion(a)?1:0); if (q && ownDiff !== 0) return ownDiff; const unDiff = (isCustomerUnassigned(a)?1:0)-(isCustomerUnassigned(b)?1:0); if (unDiff !== 0) return unDiff; return earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'); });
 }
 function techWartCusList(q) {
-  return OBJ.filter(o => (itemsOf(o).some(x => itemTech(x) === me.u) || isDeputyCustomer(o)) && (!q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))))
+  return OBJ.filter(o => (itemsOf(o).some(x => itemTech(x) === me.u) || isDeputyCustomer(o)) && (!q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))))
     .sort((a, b) => earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'));
 }
 function techIbsCusList(q, forceKind = null) {
   const list = [], k = forceKind || curKind();
   OBJ.forEach(o => {
     const orders = (S.ibs || []).filter(a => a.o === o.id && kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || (seesAllIbs() && k === 'ibs' && !!q))); if (!orders.length) return;
-    if (q) { const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q), mOrd = orders.some(a => [a.title, a.nr, a.eq, a.info].filter(Boolean).join(' ').toLowerCase().includes(q)); if (!mObj && !mOrd) return; }
+    if (q) { const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q), mOrd = orders.some(a => [a.title, a.nr, a.eq, a.info].filter(Boolean).join(' ').toLowerCase().includes(q)); if (!mObj && !mOrd) return; }
     list.push({ o, orders: orders.slice().sort((a,b) => isIbsDoneStatus(a.status)-isIbsDoneStatus(b.status) || ((a.term || a.ts || 8.64e15) - (b.term || b.ts || 8.64e15))) });
   });
   return list.sort((a, b) => ((a.orders[0].term || a.orders[0].ts || 8.64e15) - (b.orders[0].term || b.orders[0].ts || 8.64e15)) || a.o.n.localeCompare(b.o.n, 'de'));
@@ -2449,7 +2472,7 @@ function ibsActions(a) {
   if (kindOf(a) === 'stoerung') { if (st === 'offen' && (isT || isPL)) r.push(['bearb', 'In Bearbeitung setzen']); if (st === 'bearb' && (isT || isPL)) r.push(['erledigt', '✓ Erledigt']); if (isIbsDoneStatus(st) && isPL) r.push(['bearb', 'Wieder öffnen']); return r; }
   if ((st === 'offen' || st === 'ready' || st === 'termin') && (isT || isPL)) r.push(['bearb', 'In Bearbeitung setzen']);
   if (st === 'ibs' && !a.back && isPL) r.push(['back', 'Zur Abnahme an Mitarbeiter senden']);
-  if ((st === 'ibs' || st === 'abnahme' || st === 'teilabn' || st === 'abn') && isPL) r.push(['erledigt', st === 'ibs' ? '✓ IBS abschließen' : '✓ Erledigt']);
+  if ((st === 'ibs' || st === 'abnahme' || st === 'teilabn' || st === 'abn') && isPL) r.push(['erledigt', st === 'ibs' ? '✓ Auftrag abschließen' : '✓ Erledigt']);
   if (isIbsDoneStatus(st) && isPL) r.push(['offen', 'Wieder öffnen']);
   return r;
 }
@@ -2536,7 +2559,7 @@ function ibsBody(o, forceKind = null) {
     const wipHTML = wipEnt.length ? `<div class="ent-tree"><div class="ent-list">${wipEnt.map(e => ibsWipEntryHTML(a, e)).join('')}</div></div>` : '';
     const allowedSt = ibsAllowedStatusKeys(a);
     const statusSel = allowedSt.length ? `<select class="ibs-st-sel" data-act="ibssetstatus" data-a="${a.id}" style="border-left:5px solid ${st[1]};color:${st[1]}" title="Status ändern">${allowedSt.map(sk => { const oSt = IBS_ST[sk] || [sk, '#64748b']; return `<option value="${sk}" style="color:${oSt[1]};font-weight:700"${sk === curSt ? ' selected' : ''}>■ ${esc(oSt[0])}</option>`; }).join('')}</select>` : '';
-    const acts = ibsActions(a).filter(([ak]) => ak !== 'bearb').map(([ak, lbl]) => ak === 'back' ? `<button class="btn ghost sm" data-act="ibsback" data-a="${a.id}">${lbl}</button>` : `<button class="btn ghost sm" data-act="ibsstep" data-a="${a.id}" data-s="${ak}">${lbl}</button>`).join('');
+    const acts = ibsActions(a).filter(([ak]) => ak !== 'bearb').map(([ak, lbl]) => ak === 'back' ? `<button class="btn ghost sm" data-act="ibsback" data-a="${a.id}">${lbl}</button>` : `<button class="btn sm${(ak === 'erledigt' && !isSt) ? ' ibs-close' : ' ghost'}" data-act="ibsstep" data-a="${a.id}" data-s="${ak}">${lbl}</button>`).join('');
     const multi = list.length > 1, isOpen = !multi || expandedIBS.has(a.id);
     const timeLine = isSt
       ? `<div class="sub" style="margin-top:4px">Eingang: <b>${a.ts ? fdate(a.ts) + ', ' + ftime(a.ts) + ' Uhr' : '–'}</b>${a.term ? ` · Termin: <b>${fdate(a.term)}</b>` : ''}${a.termEnd ? `–<b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b>`}</div>`
@@ -2703,6 +2726,9 @@ $('#ibsmemberadd').onclick = () => {
   addIbsMemberRow('', true, true);
 };
 
+const cusContact = pre => ({ tel: $('#' + pre + 'tel').value.trim(), email: $('#' + pre + 'mail').value.trim(), eq: $('#' + pre + 'eq').value.trim(), kontakt: $('#' + pre + 'kon').value.trim() });
+const cusContactErr = c => (c.email && !/^\S+@\S+\.\S+$/.test(c.email)) ? 'Bitte eine gültige E-Mail-Adresse eingeben.' : '';
+const setCusContact = (pre, o) => { $('#' + pre + 'tel').value = (o && o.tel) || ''; $('#' + pre + 'mail').value = (o && o.email) || ''; $('#' + pre + 'eq').value = (o && o.eq) || ''; $('#' + pre + 'kon').value = (o && o.kontakt) || ''; };
 async function geoLookup(addr) {
   const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent(addr));
   const d = await r.json(); return Array.isArray(d) ? d : [];
@@ -2734,12 +2760,14 @@ $('#nkteam').onchange = e => { if (e.target.value && TEAMS[e.target.value]) $('#
 $$('[data-nk]').forEach(btn => { btn.onclick = () => {
   const toIbs = btn.dataset.nk === 'ibs', inIbs = !$('#ibsmodal').hidden; if (toIbs === inIbs) return;
   if (toIbs) {
-    const v = { n:$('#cn').value, a:$('#ca').value, team:$('#cteam').value, reg:$('#creg').value };
+    const v = { n:$('#cn').value, a:$('#ca').value, team:$('#cteam').value, reg:$('#creg').value, c:cusContact('c') };
     $('#cmodal').hidden = true; openIbsModal(null, null, mode === 'war' ? 'stoerung' : 'ibs');
+    $('#nktel').value = v.c.tel; $('#nkmail').value = v.c.email; $('#nkeq').value = v.c.eq; $('#nkkon').value = v.c.kontakt;
     $('#nkn').value = v.n; $('#nka').value = v.a; $('#nkteam').value = v.team; $('#nkreg').value = v.reg;
   } else {
-    const v = { n:$('#nkn').value, a:$('#nka').value, team:$('#nkteam').value, reg:$('#nkreg').value };
+    const v = { n:$('#nkn').value, a:$('#nka').value, team:$('#nkteam').value, reg:$('#nkreg').value, c:cusContact('nk') };
     $('#ibsmodal').hidden = true; openCustomerModal(null, false);
+    $('#ctel').value = v.c.tel; $('#cmail').value = v.c.email; $('#ceq').value = v.c.eq; $('#ckon').value = v.c.kontakt;
     $('#cn').value = v.n; $('#ca').value = v.a; $('#cteam').value = v.team; $('#creg').value = v.reg;
   }
 }; });
@@ -2764,7 +2792,7 @@ function openIbsModal(oid, aid = null, forceKind = null) {
     $('#nkteam').innerHTML = teamOptionsHTML('', true);
     $('#nkreg').innerHTML = Object.keys(REGIONS).map(k => `<option value="${k}">${esc(REGIONS[k].name)} (${esc(REGIONS[k].short)})</option>`).join('');
     $('#nkreg').value = REGIONS[me.region] ? me.region : Object.keys(REGIONS)[0];
-    ['#nkn', '#nka', '#nkla', '#nklo'].forEach(q => { $(q).value = ''; }); nkGeoOk = false; nkFailed = '';
+    ['#nkn', '#nka', '#nkla', '#nklo', '#nktel', '#nkmail', '#nkeq', '#nkkon'].forEach(q => { $(q).value = ''; }); nkGeoOk = false; nkFailed = '';
   }
   ibsCtx = oid; ibsEditId = aid || null; { const ea = aid ? (S.ibs || []).find(v => v.id === aid) : null; ibsKind = ea ? kindOf(ea) : (forceKind || curKind()); applyIbsKindUI(); $('#ibsprio').value = (ea && ea.prio) || 'normal'; }
   $('#ibserr').textContent = ''; $('#ibscust').textContent = isNew ? (ibsKind === 'stoerung' ? 'Neuen Kunden anlegen und Störung erfassen.' : 'Kunde ohne Siemens-Wartung anlegen und IBS-Auftrag erstellen.') : o.n + ' · ' + o.a;
@@ -2815,6 +2843,7 @@ $('#ibssave').onclick = async () => {
   const eshare = Array.from($('#ibsesharelist').querySelectorAll('.ibs-eshare-inp')).map(i => i.value.trim()).filter(Boolean);
   const nkName = $('#nkn').value.trim(), nkAddr = $('#nka').value.trim();
   if (isNew && (!nkName || !nkAddr)) { er.textContent = 'Bitte Kunde / Objektname und Adresse ausfüllen.'; return; }
+  if (isNew) { const ce = cusContactErr(cusContact('nk')); if (ce) { er.textContent = ce; return; } }
   if (isNew && !addrComplete(nkAddr)) { er.textContent = ADDR_MSG; return; }
   if (isNew) { const dp = addrDup(nkAddr, 0); if (dp) { er.textContent = dupMsg(dp); return; } }
   if (!title) { er.textContent = 'Bitte eine Bezeichnung angeben.'; return; }
@@ -2831,7 +2860,7 @@ $('#ibssave').onclick = async () => {
     if (!Number.isFinite(la) || !Number.isFinite(lo)) { er.textContent = 'Bitte gültige Koordinaten eingeben.'; return; }
     const team = $('#nkteam').value || '';
     S.obj = S.obj || []; S.oseq = Math.max(1000 + (S.oseq || 0), ...S.obj.map(v => v.id)) - 1000 + 1; const nid = 1000 + S.oseq;
-    S.obj.push({ id:nid, n:nkName, a:nkAddr, la, lo, eq:'', region: team ? teamRegion(team) : $('#nkreg').value, team, unassigned:true, cs:[], pl: me.u });
+    const nkc = cusContact('nk'); S.obj.push({ id:nid, n:nkName, a:nkAddr, la, lo, eq:nkc.eq, tel:nkc.tel, email:nkc.email, kontakt:nkc.kontakt, region: team ? teamRegion(team) : $('#nkreg').value, team, unassigned:true, cs:[], pl: me.u });
     syncObj(); o = byId(nid); ibsCtx = nid;
     emitCustomerNotifs(nid, { prevTeam:'', prevLeads:new Set(), prevTechItems:new Map() });
   }
@@ -3018,12 +3047,12 @@ function openCustomerModal(oid = null, jumpAddBma = false) {
   $('#creg').innerHTML = Object.keys(REGIONS).map(k => `<option value="${k}">${esc(REGIONS[k].name)} (${esc(REGIONS[k].short)})</option>`).join(''); $('#citems').innerHTML = ''; $('#cerr').textContent = '';
   if (oid) {
     const o = byId(oid); if (!o) return;
-    $('#ctitle').textContent = 'Kunde bearbeiten & Wartungsverträge verwalten'; $('#cn').value = o.n || ''; $('#cteam').value = o.team || ''; $('#creg').value = nreg(o.region); $('#ca').value = o.a || ''; $('#cla').value = Number(o.la).toFixed(4); $('#clo').value = Number(o.lo).toFixed(4);
+    $('#ctitle').textContent = 'Kunde bearbeiten & Wartungsverträge verwalten'; $('#cn').value = o.n || ''; $('#cteam').value = o.team || ''; $('#creg').value = nreg(o.region); $('#ca').value = o.a || ''; $('#cla').value = Number(o.la).toFixed(4); $('#clo').value = Number(o.lo).toFixed(4); setCusContact('c', o);
     const existing = itemsOf(o);
     if (existing.length) existing.forEach(x => addCItemRow({ id:x.id, cat:x.cat, bldg:x.bldg, name:x.name, contractNo:x.contractNo||'', eq:x.eq||'', asset:x.asset||'', email:x.email||'', tel:x.tel||'', ord:x.ord||{}, soll:isoll(x), interval:iiv(x), due:idue(x), ist:iist(x), tech:wOf(x).tech||'', repl:irepls(x) }));
     else if (!jumpAddBma && !(S.ibs || []).some(a => a.o === oid)) addCItemRow({ cat:'BMA' });
     if (jumpAddBma) { const nc = addCItemRow({ cat:'BMA' }); $('#cmodal').hidden = false; requestAnimationFrame(() => nc.scrollIntoView({ behavior:'smooth', block:'center' })); return; }
-  } else { $('#ctitle').textContent = 'Neuer Kunde mit Wartungsvertrag'; $('#cteam').value = ''; $('#creg').value = 'HH'; $('#cn').value = ''; $('#ca').value = ''; setCoordsForRegion('HH'); addCItemRow({ cat:'BMA' }); }
+  } else { $('#ctitle').textContent = 'Neuer Kunde mit Wartungsvertrag'; $('#cteam').value = ''; $('#creg').value = 'HH'; $('#cn').value = ''; $('#ca').value = ''; setCusContact('c', null); setCoordsForRegion('HH'); addCItemRow({ cat:'BMA' }); }
   $('#cmodal').hidden = false;
 }
 $('#newcusbtn').onclick = () => { if (mode === 'war') openCustomerModal(null, false); else openIbsModal(null, null, 'ibs'); };
@@ -3049,6 +3078,7 @@ $('#csave').onclick = async () => {
   if (!me || (!isAdm() && !(me.role === 'projektleiter' && !editCustId))) return;
   const n = $('#cn').value.trim(), a = $('#ca').value.trim(), team = $('#cteam').value || '', region = team ? teamRegion(team) : $('#creg').value, er = $('#cerr');
   if (!n || !a) { er.textContent = 'Bitte Kunde / Objektname und Adresse ausfüllen.'; return; }
+  { const ce = cusContactErr(cusContact('c')); if (ce) { er.textContent = ce; return; } }
   if (!addrComplete(a)) { er.textContent = ADDR_MSG; return; }
   { const dp = addrDup(a, editCustId || 0); if (dp) { er.textContent = dupMsg(dp); return; } }
   if (cSaving) return;
@@ -3082,7 +3112,7 @@ $('#csave').onclick = async () => {
   const cs = Array.from(new Set(parsedItems.map(x => x.cat))), firstEq = parsedItems.length ? parsedItems[0].eq : ''; let targetOid = editCustId;
   const anyExplicitTech = parsedItems.some(p => p.tech && USERS[p.tech]);
   if (targetOid) {
-    const patch = { n, a, la, lo, eq:firstEq, region, team, cs };
+    const cc = cusContact('c'), patch = { n, a, la, lo, eq:cc.eq || firstEq, tel:cc.tel, email:cc.email, kontakt:cc.kontakt, region, team, cs };
     if (anyExplicitTech) patch.unassigned = false;
     setCustomerFields(targetOid, patch);
     const keptIds = new Set(parsedItems.filter(p => p.iid).map(p => p.iid));
@@ -3094,7 +3124,7 @@ $('#csave').onclick = async () => {
     });
   } else {
     S.oseq = Math.max(1000 + (S.oseq || 0), ...S.obj.map(o => o.id)) - 1000 + 1; targetOid = 1000 + S.oseq;
-    S.obj.push({ id:targetOid, n, a, la, lo, eq:firstEq, region, team, unassigned:!anyExplicitTech, cs, pl: me.u });
+    const cc2 = cusContact('c'); S.obj.push({ id:targetOid, n, a, la, lo, eq:cc2.eq || firstEq, tel:cc2.tel, email:cc2.email, kontakt:cc2.kontakt, region, team, unassigned:!anyExplicitTech, cs, pl: me.u });
     parsedItems.forEach(p => { const nid = ++S.iseq; S.items.push({ id:nid, o:targetOid, cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, ord:p.ord, soll:p.soll, interval:p.interval, repl:p.repl }); S.wart[nid] = { due:p.due, ent:[], repl:p.repl, tech:p.tech || '' }; });
   }
   emitCustomerNotifs(targetOid, snap);
@@ -3113,7 +3143,7 @@ function openCustomerOrdersModal(oid, kind = 'ibs') {
   $('#coteam').innerHTML = teamOptionsHTML('', true);
   $('#coreg').innerHTML = Object.keys(REGIONS).map(rk => `<option value="${rk}">${esc(REGIONS[rk].name)} (${esc(REGIONS[rk].short)})</option>`).join('');
   $('#con').value = o.n || ''; $('#coteam').value = o.team || ''; $('#coreg').value = nreg(o.region);
-  $('#coa').value = o.a || ''; $('#cola').value = Number(o.la).toFixed(4); $('#colo').value = Number(o.lo).toFixed(4);
+  $('#coa').value = o.a || ''; $('#cola').value = Number(o.la).toFixed(4); $('#colo').value = Number(o.lo).toFixed(4); setCusContact('co', o);
   $('#con').readOnly = !canEditCus; $('#coteam').disabled = !canEditCus; $('#coreg').disabled = !canEditCus; $('#coa').readOnly = !canEditCus;
   $('#cogeo').hidden = !canEditCus; $('#cosave').hidden = !canEditCus; $('#codel').hidden = me.role !== 'admin';
   $('#coaddbtn').textContent = isSt ? '+ Neue Störung' : '+ Neuer IBS-Auftrag';
@@ -3177,6 +3207,7 @@ $('#cosave').onclick = async () => {
   if (!coCtx || !me || (me.role !== 'admin' && me.role !== 'projektleiter')) return;
   const n = $('#con').value.trim(), a = $('#coa').value.trim(), team = $('#coteam').value || '', region = team ? teamRegion(team) : $('#coreg').value, er = $('#coerr');
   if (!n || !a) { er.textContent = 'Bitte Kunde / Objektname und Adresse ausfüllen.'; return; }
+  { const ce = cusContactErr(cusContact('co')); if (ce) { er.textContent = ce; return; } }
   if (!addrComplete(a)) { er.textContent = ADDR_MSG; return; }
   { const dp = addrDup(a, coCtx.oid); if (dp) { er.textContent = dupMsg(dp); return; } }
   if (coSaving) return;
@@ -3190,7 +3221,7 @@ $('#cosave').onclick = async () => {
   const la = parseFloat($('#cola').value), lo = parseFloat($('#colo').value);
   if (!Number.isFinite(la) || !Number.isFinite(lo)) { er.textContent = 'Bitte Adresse prüfen.'; return; }
   const snap = snapshotCustomerAccess(coCtx.oid);
-  setCustomerFields(coCtx.oid, { n, a, la, lo, region, team });
+  const cco = cusContact('co'); setCustomerFields(coCtx.oid, { n, a, la, lo, region, team, eq:cco.eq, tel:cco.tel, email:cco.email, kontakt:cco.kontakt });
   emitCustomerNotifs(coCtx.oid, snap); save(); syncObj(); refresh(); toast('Kundendaten gespeichert.', true);
 };
 $('#codel').onclick = () => {
