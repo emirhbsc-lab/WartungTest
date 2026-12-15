@@ -100,6 +100,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .ent-sub{border:1px solid #bae6fd;border-left:3px solid #0284c7;border-radius:6px;padding:5px 7px;background:#f0f9ff;font-size:12px}
 .ent-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.ent-meta{color:var(--mut);font-size:12px;margin-top:2px;line-height:1.3}
 .ent-note{color:var(--ink);margin-top:2px;font-size:12px}.ent-btns{display:flex;gap:5px;margin-top:6px;align-items:center;flex-wrap:wrap}
+.acc-item.ibs-sel{background:#e3e9ec;border-color:#9fb0b8;box-shadow:0 0 0 1px #9fb0b8 inset}
+.pin-sel-w{position:relative;width:22px;height:22px}.pin-sel-w i{position:absolute;inset:4px;border-radius:50%;background:var(--c)}.pin-sel-w .pr{animation:ring 1.1s ease-out infinite}.pin-sel-w .pd{border:2px solid #fff;box-sizing:border-box;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .acc-item{border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:7px;background:var(--panel);margin-bottom:4px;overflow:hidden}
 .acc-item.st-over{border-left-color:#dc2626}.acc-item.st-urg{border-left-color:#f97316}.acc-item.st-soon{border-left-color:#eab308}
 .acc-item.st-ok{border-left-color:#16a34a}.acc-item.st-normal{border-left-color:#94a3b8;background:#f8fafc;opacity:.72}.acc-item.st-normal .acc-hd{background:#f8fafc;color:var(--mut)}.acc-item.st-normal .acc-hd .htitle{color:var(--mut)}.acc-item.st-overbooked{border-left-color:var(--red)}.acc-item.wip{border-left-color:#0284c7}
@@ -148,6 +150,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12px;display:flex;gap:8px 10px;flex-wrap:wrap;max-width:calc(100% - 60px);z-index:5}
 #legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 #mapwrap.map-dark,#mapwrap.map-dark #map,#mapwrap.map-dark .leaflet-container{background:#1a2028}
+.tgl{display:flex;align-items:center;gap:10px;margin:9px 0 3px;cursor:pointer;font-weight:600;font-size:14px}.tgl input{position:absolute;opacity:0;width:0;height:0}.tgl .sl{flex:0 0 42px;width:42px;height:24px;border-radius:99px;background:#cbd5e1;position:relative;transition:background .15s}.tgl .sl:after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}.tgl input:checked+.sl{background:#16a34a}.tgl input:checked+.sl:after{left:21px}.tgl input:focus-visible+.sl{outline:2px solid #007f86;outline-offset:2px}
 .lbl-inv{filter:invert(1) brightness(1.3) contrast(1.1)}
 #mapwrap.map-dark .lbl{background:rgba(19,34,43,.92);color:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 #mapwrap.map-dark .reg-lbl{background:rgba(19,34,43,.75)!important}
@@ -401,6 +404,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="three"><div><label for="epause">Pause (15/30/45/60)</label><select id="epause"><option value="0">Keine Pause</option><option value="15">15 Min.</option><option value="30">30 Min.</option><option value="45">45 Min.</option><option value="60">1 Std. (60 Min.)</option></select></div><div><label for="ep0">Pause von</label><input type="time" id="ep0"></div><div><label for="ep1">Pause bis</label><input type="time" id="ep1"></div></div>
 <div class="hint" id="esum" style="border:0;margin:5px 0 0;padding:0"></div><div class="warn-box" id="ewarn" hidden></div>
 <label for="enote">Kommentar *</label><textarea id="enote" rows="3" placeholder="Durchgeführte Arbeiten, Messwerte, Hinweise …"></textarea>
+<div id="estflags" hidden><label class="tgl"><input type="checkbox" id="etechsolved"><span class="sl"></span><span>Technisch gelöst</span></label><label class="tgl"><input type="checkbox" id="estdone"><span class="sl"></span><span>Störung erledigt</span></label><div class="hint" style="border:0;margin:2px 0 0;padding:0">Die Störung wird komplett geschlossen, wenn beides aktiv ist und die Buchung abgeschlossen wird. Ohne „Technisch gelöst“ bleibt sie offen – der nächste Techniker auf der Störung schließt sie.</div></div>
 <div class="comp-sec" id="ecompsec"><div class="comp-sec-hd"><span>Komponenten-Tausch (bei diesem Einsatz getauscht)</span><button type="button" class="btn ghost comp-plus" id="eaddcomp" title="Weitere getauschte Komponente hinzufügen">+</button></div><div id="ecExisting"></div><div class="comp-col-hd" id="ecManHd" hidden><span>Neue Komponente</span><span>Getauscht am</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list" id="ecManual"></div></div>
 <div class="err" id="eerr"></div>
 <div class="btns"><button class="btn ghost" id="ecancel">Abbrechen</button><button class="btn" id="esave">Speichern</button><button class="btn ok" id="esavefinish" hidden>✓ Speichern &amp; Abschließen</button></div>
@@ -1119,6 +1123,7 @@ function drawMap() {
   markers.forEach((r, id) => { if (!seen.has(id)) { layer.removeLayer(r.m); markers.delete(id); } });
   updateZoomClasses(); if (typeof drawPins === 'function') drawPins();
 }
+let selIbsId = null;
 const PIN_ZOOM = 16, pinLayer = L.layerGroup().addTo(lmap), PIN_COL = '#14b8a6';
 let placing = null, placeGhost = null, placeLine = null;
 function pinList() {
@@ -1140,7 +1145,9 @@ function drawPins() {
   pinLayer.clearLayers(); if (!placing && lmap.getZoom() < PIN_ZOOM) return;
   pinList().forEach(p => {
     L.polyline([[p.o.la, p.o.lo], [p.pos.la, p.pos.lo]], { color: PIN_COL, weight: 1, opacity: .85, interactive: false }).addTo(pinLayer);
-    L.circleMarker([p.pos.la, p.pos.lo], { radius: 6, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 1 }).bindTooltip(esc(p.label), { direction: 'top', offset: [0, -6] }).on('click', () => p.kind === 'ibs' ? focusIbsOrder(p.o.id, p.id) : focus(p.o.id, p.id)).addTo(pinLayer);
+    const isSelPin = p.kind === 'ibs' && p.id === selIbsId && sel === p.o.id, onClick = () => p.kind === 'ibs' ? focusIbsOrder(p.o.id, p.id) : focus(p.o.id, p.id);
+    if (isSelPin) L.marker([p.pos.la, p.pos.lo], { icon: L.divIcon({ className: '', html: `<div class="pin-sel-w" style="--c:${p.color}"><i class="pr"></i><i class="pd"></i></div>`, iconSize: [22, 22], iconAnchor: [11, 11] }), zIndexOffset: 1000 }).bindTooltip(esc(p.label), { direction: 'top', offset: [0, -8] }).on('click', onClick).addTo(pinLayer);
+    else L.circleMarker([p.pos.la, p.pos.lo], { radius: 6, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 1 }).bindTooltip(esc(p.label), { direction: 'top', offset: [0, -6] }).on('click', onClick).addTo(pinLayer);
   });
 }
 function pinTarget(k, id) {
@@ -1184,7 +1191,7 @@ function focus(id, openItemId = null, targetMode = null) {
 function focusIbsOrder(oid, aid) {
   const a = (S.ibs || []).find(v => v.id === aid), km = a && kindOf(a) === 'stoerung' ? 'stoerung' : 'ibs'; if (!a) { focus(oid, null, 'ibs'); return; }
   if (isIbsDoneStatus(a.status)) { focus(oid, null, km); openIbsAkte(aid); return; }
-  expandedIBS.clear(); expandedIBS.add(aid); ibsSubTab = 'list'; focus(oid, null, km);
+  expandedIBS.clear(); expandedIBS.add(aid); selIbsId = aid; ibsSubTab = 'list'; focus(oid, null, km); drawPins();
   setTimeout(() => { const el = document.querySelector(`#detail [data-act="ibstoggle"][data-a="${aid}"], #detail [data-act="ibsopen"][data-a="${aid}"]`); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 40);
 }
 function renderLegend() {
@@ -1348,7 +1355,7 @@ function techWartCusList(q) {
 function techIbsCusList(q, forceKind = null) {
   const list = [], k = forceKind || curKind();
   OBJ.forEach(o => {
-    const orders = (S.ibs || []).filter(a => a.o === o.id && kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || (seesAllIbs() && k === 'ibs'))); if (!orders.length) return;
+    const orders = (S.ibs || []).filter(a => a.o === o.id && kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || (seesAllIbs() && k === 'ibs' && !!q))); if (!orders.length) return;
     if (q) { const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q), mOrd = orders.some(a => [a.title, a.nr, a.eq, a.info].filter(Boolean).join(' ').toLowerCase().includes(q)); if (!mObj && !mOrd) return; }
     list.push({ o, orders: orders.slice().sort((a,b) => isIbsDoneStatus(a.status)-isIbsDoneStatus(b.status) || ((a.term || a.ts || 8.64e15) - (b.term || b.ts || 8.64e15))) });
   });
@@ -1421,7 +1428,7 @@ function renderHeute(q) {
 function renderReport() {
   const isDep = deputyLeads().length > 0, isPL = !!(me && me.role === 'projektleiter'), wips = visibleWipEntries();
   const wipBanner = wips.length ? `<div class="heu-card" style="margin-bottom:8px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><b>Meine laufenden Buchungen (${wips.length})</b><button type="button" class="btn xs" data-act="goheute">Zu Buchungen wechseln →</button></div><div class="heu-sub">${wips.slice(0,3).map(w => esc(w.o.n) + ' (' + esc(w.kind === 'ibs' ? (kindOf(w.a) === 'stoerung' ? 'Störung' : 'IBS') : w.x.cat) + ' · ' + fh(w.e.h) + ')').join(' · ')}</div></div>` : '';
-  const visibleIbs = (S.ibs || []).filter(a => { const o = byId(a.o); return o && (isTechRole(me.role) ? (isOnIbs(a, me.u) || isDeputyIbs(a) || (seesAllIbs() && kindOf(a) === 'ibs')) : isOwnRegion(o)); });
+  const visibleIbs = (S.ibs || []).filter(a => { const o = byId(a.o); return o && (isTechRole(me.role) ? (isOnIbs(a, me.u) || isDeputyIbs(a)) : isOwnRegion(o)); });
   const ibsS0 = visibleIbs.reduce((s, a) => s + ibsSoll(a), 0), ibsI0 = visibleIbs.reduce((s, a) => s + ibsIst(a), 0), ibsOpen = visibleIbs.filter(a => !isIbsDoneStatus(a.status)).length, ibsDone = visibleIbs.filter(a => isIbsDoneStatus(a.status)).length;
   if (isPL) {
     const byUser = new Map();
@@ -1666,7 +1673,7 @@ function renderDetail() {
   const subTabsBar = mode === 'war'
     ? `<div class="sub-tabs" style="margin:0 0 8px"><button type="button" class="${isWarTab ? 'on' : ''}" data-act="wardetailtab" data-t="war">Wartung (${warCnt})</button><button type="button" class="${isStoerTab ? 'on' : ''}" data-act="wardetailtab" data-t="stoerung">Störung (${stoerCnt})</button></div>`
     : '';
-  const canEditCus = me && (isWarTab ? me.role === 'admin' : isIbsManager(me));
+  const canEditCus = me && (isWarTab ? me.role === 'admin' : (isIbsManager(me) && canEditCusObj(o)));
   const adminBar = canEditCus ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap"><button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button>${isWarTab && me.role === 'admin' ? `<button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button>` : ''}</div>` : '';
   const teamBar = canChangeCusTeam(o) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', me.role === 'admin' || !o.team)}</select></div>` : '';
   const assignAllBar = (isWarTab && me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>
@@ -1946,7 +1953,7 @@ document.addEventListener('change', e => {
   const ibsStSel = e.target.closest('[data-act="ibssetstatus"]');
   if (ibsStSel) {
     const ab = (S.ibs || []).find(v => v.id === +ibsStSel.dataset.a);
-    if (ab && (isIbsManager(me) || isOnIbs(ab, me && me.u) || isDeputyIbs(ab))) ibsSetStatus(ab, ibsStSel.value);
+    if (ab && ((isIbsManager(me) && canEditCusObj(byId(ab.o))) || isOnIbs(ab, me && me.u) || isDeputyIbs(ab))) ibsSetStatus(ab, ibsStSel.value);
     return;
   }
   const tm = e.target.closest('[data-act="setcusteam"]');
@@ -1987,7 +1994,7 @@ document.addEventListener('click', e => {
   if (t === 'cattech') { openCatTechModal(+a.dataset.o); return; }
   if (t === 'pinset') { startPlacing(a.dataset.k, +a.dataset.id); return; }
   if (t === 'pinclear') { const tg = pinTarget(a.dataset.k, +a.dataset.id); if (tg && tg.rec.pos && confirm('Position auf der Karte entfernen?')) { delete tg.rec.pos; save(); refresh(); } return; }
-  if (t === 'ibstoggle') { const id = +a.dataset.a; if (expandedIBS.has(id)) expandedIBS.delete(id); else expandedIBS.add(id); renderDetail(); return; }
+  if (t === 'ibstoggle') { const id = +a.dataset.a; if (expandedIBS.has(id)) { expandedIBS.delete(id); if (selIbsId === id) selIbsId = null; } else { expandedIBS.add(id); selIbsId = id; } renderDetail(); drawPins(); return; }
   if (t === 'dmopen') { e.stopPropagation(); dmOpen(a.dataset.u); return; }
   if (t === 'dmhide') { e.stopPropagation(); dmHide(a.dataset.u); return; }
   if (t === 'opennotif') {
@@ -2056,7 +2063,7 @@ document.addEventListener('click', e => {
   else if (t === 'ibsdel') {
     const ab = (S.ibs || []).find(v => v.id === +a.dataset.a);
     const lbl = ab && kindOf(ab) === 'stoerung' ? 'Störung' : 'IBS-Auftrag';
-    if (ab && me && (me.role === 'admin' || me.role === 'projektleiter') && confirm(lbl + ' „' + ab.title + '“ wirklich löschen?')) {
+    if (ab && me && (me.role === 'admin' || (me.role === 'projektleiter' && canEditCusObj(byId(ab.o)))) && confirm(lbl + ' „' + ab.title + '“ wirklich löschen?')) {
       S.ibs = S.ibs.filter(v => v !== ab); if (ibsChatId === ab.id) { ibsChatId = null; $('#ibschatmodal').hidden = true; } save(); refresh();
     }
   }
@@ -2073,7 +2080,7 @@ document.addEventListener('click', e => {
   }
   else if (t === 'delibse') {
     if (!me) return; const aid = +a.dataset.a, eid = +a.dataset.eid, ab = ibsById(aid); if (!ab || !ab.ent) return;
-    const target = ab.ent.find(en => en.id === eid), ownWip = !!target && target.status === 'wip' && target.who === me.u, isMgr = isIbsManager(me) || isDeputyIbs(ab);
+    const target = ab.ent.find(en => en.id === eid), ownWip = !!target && target.status === 'wip' && target.who === me.u, isMgr = (isIbsManager(me) && canEditCusObj(byId(ab.o))) || isDeputyIbs(ab);
     if (!target || !canSeeEntry(target) || !(ownWip || isMgr) || !confirm(ownWip ? 'Diese Buchung (In Bearbeitung) wirklich löschen?' : 'Diesen Eintrag wirklich löschen?')) return;
     ab.ent = ab.ent.filter(en => en.id !== eid); if (wdCtx && wdCtx.kind === 'ibs' && wdCtx.id === aid && wdCtx.eid === eid) { wdCtx = null; $('#wdetailmodal').hidden = true; }
     save(); refresh(); toast('Eintrag gelöscht.', true);
@@ -2262,7 +2269,7 @@ function openEditModal(it, eid) {
     exWrap.appendChild(card);
   });
   $('#ecManual').innerHTML = ''; prevReplaced.forEach(rc => { if (!existingRepls.some(c => (rc.cid && rc.cid === c.id) || rc.name === c.name)) addEditManualCompRow(rc, false); });
-  syncEditManHeader(); $('#esavefinish').hidden = ent.status !== 'wip'; esum(); $('#emodal').hidden = false;
+  syncEditManHeader(); $('#estflags').hidden = true; $('#esavefinish').hidden = ent.status !== 'wip'; esum(); $('#emodal').hidden = false;
 }
 function openIbsEditModal(aid, eid) {
   const ab = ibsById(aid), o = ab && byId(ab.o), ent = ab && (ab.ent || []).find(e => e.id === eid);
@@ -2284,6 +2291,7 @@ function openIbsEditModal(aid, eid) {
   else if (pauseMin > 0) { $('#ep0').value = ''; $('#ep1').value = ''; handlePauseSelectChange($('#epause'), $('#ep0'), $('#ep1'), startMs, endMs); }
   else { $('#ep0').value = ''; $('#ep1').value = ''; }
   $('#enote').value = ent.note || ''; $('#eerr').textContent = '';
+  $('#estflags').hidden = !isSt; $('#etechsolved').checked = !!ent.techSolved; $('#estdone').checked = !!ent.stDone;
   $('#esavefinish').hidden = ent.status !== 'wip'; esum(); $('#emodal').hidden = false;
 }
 function esum() {
@@ -2351,11 +2359,18 @@ function commitEditPayload(p, finishNow) {
   if (!p) return;
   if (p.kind === 'ibs') {
     const isSt = kindOf(p.ab) === 'stoerung', tag = isSt ? 'Störung' : 'IBS';
-    p.ab.ent[p.idx] = Object.assign({}, p.ab.ent[p.idx], { who:p.u, d:p.w0, h:p.h, pause:p.pauseMin, tp0:p.tp0, tp1:p.tp1, fz:p.fz, tf0:p.f0, tw0:p.w0, tw1:p.w1, tf1:p.f1, note:p.nt, status:finishNow ? 'done' : p.ab.ent[p.idx].status });
-    if (finishNow && !(p.ab.ent || []).some(e => e.status === 'wip') && ['offen', 'ready', 'termin', 'bearb'].includes(p.ab.status || 'offen')) { p.ab.status = isSt ? 'erledigt' : 'ibs'; if (isSt) p.ab.doneAt = Date.now(); }
+    const old = p.ab.ent[p.idx], tSolved = isSt && $('#etechsolved').checked, sDone = isSt && $('#estdone').checked, newStatus = finishNow ? 'done' : old.status;
+    p.ab.ent[p.idx] = Object.assign({}, old, { who:p.u, d:p.w0, h:p.h, pause:p.pauseMin, tp0:p.tp0, tp1:p.tp1, fz:p.fz, tf0:p.f0, tw0:p.w0, tw1:p.w1, tf1:p.f1, note:p.nt, status:newStatus }, isSt ? { techSolved:tSolved, stDone:sDone } : {});
+    let stClosed = false;
+    if (newStatus === 'done' && ['offen', 'ready', 'termin', 'bearb'].includes(p.ab.status || 'offen')) {
+      if (isSt) { if (tSolved && sDone) { p.ab.status = 'erledigt'; p.ab.doneAt = Date.now(); stClosed = true; } }
+      else if (finishNow && !(p.ab.ent || []).some(e => e.status === 'wip')) p.ab.status = 'ibs';
+    }
     save(); pendingEditPayload = null; $('#cfinishmodal').hidden = true; $('#emodal').hidden = true; refresh();
     const overDiff = ibsSoll(p.ab) > 0 ? (ibsIst(p.ab) - ibsSoll(p.ab)) : 0;
     if (overDiff > 0.001) toast((finishNow ? 'Abgeschlossen' : 'Gespeichert') + ` – Warnung: ${tag} Soll-Stunden um +${fh(overDiff)} überschritten!`, false);
+    else if (stClosed) toast('Störung komplett abgeschlossen (technisch gelöst + erledigt).', true);
+    else if (isSt && finishNow) toast('Buchung abgeschlossen – die Störung bleibt offen' + (tSolved ? ' (nicht als „erledigt“ markiert).' : ' (nicht „Technisch gelöst“).'), true);
     else toast(finishNow ? `${tag}-Buchung abgeschlossen und in die Historie verschoben.` : 'Änderungen gespeichert.', true);
     return;
   }
@@ -2419,9 +2434,10 @@ $('#vsave').onclick = () => {
   const w = S.wart[x.id] = S.wart[x.id] || { due: addMonths(Date.now(), iiv(x)), ent: [] };
   w.repl = newRepl; setItemInterval(x, parseInt($('#viv').value, 10) || iiv(x)); save(); $('#vmodal').hidden = true; refresh(); toast('Änderungen für Vertrag ' + (x.contractNo || x.name) + ' gespeichert.', true);
 };
+const canEditCusObj = o => { if (!me || !o) return false; if (me.role !== 'projektleiter' || isApm()) return true; return isCustomerInPlScope(o) || isDeputyCustomer(o); };
 const isIbsManager = u => !!u && (u.role === 'admin' || u.role === 'projektleiter' || u.role === 'bauleiter' || u.role === 'lead');
 const canIbsCreate = () => isIbsManager(me);
-const canIbsManagePeople = a => isIbsManager(me) || (!!me && !!a && a.by === me.u);
+const canIbsManagePeople = a => { if (me && me.role === 'projektleiter' && a && !canEditCusObj(byId(a.o))) return false; return isIbsManager(me) || (!!me && !!a && a.by === me.u); };
 const curKind = () => mode === 'ibs' ? 'ibs' : 'stoerung';
 const modeWord = () => mode === 'ibs' ? 'IBS' : 'Störung';
 const ibsOf = (o, forceKind = null) => {
@@ -2429,17 +2445,16 @@ const ibsOf = (o, forceKind = null) => {
   return (S.ibs || []).filter(a => a.o === o.id && kindOf(a) === k && (!me || !isTechRole(me.role) || isOnIbs(a, me.u) || isDeputyIbs(a) || (seesAllIbs() && k === 'ibs'))).sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || ((a.abn && a.back ? a.abn : (a.term || a.ts || 8.64e15)) - (b.abn && b.back ? b.abn : (b.term || b.ts || 8.64e15))));
 };
 function ibsActions(a) {
-  const isDep = !!me && isDeputyIbs(a), isT = !!me && (isOnIbs(a, me.u) || isDep), isPL = isIbsManager(me) || isDep, st = a.status || 'offen', r = [];
+  const isDep = !!me && isDeputyIbs(a), isT = !!me && (isOnIbs(a, me.u) || isDep), isPL = (isIbsManager(me) && canEditCusObj(byId(a.o))) || isDep, st = a.status || 'offen', r = [];
   if (kindOf(a) === 'stoerung') { if (st === 'offen' && (isT || isPL)) r.push(['bearb', 'In Bearbeitung setzen']); if (st === 'bearb' && (isT || isPL)) r.push(['erledigt', '✓ Erledigt']); if (isIbsDoneStatus(st) && isPL) r.push(['bearb', 'Wieder öffnen']); return r; }
   if ((st === 'offen' || st === 'ready' || st === 'termin') && (isT || isPL)) r.push(['bearb', 'In Bearbeitung setzen']);
-  if ((st === 'bearb' || st === 'ibs_akt') && (isT || isPL)) r.push(['ibs', '✓ IBS erledigt']);
   if (st === 'ibs' && !a.back && isPL) r.push(['back', 'Zur Abnahme an Mitarbeiter senden']);
-  if ((st === 'ibs' || st === 'abnahme' || st === 'teilabn' || st === 'abn') && isPL) r.push(['erledigt', '✓ Erledigt']);
+  if ((st === 'ibs' || st === 'abnahme' || st === 'teilabn' || st === 'abn') && isPL) r.push(['erledigt', st === 'ibs' ? '✓ IBS abschließen' : '✓ Erledigt']);
   if (isIbsDoneStatus(st) && isPL) r.push(['offen', 'Wieder öffnen']);
   return r;
 }
 function ibsAllowedStatusKeys(a) {
-  if (isIbsManager(me) || (me && (isOnIbs(a, me.u) || isDeputyIbs(a)))) return kindOf(a) === 'stoerung' ? ['offen', 'bearb', 'erledigt', 'abgebr'] : IBS_ST_KEYS.slice();
+  if ((isIbsManager(me) && canEditCusObj(byId(a.o))) || (me && (isOnIbs(a, me.u) || isDeputyIbs(a)))) return kindOf(a) === 'stoerung' ? ['offen', 'bearb', 'erledigt', 'abgebr'] : IBS_ST_KEYS.slice();
   return [];
 }
 function visibleIbsHistEvents(o, forceKind = null) {
@@ -2481,8 +2496,8 @@ function openIbsAkte(aid) {
 <div class="rep-sec"><div class="rep-sec-t">${isSt ? 'Störung' : 'Auftrag'}</div><div class="rep-grid">${infoRows}</div>${a.info ? `<div style="margin-top:6px;white-space:pre-line;font-size:12.5px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12.5px"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}</div>
 <div class="rep-sec"><div class="rep-sec-t">Zusammenfassung</div><div class="rep-grid">${!isSt ? row('Soll', soll > 0 ? fh(soll) : '–') : ''}${row('Ist (gebucht)', '<b>' + fh(ist) + '</b>')}${(!isSt && soll > 0) ? row('Differenz', (ist > soll ? '+' : '') + fh(ist - soll)) : ''}${row('Buchungen', String(ents.length))}${row('Mitarbeiter', String(people.length))}${ents.length ? row('Zeitraum', fdate(ents[0].d) + ' – ' + fdate(ents[ents.length - 1].d)) : ''}</div></div>
 <div class="rep-sec"><div class="rep-sec-t">Stunden je Mitarbeiter</div>${people.length ? `<table style="width:100%;border-collapse:collapse"><tr><th style="${th}">Mitarbeiter</th><th style="${th}">Buchungen</th><th style="${th};text-align:right">Stunden</th></tr>${people.map(([u, r]) => `<tr><td style="${td}"><b>${esc(tnm(u))}</b>${isGhost(u) ? '' : ` <span style="color:var(--mut);font-size:12px">${esc(userPositionLabel(u))}</span>`}</td><td style="${td}">${r.n}</td><td style="${td};text-align:right">${fh(r.h)}</td></tr>`).join('')}<tr><td style="${td}"><b>Gesamt</b></td><td style="${td}">${ents.length}</td><td style="${td};text-align:right"><b>${fh(ist)}</b></td></tr></table>` : '<div class="empty">Keine Stunden gebucht.</div>'}</div>
-<div class="rep-sec"><div class="rep-sec-t">Was wurde gemacht (Buchungen)</div>${ents.length ? ents.map(e => `<div class="hist-card" data-act="openibshist" data-a="${a.id}" data-eid="${e.id}" style="border-left-color:${e.status === 'wip' ? '#0284c7' : '#16a34a'}"><div class="hist-top"><span class="htitle">${esc(tnm(e.who))} · ${fh(e.h)}</span>${e.status === 'wip' ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}<span class="htm">${fdate(e.d)}${e.tw0 && e.tw1 ? ', ' + ftime(e.tw0) + '–' + ftime(e.tw1) : ''} ›</span></div><div class="hist-sub" style="white-space:pre-line">${esc(e.note || '–')}</div></div>`).join('') : '<div class="empty">Keine Buchungen vorhanden.</div>'}</div>
-<div class="btns"><button class="btn ghost" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${(a.chat || []).length ? ' (' + a.chat.length + ')' : ''}</button>${me && isIbsManager(me) ? `<button class="btn ghost" data-act="akteedit" data-o="${o.id}" data-a="${a.id}">✎ Bearbeiten</button><button class="btn ghost" data-act="akteh" data-a="${a.id}">Stunden buchen</button><button class="btn ghost" data-act="akteopen" data-a="${a.id}">Wieder öffnen</button>` : ''}<button class="btn" id="aktecl">Schließen</button></div>`;
+<div class="rep-sec"><div class="rep-sec-t">Was wurde gemacht (Buchungen)</div>${ents.length ? ents.map(e => `<div class="hist-card" data-act="openibshist" data-a="${a.id}" data-eid="${e.id}" style="border-left-color:${e.status === 'wip' ? '#0284c7' : '#16a34a'}"><div class="hist-top"><span class="htitle">${esc(tnm(e.who))} · ${fh(e.h)}</span>${e.status === 'wip' ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}${e.techSolved ? '<span class="badge-done">Technisch gelöst</span>' : ''}${e.stDone ? '<span class="badge-done">Störung erledigt</span>' : ''}<span class="htm">${fdate(e.d)}${e.tw0 && e.tw1 ? ', ' + ftime(e.tw0) + '–' + ftime(e.tw1) : ''} ›</span></div><div class="hist-sub" style="white-space:pre-line">${esc(e.note || '–')}</div></div>`).join('') : '<div class="empty">Keine Buchungen vorhanden.</div>'}</div>
+<div class="btns"><button class="btn ghost" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${(a.chat || []).length ? ' (' + a.chat.length + ')' : ''}</button>${me && isIbsManager(me) && canEditCusObj(o) ? `<button class="btn ghost" data-act="akteedit" data-o="${o.id}" data-a="${a.id}">✎ Bearbeiten</button><button class="btn ghost" data-act="akteh" data-a="${a.id}">Stunden buchen</button><button class="btn ghost" data-act="akteopen" data-a="${a.id}">Wieder öffnen</button>` : ''}<button class="btn" id="aktecl">Schließen</button></div>`;
   $('#aktemodal').hidden = false;
   $('#aktecl').onclick = () => { $('#aktemodal').hidden = true; };
 }
@@ -2505,12 +2520,12 @@ function ibsBody(o, forceKind = null) {
   const k = forceKind || curKind(), isStMode = k === 'stoerung', list = ibsOf(o, k).filter(a => !isIbsDoneStatus(a.status)), ibsHistCount = ibsDoneList(o, k).length + visibleIbsHistEvents(o, k).filter(e => !isIbsDoneStatus(e.a.status)).length;
   const subNav = `<div class="sub-mini">${ibsSubTab==='his' ? `<button type="button" class="on" data-act="ibssub" data-t="list">← Zurück</button>` : `<button type="button" class="on" data-act="ibssub" data-t="his">🕒 Historie (${ibsHistCount})</button>`}</div>`;
   if (ibsSubTab === 'his') return subNav + ibsHistBody(o, k);
-  const add = canIbsCreate() ? `<button class="btn ok sm" data-act="ibsnew" data-o="${o.id}" data-k="${k}" style="margin-bottom:8px">+ ${isStMode ? 'Neue Störung' : 'Neuer IBS-Auftrag'}</button>` : '';
+  const add = (canIbsCreate() && canEditCusObj(o)) ? `<button class="btn ok sm" data-act="ibsnew" data-o="${o.id}" data-k="${k}" style="margin-bottom:8px">+ ${isStMode ? 'Neue Störung' : 'Neuer IBS-Auftrag'}</button>` : '';
   if (!list.length) return subNav + add + `<div class="empty" style="padding:18px 10px">${ibsDoneList(o, k).length ? (isStMode ? 'Keine offenen Störungen. Abgeschlossene finden Sie in der Historie.' : 'Keine offenen IBS-Aufträge. Abgeschlossene Aufträge finden Sie in der Historie.') : (isStMode ? 'Keine Störungen vorhanden.' : 'Keine IBS-Aufträge vorhanden.')}</div>`;
   return subNav + add + list.map(a => {
     const isSt = kindOf(a) === 'stoerung', rawSt = a.status || 'offen';
     const curSt = IBS_ST_KEYS.includes(rawSt) ? rawSt : (rawSt === 'verzug' || rawSt === 'behind' ? 'ibs_akt' : rawSt === 'teilabn' || rawSt === 'abn' ? 'abnahme' : rawSt === 'nichtnotw' ? 'abgebr' : 'offen');
-    const st = IBS_ST[curSt] || IBS_ST.offen, canDel = !!me && (me.role === 'admin' || me.role === 'projektleiter'), canMgr = canIbsManagePeople(a), isAssigned = !!me && (isOnIbs(a, me.u) || isDeputyIbs(a));
+    const st = IBS_ST[curSt] || IBS_ST.offen, canDel = !!me && (me.role === 'admin' || (me.role === 'projektleiter' && canEditCusObj(o))), canMgr = canIbsManagePeople(a), isAssigned = !!me && (isOnIbs(a, me.u) || isDeputyIbs(a));
     const mems = ibsMembers(a).filter(u => !isGhost(u)), links = isSt ? [] : ibsEshareLinks(a), chatCnt = (a.chat || []).length;
     const soll = isSt ? 0 : ibsSoll(a), ist = ibsIst(a), rest = ibsRest(a), overb = !isSt && ibsOverbooked(a), pct = soll > 0 ? Math.min(100, Math.round(ist / soll * 100)) : (ist > 0 ? 100 : 0);
     const wipEnt = ibsCurEnt(a).filter(e => e.status === 'wip').sort((p, q) => q.d - p.d), memChips = ibsMemberChipsHTML(a, mems);
@@ -2527,7 +2542,7 @@ function ibsBody(o, forceKind = null) {
       ? `<div class="sub" style="margin-top:4px">Eingang: <b>${a.ts ? fdate(a.ts) + ', ' + ftime(a.ts) + ' Uhr' : '–'}</b>${a.term ? ` · Termin: <b>${fdate(a.term)}</b>` : ''}${a.termEnd ? `–<b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b>`}</div>`
       : `<div class="sub" style="margin-top:4px">Termin: <b>${fdate(a.term)}</b>${a.termEnd ? ` · Enddatum: <b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b> (${esc(userPositionLabel(a.by))})`}</div>`;
     const eqLine = a.eq ? `<div class="kv" style="margin-top:4px;font-size:12px"><span>Equipment-Nr.:</span> <b>${esc(a.eq)}</b></div>` : '';
-    return `<div class="acc-item" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}<b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="${isSt ? 'Störung öffnen' : 'Auftrag öffnen'}">${esc(a.title)}</b>${(!isSt && a.nr) ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${(a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
+    return `<div class="acc-item${a.id === selIbsId ? ' ibs-sel' : ''}" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}<b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="${isSt ? 'Störung öffnen' : 'Auftrag öffnen'}">${esc(a.title)}</b>${(!isSt && a.nr) ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${(a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
 ${isOpen ? `${timeLine}${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
 ${memChips}${eqLine}${(!isSt && (a.bevoll || a.projekt || a.aussteller)) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
 ${(!isSt && a.file) ? `<div style="margin-top:6px"><a class="lnk" href="${a.file.data}" download="${esc(a.file.name)}" target="_blank" rel="noopener">📎 Bauauftrag: ${esc(a.file.name)}</a></div>` : ''}
@@ -2738,7 +2753,7 @@ function renderIbsFileCur(a, editable) {
     ? '<span style="color:var(--mut)">Bauauftrag wird beim Speichern gelöscht.</span> <button type="button" class="btn ghost sm" id="ibsfileundo" style="margin-left:6px">Rückgängig</button>'
     : `<a class="lnk" href="${a.file.data}" download="${esc(a.file.name)}" target="_blank" rel="noopener">📎 Aktueller Bauauftrag: ${esc(a.file.name)}</a>` + (editable && canDelBauauftrag() ? ' <button type="button" class="btn ghost sm" id="ibsfiledel" style="margin-left:8px;color:var(--red)">🗑 Löschen</button>' : '');
 }
-function applyIbsKindUI() { const st = ibsKind === 'stoerung'; ['#ibseshsec', '#ibsmeta', '#ibsfilewrap', '#ibsnrsrow'].forEach(q => { $(q).hidden = st; }); if (st) $('#ibsfilecur').hidden = true; $('#ibssttimewrap').hidden = !st; $('#ibsprowrap').hidden = !st; $('#ibstitle').placeholder = st ? 'z. B. Brandmelderzentrale Sammelstörung' : 'z. B. IBS BMA Neubau Gebäude C'; }
+function applyIbsKindUI() { const st = ibsKind === 'stoerung'; ['#ibseshsec', '#ibsmeta', '#ibsfilewrap', '#ibsnrsrow', '#ibstermrow'].forEach(q => { $(q).hidden = st; }); if (st) $('#ibsfilecur').hidden = true; $('#ibssttimewrap').hidden = !st; $('#ibsprowrap').hidden = !st; $('#ibstitle').placeholder = st ? 'z. B. Brandmelderzentrale Sammelstörung' : 'z. B. IBS BMA Neubau Gebäude C'; }
 function openIbsModal(oid, aid = null, forceKind = null) {
   const isNew = !oid && !aid, o = isNew ? null : byId(oid); if (!isNew && !o) return; if (isNew && !(isAdm() && canIbsCreate())) return;
   $('#ibsnewcus').hidden = !isNew;
@@ -3090,7 +3105,7 @@ $('#csave').onclick = async () => {
 let coCtx = null, coGeoAddr = '', coFailed = '', coSaving = false;
 if ($('#ibsmodal')) $('#ibsmodal').style.zIndex = '24';
 function openCustomerOrdersModal(oid, kind = 'ibs') {
-  const o = byId(oid); if (!o || !me || !isIbsManager(me)) return;
+  const o = byId(oid); if (!o || !me || !isIbsManager(me) || !canEditCusObj(o)) return;
   const k = kind === 'stoerung' ? 'stoerung' : 'ibs', isSt = k === 'stoerung', canEditCus = me.role === 'admin' || me.role === 'projektleiter';
   coCtx = { oid, kind: k }; coFailed = ''; coGeoAddr = (o.a || '').trim();
   $('#cotitle').textContent = isSt ? 'Kunde & Störungen verwalten' : 'Kunde & IBS-Aufträge verwalten';
@@ -3102,7 +3117,7 @@ function openCustomerOrdersModal(oid, kind = 'ibs') {
   $('#con').readOnly = !canEditCus; $('#coteam').disabled = !canEditCus; $('#coreg').disabled = !canEditCus; $('#coa').readOnly = !canEditCus;
   $('#cogeo').hidden = !canEditCus; $('#cosave').hidden = !canEditCus; $('#codel').hidden = me.role !== 'admin';
   $('#coaddbtn').textContent = isSt ? '+ Neue Störung' : '+ Neuer IBS-Auftrag';
-  $('#coaddbtn').hidden = !canIbsCreate(); $('#coerr').textContent = '';
+  $('#coaddbtn').hidden = !(canIbsCreate() && canEditCusObj(o)); $('#coerr').textContent = '';
   renderCustomerOrdersList();
   $('#cusordersmodal').hidden = false;
 }
@@ -3114,7 +3129,7 @@ function renderCustomerOrdersList() {
     .sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || ((b.ts || 0) - (a.ts || 0)));
   $('#colistlbl').textContent = (isSt ? 'Störungen (' : 'IBS-Aufträge (') + orders.length + ')';
   if (!orders.length) { $('#colist').innerHTML = `<div class="empty">${isSt ? 'Noch keine Störungen bei diesem Kunden.' : 'Noch keine IBS-Aufträge bei diesem Kunden.'}</div>`; return; }
-  const canDel = me && (me.role === 'admin' || me.role === 'projektleiter');
+  const canDel = me && (me.role === 'admin' || (me.role === 'projektleiter' && canEditCusObj(o)));
   $('#colist').innerHTML = orders.map(a => {
     const rawSt = a.status || 'offen', st = IBS_ST[rawSt] || IBS_ST.offen;
     const mems = ibsMembers(a).filter(u => !isGhost(u)), memTxt = mems.length ? mems.map(tnm).join(', ') : '–';
