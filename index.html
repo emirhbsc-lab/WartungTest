@@ -1273,6 +1273,8 @@ function renderTree(q) {
   const nameHit = people.some(u => USERS[u].name.toLowerCase().includes(q));
   $('#list').innerHTML = (nameHit ? pHtml + cHtml : cHtml + pHtml) || '<div class="empty">Keine Treffer.</div>';
 }
+let teamViewMode = 'people';
+const expandedCustL = new Set(), collapsedCG = new Set();
 const expandedIBS = new Set(), expandedTL = new Set(), expandedTLC = new Set(), expandedCustInfo = new Set(), expandedTG = new Set(), collapsedTG = new Set();
 const leadTechs = () => techList().filter(u => { const mt = myTeams(); return mt.length ? !!(USERS[u].team && mt.includes(USERS[u].team)) : myRegions().indexOf(USERS[u].region) >= 0; }).sort((a, b) => USERS[a].name.localeCompare(USERS[b].name, 'de'));
 function viewTeamMembers(includeAllTeams = false) {
@@ -1300,6 +1302,47 @@ function ibsTeamItemsHTML(ibsList) {
     const isSt = kindOf(a) === 'stoerung', ist = IBS_ST[a.status || 'offen'] || IBS_ST.offen, hTxt = ibsIst(a) > 0 ? ' · ' + fh(ibsIst(a)) : '';
     const dTxt = isSt ? (a.ts ? fdate(a.ts) + ' ' + ftime(a.ts) : fdate(a.term)) : (fdate(a.term) + (a.termEnd ? '–' + fdate(a.termEnd) : ''));
     return `<div class="tl-item" style="background:var(--panel);border:1px solid var(--line);border-left:3px solid ${ist[1]};border-radius:6px;padding:5px 8px" data-act="openibs" data-o="${o.id}" data-a="${a.id}"><i class="tl-dot" style="background:${ist[1]}"></i><span class="pr">${isSt ? 'Störung' : 'IBS'}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.n)} · ${esc(a.title)}</span><span class="badge-ibs-st" style="margin-left:auto;${ibsBadgeStyle(ist[1])}">${esc(ist[0])}</span><span class="tl-d" style="margin-left:4px">${dTxt}${hTxt}</span></div>`;
+  }).join('');
+}
+
+function teamCustomersScope() {
+  if (!me) return [];
+  if (me.role === 'lead') { const ts = new Set(myTeams()), rs = new Set(myRegions()); return OBJ.filter(o => isCustomerInTeamsOrRegions(o, ts, rs)); }
+  return OBJ.slice();
+}
+function customerPeople(o) {
+  const m = new Map(), add = (u, note) => { if (!u || !USERS[u]) return; if (!m.has(u)) m.set(u, new Set()); if (note) m.get(u).add(note); };
+  const byTech = new Map(); itemsOf(o).forEach(x => { const t = itemTech(x); if (t) byTech.set(t, (byTech.get(t) || 0) + 1); });
+  byTech.forEach((n, t) => add(t, 'Wartung · ' + n + ' Vertr.'));
+  if (o.pl) add(o.pl, 'Kunde angelegt');
+  (S.ibs || []).filter(a => a.o === o.id).forEach(a => { const lbl = kindOf(a) === 'stoerung' ? 'Störung' : 'IBS', t = lbl + ': ' + a.title; if (a.by) add(a.by, t); ibsMembers(a).forEach(u => add(u, t)); });
+  return m;
+}
+const CUST_ROLE_RANK = { projektleiter:0, bauleiter:1, lead:2, inbetriebsetzer:3, tech:4 };
+function renderTeamCustomers(q) {
+  q = (q || '').toLowerCase();
+  let list = teamCustomersScope().map(o => ({ o, ppl: customerPeople(o) }));
+  if (q) list = list.filter(({ o, ppl }) => [o.n, o.a, o.eq, o.tel, o.email, o.kontakt, teamName(o.team)].filter(Boolean).join(' ').toLowerCase().includes(q) || Array.from(ppl.keys()).some(u => tnm(u).toLowerCase().includes(q)));
+  if (!list.length) { $('#list').innerHTML = '<div class="empty">' + (q ? 'Keine Treffer.' : 'Keine Kunden in Ihren Teams.') + '</div>'; return; }
+  const groups = new Map();
+  list.forEach(it => { const k = (it.o.team && TEAMS[it.o.team]) ? it.o.team : 'R:' + (it.o.region || ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(it); });
+  const myT = new Set(myTeams()), keys = Array.from(groups.keys()).sort((a, b) => { const ma = myT.has(a) ? 0 : 1, mb = myT.has(b) ? 0 : 1; if (ma !== mb) return ma - mb; return String(a).localeCompare(String(b), 'de', { numeric:true }); });
+  $('#list').innerHTML = keys.map(k => {
+    const grp = groups.get(k).sort((x, y) => x.o.n.localeCompare(y.o.n, 'de')), isTeam = !k.startsWith('R:'), label = isTeam ? teamFull(k) : 'Region ' + ((REGIONS[k.slice(2)] && REGIONS[k.slice(2)].name) || k.slice(2) || '–'), col = isTeam ? teamColor(k) : RC(k.slice(2));
+    const open = !!q || !collapsedCG.has(k);
+    let h = `<div class="region-hd" data-act="cgtoggle" data-t="${esc(k)}" style="border-left-color:${col}"><span class="caret">${open ? '▼' : '▶'}</span><span>${esc(label)}</span><span style="margin-left:auto;color:var(--mut);font-weight:600">${grp.length}</span></div>`;
+    if (!open) return h;
+    return h + grp.map(({ o, ppl }) => {
+      const isOpen = expandedCustL.has(o.id) || (!!q && list.length <= 3), ib = (S.ibs || []).filter(a => a.o === o.id), nW = itemsOf(o).length, nI = ib.filter(a => kindOf(a) === 'ibs').length, nS = ib.filter(a => kindOf(a) === 'stoerung').length;
+      const stat = [nW ? nW + ' Vertr.' : '', nI ? nI + ' IBS' : '', nS ? nS + ' Störung' : ''].filter(Boolean).join(' · ') || '–';
+      const fade = (!q && plLimited() && !(isCustomerInPlScope(o) || isDeputyCustomer(o))) ? ';opacity:.45' : '';
+      let body = '';
+      if (isOpen) {
+        const people = Array.from(ppl.entries()).sort((a, b) => ((CUST_ROLE_RANK[USERS[a[0]].role] ?? 9) - (CUST_ROLE_RANK[USERS[b[0]].role] ?? 9)) || tnm(a[0]).localeCompare(tnm(b[0]), 'de'));
+        body = people.length ? people.map(([u, notes]) => `<div class="tl-item" data-act="tlinfotoggle" data-u="${u}" style="padding:5px 9px;flex-wrap:wrap"><span style="font-weight:600">${esc(tnm(u))}</span><span class="urole">${esc(userPositionLabel(u))}</span><span style="margin-left:auto;font-size:11.5px;color:var(--mut)">${esc(teamName(USERS[u].team))}</span><div style="flex-basis:100%;font-size:11.5px;color:var(--mut)">${Array.from(notes).map(esc).join(' · ')}</div></div>${expandedUserInfo.has(u) ? techContactHTML(u) : ''}`).join('') : '<div class="empty" style="padding:6px 10px;font-size:12px">Noch keine Personen zugewiesen.</div>';
+      }
+      return `<div class="user-node" style="margin-bottom:4px${fade}"><div class="user-hd" data-act="custexp" data-o="${o.id}" style="border-left-color:${isTeam ? col : RC(o.region)}"><span class="caret">${isOpen ? '▼' : '▶'}</span><span class="uname">${esc(o.n)}</span><span class="ustat">${stat}</span><button type="button" class="btn ghost xs" data-act="fitemobj" data-o="${o.id}" title="Auf Karte zeigen">📍</button></div><div style="padding:0 10px 4px;font-size:12px;color:var(--mut)">${esc(o.a)}</div>${body}</div>`;
+    }).join('');
   }).join('');
 }
 function renderTeamTree(q) {
@@ -1385,7 +1428,7 @@ function techIbsCusList(q, forceKind = null) {
   return list.sort((a, b) => ((a.orders[0].term || a.orders[0].ts || 8.64e15) - (b.orders[0].term || b.orders[0].ts || 8.64e15)) || a.o.n.localeCompare(b.o.n, 'de'));
 }
 function renderCusList(q) {
-  if (me && !isTechRole(me.role)) { renderTeamTree(q); return; }
+  if (me && !isTechRole(me.role)) { if (teamViewMode === 'cust') renderTeamCustomers(q); else renderTeamTree(q); return; }
   const isOrderTab = (mode !== 'war') || techCusTab === 'stoerung';
   if (isOrderTab) {
     const k = (mode !== 'war') ? 'ibs' : 'stoerung';
@@ -1608,8 +1651,11 @@ function renderSide() {
   const q = (tabSearch[tab] || '').trim().toLowerCase(), tsBox = $('#techSubTabs');
   if (tsBox) {
     const showSub = !!(tab === 'cus' && me && isTechRole(me.role) && mode === 'war');
-    tsBox.hidden = !showSub;
-    if (showSub) {
+    const showTeamSub = !!(tab === 'cus' && me && !isTechRole(me.role));
+    tsBox.hidden = !(showSub || showTeamSub);
+    if (showTeamSub) {
+      tsBox.innerHTML = `<button type="button" class="${teamViewMode !== 'cust' ? 'on' : ''}" data-act="teamviewtab" data-t="people">Mitarbeiter (${viewTeamMembers(false).length})</button><button type="button" class="${teamViewMode === 'cust' ? 'on' : ''}" data-act="teamviewtab" data-t="cust">Kunden (${teamCustomersScope().length})</button>`;
+    } else if (showSub) {
       const wCnt = techWartCusList(q).length, sCnt = techIbsCusList(q, 'stoerung').length;
       tsBox.innerHTML = `<button type="button" class="${techCusTab!=='stoerung'?'on':''}" data-act="techcustab" data-t="war">Wartung (${wCnt})</button><button type="button" class="${techCusTab==='stoerung'?'on':''}" data-act="techcustab" data-t="stoerung">Störung (${sCnt})</button>`;
     }
@@ -2035,6 +2081,9 @@ document.addEventListener('click', e => {
   else if (t === 'warsub') { warSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
   else if (t === 'ibssub') { ibsSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
   else if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
+  else if (t === 'teamviewtab') { teamViewMode = a.dataset.t === 'cust' ? 'cust' : 'people'; renderSide(); }
+  else if (t === 'custexp') { const id = +a.dataset.o; if (expandedCustL.has(id)) expandedCustL.delete(id); else expandedCustL.add(id); renderSide(); }
+  else if (t === 'cgtoggle') { const k = a.dataset.t; if (collapsedCG.has(k)) collapsedCG.delete(k); else collapsedCG.add(k); renderSide(); }
   else if (t === 'tlinfotoggle') { const u = a.dataset.u; if (expandedUserInfo.has(u)) expandedUserInfo.delete(u); else expandedUserInfo.add(u); renderSide(); }
   else if (t === 'tgtoggle') { const k = a.dataset.t, one = $$('#list .region-hd').length === 1; if (one) { if (collapsedTG.has(k)) collapsedTG.delete(k); else collapsedTG.add(k); } else { if (expandedTG.has(k)) expandedTG.delete(k); else expandedTG.add(k); } renderSide(); }
   else if (t === 'tltoggle') {
