@@ -218,6 +218,9 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .ec-chk{display:flex;align-items:center;gap:7px;margin:0;cursor:pointer;font-size:12px;color:var(--ink);font-weight:600}.ec-chk input{width:auto;margin:0}
 .ec-meta{font-size:12px;color:var(--mut);font-weight:400;margin-left:auto}.ec-dates{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
 .ec-dates label{margin:0 0 2px;font-size:12px}.ec-dates input{background:#fff;padding:4px 6px;font-size:12px}
+.wpbox{width:min(760px,100%)}.wp-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 6px;padding-top:8px;border-top:1px solid var(--line)}.wp-hd b{font-size:12px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.3px}
+.wp-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.wp-row input{flex:1 1 130px;min-width:0}.wp-row input.wide{flex:3 1 260px}.wp-row .btn{flex:0 0 auto}.wp-empty{font-size:12px;color:var(--mut);padding:2px 2px 6px}
+@media(max-width:560px){#wpmodal .two,#wpmodal .three{grid-template-columns:1fr}}
 .rep-sec{margin-top:10px;padding-top:6px;border-top:1px solid var(--line)}.rep-sec-t{font-size:12px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.3px;margin-bottom:5px}
 .rep-grid{display:grid;grid-template-columns:150px 1fr;gap:3px 10px;font-size:12px}.rep-grid .rl{color:var(--mut);font-weight:600}.rep-grid .rv{color:var(--ink)}
 .rep-kom{background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:12px;white-space:pre-wrap}
@@ -423,6 +426,22 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="hint" style="border:0;margin:0;padding:0">Nach dem Abschließen wird der Einsatz in die <b>Historie</b> verschoben und kann von Technikern nicht mehr bearbeitet werden.</div>
 <div class="btns" style="margin-top:14px"><button type="button" class="btn ghost" id="cfno">Nein</button><button type="button" class="btn ok" id="cfyes">Ja</button></div>
 </div></div>
+<div id="wpmodal" class="ov" hidden style="z-index:35"><div class="lbox wpbox">
+<div class="brand" style="font-size:17px">Wartungsprotokoll erstellen</div><div class="hint" id="wpinfo" style="border:0;margin:4px 0 0;padding:0"></div>
+<div class="wp-hd" style="border-top:0;padding-top:0"><b>Kopfdaten (aus Kunde &amp; Wartungsvertrag)</b></div>
+<div class="two"><div><label for="wpKunde">Kunde</label><input id="wpKunde"></div><div><label for="wpStandort">Standort</label><input id="wpStandort"></div></div>
+<label for="wpAnlage">Anlage (EQ-Nr. – Bezeichnung)</label><input id="wpAnlage">
+<div class="two"><div><label for="wpVertrag">Vertragsnummer (Hauptvertrag)</label><input id="wpVertrag"></div><div><label for="wpQuartal">Wartungsquartal</label><input id="wpQuartal"></div></div>
+<div class="two"><div><label for="wpVon">Wartung von</label><input type="date" id="wpVon"></div><div><label for="wpBis">Wartung bis</label><input type="date" id="wpBis"></div></div>
+<div class="two"><div><label for="wpTech">Arbeit ausgeführt von</label><input id="wpTech"></div><div><label for="wpAnsp">Ansprechpartner Kunde</label><input id="wpAnsp"></div></div>
+<div class="wp-hd"><b>3. Ergebnis zu Abweichungen</b><button type="button" class="btn xs" data-wpadd="abw" title="Abweichung hinzufügen">+</button></div><div id="wpAbw"></div>
+<div class="wp-hd"><b>5. Maßnahmenverfolgung</b><button type="button" class="btn xs" data-wpadd="mass" title="Maßnahme hinzufügen">+</button></div><div id="wpMass"></div>
+<div class="wp-hd"><b>6. Zusätzlich erbrachte, nicht vertraglich gedeckte Leistungen</b><button type="button" class="btn xs" data-wpadd="leist" title="Leistung hinzufügen">+</button></div><div id="wpLeist"></div>
+<div class="wp-hd"><b>7. Bestätigung (Auftragnehmer)</b></div>
+<div class="three"><div><label for="wpOrt">Ort / Region</label><input id="wpOrt"></div><div><label for="wpDat">Datum</label><input type="date" id="wpDat"></div><div><label for="wpName">Name</label><input id="wpName"></div></div>
+<datalist id="wpVerantw"><option value="Siemens"><option value="Kunde"><option value="Siemens / Kunde"></datalist><datalist id="wpStatusL"><option value="offen"><option value="in Bearbeitung"><option value="erledigt"></datalist>
+<div class="err" id="wperr"></div><div class="btns"><button class="btn ghost" id="wpcancel">Abbrechen</button><button class="btn ok" id="wpcreate">📄 Word-Datei erstellen</button></div>
+</div></div>
 <div id="vmodal" class="ov" hidden><div class="lbox vbox">
 <button class="x" id="vxclose">×</button><div class="brand" style="font-size:16px">Wartungsvertrag &amp; Komponenten</div>
 <div id="vinfo" class="rep-sec" style="margin-top:8px"></div><div id="vord"></div>
@@ -541,6 +560,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
@@ -2624,16 +2644,138 @@ $('#vdonebtn').onclick = () => {
   const x2 = ALLI.find(v => v.id === vCtx); if (x2) renderVinfo(x2);
   toast('Wartung eingetragen. Nächste Fälligkeit: ' + fdate(nMs) + '.', true);
 };
-const PROTO_FILE = 'Wartungsprotokoll_Vorlage.docx';
-$('#vprotbtn').onclick = async () => {
-  const x = ALLI.find(v => v.id === vCtx); if (!x) return; const o = byId(x.o), er = $('#verr'), btn = $('#vprotbtn'); er.textContent = ''; btn.disabled = true;
+// ---- Wartungsprotokoll (Word-Vorlage ausfüllen) ----
+const PROTO_FILE = 'Wartungsprotokoll_Vorlage.docx', WP_W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+function wpBuildXml(xml, d, DP, XS) {
+  const doc = new DP().parseFromString(xml, 'application/xml'), W = WP_W, XMLNS = 'http://www.w3.org/XML/1998/namespace';
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('Vorlage konnte nicht gelesen werden.');
+  const kids = (el, n) => Array.prototype.filter.call(el.childNodes, c => c.nodeType === 1 && c.localName === n);
+  const all = (el, n) => Array.prototype.slice.call(el.getElementsByTagNameNS(W, n));
+  const txt = el => all(el, 't').map(t => t.textContent).join('');
+  const mk = (n, a) => { const e = doc.createElementNS(W, 'w:' + n); if (a) Object.keys(a).forEach(k => e.setAttributeNS(W, 'w:' + k, a[k])); return e; };
+  const rpr = sz => { const p = mk('rPr'); if (sz) { p.appendChild(mk('color', { val:'000000' })); p.appendChild(mk('sz', { val:sz })); } p.appendChild(mk('lang', { val:'de-DE' })); return p; };
+  const run = (text, sz) => { const r = mk('r'); r.appendChild(rpr(sz)); const t = mk('t'); t.setAttributeNS(XMLNS, 'xml:space', 'preserve'); t.appendChild(doc.createTextNode(text)); r.appendChild(t); return r; };
+  const brRun = sz => { const r = mk('r'); r.appendChild(rpr(sz)); r.appendChild(mk('br')); return r; };
+  const setCell = (tc, text, sz) => {
+    const ps = kids(tc, 'p'); if (!ps.length) return; const p = ps[0];
+    ps.slice(1).forEach(x => tc.removeChild(x));
+    Array.prototype.slice.call(p.childNodes).forEach(c => { if (c.localName !== 'pPr') p.removeChild(c); });
+    String(text == null ? '' : text).split('\n').forEach((line, i) => { if (i) p.appendChild(brRun(sz)); if (line) p.appendChild(run(line, sz)); });
+  };
+  const body = doc.getElementsByTagNameNS(W, 'body')[0], tbls = kids(body, 'tbl'), rowsOf = t => kids(t, 'tr'), cellsOf = r => kids(r, 'tc');
+  const findTbl = f => tbls.filter(t => f(txt(rowsOf(t)[0] || t)))[0];
+  const clean = a => (a || []).filter(Boolean);
+  // Kopfdaten
+  const head = findTbl(t => t.indexOf('Zusammenfassung') === 0);
+  if (head) {
+    const map = { 'Kunde': d.kunde, 'Standort': d.standort, 'Anlage': d.anlage, 'Vertragsnummer': d.vertrag, 'Wartungszeitraum': d.zeitraum, 'Wartungsquartal': d.quartal, 'Arbeit ausgeführt von': d.techniker, 'Ansprechpartner Kunde': d.ansprech };
+    rowsOf(head).forEach(tr => { const cs = cellsOf(tr); cs.forEach((c, i) => { const lb = txt(c).trim(); if (Object.prototype.hasOwnProperty.call(map, lb) && cs[i + 1]) setCell(cs[i + 1], map[lb], '17'); }); });
+  }
+  // 3. Ergebnis zu Abweichungen: Aufzählung unter dem Einleitungssatz
+  const abw = clean((d.abw || []).map(x => String(x || '').trim()));
+  const anchor = kids(body, 'p').filter(p => txt(p).indexOf('Bei Abschluss der Wartung standen') === 0)[0];
+  if (anchor && abw.length) {
+    let ref = anchor;
+    abw.forEach(a => {
+      const p = mk('p'), pPr = mk('pPr'); pPr.appendChild(mk('pStyle', { val:'Aufzhlungszeichen' })); pPr.appendChild(mk('spacing', { after:'40' })); p.appendChild(pPr); p.appendChild(run(a, null));
+      body.insertBefore(p, ref.nextSibling); ref = p;
+    });
+  }
+  // 5. Maßnahmenverfolgung
+  const mass = (d.mass || []).filter(m => m && (m.m || m.v || m.z || m.s));
+  const tMass = findTbl(t => t.indexOf('Nr.') === 0 && t.indexOf('Maßnahme') > 0);
+  if (tMass && mass.length) {
+    const rows = rowsOf(tMass), tmpl = rows[1].cloneNode(true);
+    rows.slice(1).forEach(r => tMass.removeChild(r));
+    mass.forEach(m => { const r = tmpl.cloneNode(true), cs = cellsOf(r); [m.m, m.v, m.z, m.s].forEach((v, i) => { if (cs[i + 1]) setCell(cs[i + 1], v || '', null); }); tMass.appendChild(r); });
+  }
+  // 6. Zusätzlich erbrachte Leistungen
+  const leist = (d.leist || []).filter(l => l && (l.nr || l.bez || l.menge));
+  const tLeist = findTbl(t => t.indexOf('Nr.') === 0 && t.indexOf('Materialnummer') > 0);
+  if (tLeist && leist.length) {
+    const rows = rowsOf(tLeist), tmpl = rows[1].cloneNode(true);
+    rows.slice(1).forEach(r => tLeist.removeChild(r));
+    leist.forEach((l, i) => { const r = tmpl.cloneNode(true), cs = cellsOf(r); setCell(cs[0], String(i + 1), '17'); setCell(cs[1], l.nr || '____________________', '17'); setCell(cs[2], l.bez || '____________________________________________', '17'); setCell(cs[3], l.menge || '________', '17'); tLeist.appendChild(r); });
+  }
+  // 7. Bestätigung
+  const tConf = findTbl(t => t.indexOf('Für den Auftragnehmer') === 0), rConf = tConf && rowsOf(tConf)[1];
+  if (rConf) {
+    const cs = cellsOf(rConf), left = cs[0] && kids(cs[0], 'p')[0], right = cs[1] && kids(cs[1], 'p')[0];
+    if (left) {
+      const runs = kids(left, 'r'), ci = runs.findIndex(r => txt(r).indexOf('Ort, Datum') >= 0), at = ci > 0 ? runs[ci - 1] : runs[ci];
+      if (at) left.insertBefore(run([d.ort, d.datum, d.name].filter(Boolean).join(', '), '17'), at);
+    }
+    if (right && d.ort) kids(right, 'r').forEach(r => { all(r, 't').forEach(t => { if (t.textContent === 'Hamburg') t.textContent = d.ort; }); });
+  }
+  // letzter (leerer) Absatz nach der Tabelle: minimal klein, damit keine leere Seite am Ende entsteht
+  const lastP = kids(body, 'p').pop();
+  if (lastP && !txt(lastP).trim() && !all(lastP, 'drawing').length) {
+    let pp = kids(lastP, 'pPr')[0]; if (!pp) { pp = mk('pPr'); lastP.insertBefore(pp, lastP.firstChild); }
+    Array.prototype.slice.call(pp.childNodes).forEach(c => pp.removeChild(c));
+    pp.appendChild(mk('spacing', { before:'0', after:'0', line:'20', lineRule:'exact' }));
+    const rp = mk('rPr'); rp.appendChild(mk('sz', { val:'2' })); rp.appendChild(mk('lang', { val:'de-DE' })); pp.appendChild(rp);
+  }
+  const out = new XS().serializeToString(doc);
+  return out.indexOf('<?xml') === 0 ? out : '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + out;
+}
+async function wpBuildDocx(buf, d, outType) {
+  if (typeof JSZip === 'undefined') throw new Error('ZIP-Bibliothek nicht geladen (Internetverbindung prüfen).');
+  const zip = await JSZip.loadAsync(buf), f = zip.file('word/document.xml'); if (!f) throw new Error('Vorlage ist keine gültige Word-Datei.');
+  zip.file('word/document.xml', wpBuildXml(await f.async('string'), d, DOMParser, XMLSerializer), { createFolders: false });
+  return zip.generateAsync({ type: outType || 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+}
+
+let wpItem = null;
+const wpIso = t => { const d = new Date(t); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const wpDe = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
+const wpQuartal = iso => { const m = /^(\d{4})-(\d{2})/.exec(iso || ''); return m ? ['I', 'II', 'III', 'IV'][Math.floor((+m[2] - 1) / 3)] + '. Quartal ' + m[1] : ''; };
+function wpAddRow(kind, v) {
+  v = v || {}; const box = $('#wpAbw,#wpMass,#wpLeist'.split(',')[kind === 'abw' ? 0 : kind === 'mass' ? 1 : 2]), row = document.createElement('div'); row.className = 'wp-row'; row.dataset.k = kind;
+  const inp = (cls, ph, val, extra) => `<input class="${cls}" placeholder="${ph}" value="${esc(val || '')}"${extra || ''}>`;
+  row.innerHTML = kind === 'abw' ? inp('wide', 'z. B. Meldegruppe 12 (Treppenhaus Nord) in Abschaltung', v.t)
+    : kind === 'mass' ? inp('wide', 'Maßnahme', v.m) + inp('', 'Verantwortlich', v.v || 'Siemens', ' list="wpVerantw"') + inp('', 'Zieltermin', v.z) + inp('', 'Status', v.s || 'offen', ' list="wpStatusL"')
+    : inp('', 'Materialnummer', v.nr) + inp('wide', 'Bezeichnung / Leistung', v.bez) + inp('', 'Menge', v.menge);
+  row.insertAdjacentHTML('beforeend', '<button type="button" class="btn ghost xs" data-wpdel title="Zeile entfernen">×</button>');
+  box.appendChild(row); const f = row.querySelector('input'); if (f && !v.silent) f.focus();
+}
+function wpRows(kind) { return Array.from(document.querySelectorAll('#wpmodal .wp-row[data-k="' + kind + '"]')).map(r => Array.from(r.querySelectorAll('input')).map(i => i.value.trim())); }
+function openWpModal(x) {
+  const o = byId(x.o) || {}, w = wOf(x), cyc = (w.ent || []).filter(e => e && e.pd === w.due);
+  const starts = cyc.map(e => e.tw0 || e.d).filter(Boolean), ends = cyc.map(e => e.tw1 || e.d).filter(Boolean), today = wpIso(Date.now());
+  const von = starts.length ? wpIso(Math.min.apply(null, starts)) : today, bis = ends.length ? wpIso(Math.max.apply(null, ends)) : von;
+  const who = Array.from(new Set(cyc.map(e => e.who).filter(Boolean))).map(u => tnm(u)); if (!who.length && me) who.push(tnm(me.u));
+  const eq = String(x.eq || '').trim(), nm = String(x.name || '').trim();
+  wpItem = x; $('#wperr').textContent = ''; $('#wpAbw').innerHTML = ''; $('#wpMass').innerHTML = ''; $('#wpLeist').innerHTML = '';
+  $('#wpinfo').textContent = (o.n || '') + ' · ' + nm;
+  $('#wpKunde').value = o.n || ''; $('#wpStandort').value = o.a || ''; $('#wpAnlage').value = [eq, nm].filter(Boolean).join(' – ');
+  $('#wpVertrag').value = o.vnr || x.contractNo || ''; $('#wpVon').value = von; $('#wpBis').value = bis; $('#wpQuartal').value = wpQuartal(bis);
+  $('#wpTech').value = who.join(', '); $('#wpAnsp').value = o.kontakt || ((x.ord || {}).kontakt) || '';
+  $('#wpOrt').value = (REGIONS[o.region] && REGIONS[o.region].name) || ''; $('#wpDat').value = today; $('#wpName').value = me ? tnm(me.u) : '';
+  $('#wpmodal').hidden = false;
+}
+$('#vprotbtn').onclick = () => { const x = ALLI.find(v => v.id === vCtx); if (x) openWpModal(x); };
+$('#wpcancel').onclick = () => { $('#wpmodal').hidden = true; };
+$('#wpBis').addEventListener('change', () => { $('#wpQuartal').value = wpQuartal($('#wpBis').value); });
+$('#wpmodal').addEventListener('click', e => {
+  const add = e.target.closest('[data-wpadd]'), del = e.target.closest('[data-wpdel]');
+  if (add) wpAddRow(add.dataset.wpadd); else if (del) del.closest('.wp-row').remove();
+});
+$('#wpcreate').onclick = async () => {
+  const er = $('#wperr'), btn = $('#wpcreate'), x = wpItem; if (!x) return; er.textContent = ''; btn.disabled = true;
   try {
-    const r = await fetch(PROTO_FILE, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const blob = await r.blob(), safe = t => String(t || '').replace(/[^\wäöüÄÖÜß.\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
-    const name = ['Wartungsprotokoll', safe(o && o.n), safe(x.name), new Date().toISOString().slice(0, 10)].filter(Boolean).join('_') + '.docx';
+    const von = $('#wpVon').value, bis = $('#wpBis').value, zeitraum = von && bis && von !== bis ? wpDe(von) + ' – ' + wpDe(bis) : wpDe(bis || von);
+    const d = {
+      kunde: $('#wpKunde').value.trim(), standort: $('#wpStandort').value.trim(), anlage: $('#wpAnlage').value.trim(), vertrag: $('#wpVertrag').value.trim(),
+      zeitraum, quartal: $('#wpQuartal').value.trim(), techniker: $('#wpTech').value.trim(), ansprech: $('#wpAnsp').value.trim(),
+      abw: wpRows('abw').map(r => r[0]), mass: wpRows('mass').map(r => ({ m:r[0], v:r[1], z:r[2], s:r[3] })).filter(m => m.m || m.z),
+      leist: wpRows('leist').map(r => ({ nr:r[0], bez:r[1], menge:r[2] })), ort: $('#wpOrt').value.trim(), datum: wpDe($('#wpDat').value), name: $('#wpName').value.trim()
+    };
+    const r = await fetch(PROTO_FILE, { cache: 'no-cache' }); if (!r.ok) throw new Error('VORLAGE');
+    const blob = await wpBuildDocx(await r.arrayBuffer(), d), safe = t => String(t || '').replace(/[^\wäöüÄÖÜß.\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+    const name = ['Wartungsprotokoll', safe(d.kunde), safe(x.name), wpIso(Date.now())].filter(Boolean).join('_') + '.docx';
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast('Wartungsprotokoll-Vorlage heruntergeladen.', true);
-  } catch (e) { er.textContent = 'Vorlage „' + PROTO_FILE + '“ konnte nicht geladen werden. Bitte die Datei neben index.html hochladen.'; }
+    $('#wpmodal').hidden = true; toast('Wartungsprotokoll erstellt: ' + name, true);
+  } catch (e) { er.textContent = e && e.message === 'VORLAGE' ? 'Vorlage „' + PROTO_FILE + '“ nicht gefunden. Bitte die Datei im selben Ordner wie index.html hochladen.' : 'Fehler: ' + (e && e.message || e); }
   finally { btn.disabled = false; }
 };
 function openVertragModal(it) {
