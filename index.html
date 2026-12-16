@@ -156,6 +156,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12px;display:flex;gap:8px 10px;flex-wrap:wrap;max-width:calc(100% - 60px);z-index:5}
 #legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 #mapwrap.map-dark,#mapwrap.map-dark #map,#mapwrap.map-dark .leaflet-container{background:#1a2028}
+#ecsigPad{width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair}.tgl.off{opacity:.45;cursor:not-allowed}
 .tgl{display:flex;align-items:center;gap:10px;margin:9px 0 3px;cursor:pointer;font-weight:600;font-size:14px}.tgl input{position:absolute;opacity:0;width:0;height:0}.tgl .sl{flex:0 0 42px;width:42px;height:24px;border-radius:99px;background:#cbd5e1;position:relative;transition:background .15s}.tgl .sl:after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}.tgl input:checked+.sl{background:#16a34a}.tgl input:checked+.sl:after{left:21px}.tgl input:focus-visible+.sl{outline:2px solid #007f86;outline-offset:2px}
 .lbl-inv{filter:invert(1) brightness(1.3) contrast(1.1)}
 #mapwrap.map-dark .lbl{background:rgba(19,34,43,.92);color:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.6)}
@@ -414,7 +415,15 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="three"><div><label for="epause">Pause (15/30/45/60)</label><select id="epause"><option value="0">Keine Pause</option><option value="15">15 Min.</option><option value="30">30 Min.</option><option value="45">45 Min.</option><option value="60">1 Std. (60 Min.)</option></select></div><div><label for="ep0">Pause von</label><input type="time" id="ep0"></div><div><label for="ep1">Pause bis</label><input type="time" id="ep1"></div></div>
 <div class="hint" id="esum" style="border:0;margin:5px 0 0;padding:0"></div><div class="warn-box" id="ewarn" hidden></div>
 <label for="enote">Kommentar *</label><textarea id="enote" rows="3" placeholder="Durchgeführte Arbeiten, Messwerte, Hinweise …"></textarea>
-<div id="estflags" hidden><label class="tgl"><input type="checkbox" id="etechsolved"><span class="sl"></span><span>Technisch gelöst</span></label><label class="tgl"><input type="checkbox" id="estdone"><span class="sl"></span><span>Störung erledigt</span></label><div class="hint" style="border:0;margin:2px 0 0;padding:0">Die Störung wird komplett geschlossen, wenn beides aktiv ist und die Buchung abgeschlossen wird. Ohne „Technisch gelöst“ bleibt sie offen – der nächste Techniker auf der Störung schließt sie.</div></div>
+<div id="estflags" hidden>
+<div class="rep-sec-t" style="margin-top:10px">Kundenbestätigung</div>
+<label class="tgl"><input type="checkbox" id="ecsig"><span class="sl"></span><span>Kunde Unterschrift</span></label>
+<div id="ecsigBox" hidden><label for="ecsigName">Name des Unterzeichners (Druckschrift) *</label><input id="ecsigName" autocomplete="off" placeholder="Vor- und Nachname"><div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px"><label style="margin:0">Unterschrift *</label><button type="button" class="btn ghost xs" id="ecsigClr">Löschen</button></div><canvas id="ecsigPad"></canvas></div>
+<div id="ecAltBox"><label class="tgl"><input type="checkbox" id="ecnotonsite"><span class="sl"></span><span>Kunde nicht vor Ort</span></label><label class="tgl"><input type="checkbox" id="ecother"><span class="sl"></span><span>Anderer Grund</span></label><div id="ecotherBox" hidden><label for="ecotherTxt">Begründung (Anderer Grund) *</label><textarea id="ecotherTxt" rows="2" placeholder="Warum keine Unterschrift möglich ist …"></textarea></div></div>
+<div class="rep-sec-t" style="margin-top:12px">Störung abschließen</div>
+<label class="tgl"><input type="checkbox" id="etechsolved"><span class="sl"></span><span>Technisch gelöst</span></label><label class="tgl"><input type="checkbox" id="estdone"><span class="sl"></span><span>Störung erledigt</span></label>
+<div class="hint" id="ecflaghint" style="border:0;margin:2px 0 0;padding:0">„Technisch gelöst“ und „Störung erledigt“ sind erst nach der Kundenbestätigung möglich (Unterschrift, Kunde nicht vor Ort oder anderer Grund).</div>
+<div class="hint" style="border:0;margin:2px 0 0;padding:0">Die Störung wird komplett geschlossen, wenn beides aktiv ist und die Buchung abgeschlossen wird. Ohne „Technisch gelöst“ bleibt sie offen – der nächste Techniker auf der Störung schließt sie.</div></div>
 <div class="comp-sec" id="ecompsec"><div class="comp-sec-hd"><span>Komponenten-Tausch (bei diesem Einsatz getauscht)</span><button type="button" class="btn ghost comp-plus" id="eaddcomp" title="Weitere getauschte Komponente hinzufügen">+</button></div><div id="ecExisting"></div><div class="comp-col-hd" id="ecManHd" hidden><span>Neue Komponente</span><span>Getauscht am</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list" id="ecManual"></div></div>
 <div class="err" id="eerr"></div>
 <div class="btns"><button class="btn ghost" id="ecancel">Abbrechen</button><button class="btn" id="esave">Speichern</button><button class="btn ok" id="esavefinish" hidden>✓ Speichern &amp; Abschließen</button></div>
@@ -1940,7 +1949,7 @@ function refresh() {
   if (wdCtx && !$('#wdetailmodal').hidden) { if (wdCtx.kind === 'ibs') renderIbsWartDetailModal(wdCtx.id, wdCtx.eid); else renderWartDetailModal(wdCtx.id, wdCtx.eid); }
 }
 function toast(t, ok) { const e = document.createElement('div'); e.id = 'toast'; e.textContent = t; if (ok) e.style.background = 'var(--grn)'; document.body.appendChild(e); setTimeout(() => e.remove(), 5500); }
-$('#rreg').innerHTML = teamOptionsHTML('TOP_2_2', false);
+$('#rreg').innerHTML = teamOptionsHTML('', true);
 function setAuthTab(which) { const isIn = which === 'in'; $('#tabSignIn').className = isIn ? 'on' : ''; $('#tabSignUp').className = !isIn ? 'on' : ''; $('#signinPane').hidden = !isIn; $('#signupPane').hidden = isIn; $('#err').textContent = ''; $('#rerr').textContent = ''; $('#rok').textContent = ''; }
 $('#tabSignIn').onclick = () => setAuthTab('in'); $('#tabSignUp').onclick = () => setAuthTab('up');
 const AUTH_SCREENS = ['#login', '#pending', '#setpw', '#forgot', '#resetpw'];
@@ -2001,7 +2010,7 @@ async function login() {
 }
 async function registerUser() {
   $('#rerr').textContent = ''; $('#rok').textContent = ''; if (!USE_SUPABASE || !sb) { $('#rerr').textContent = 'Supabase ist nicht konfiguriert.'; return; }
-  const fname = $('#rfname').value.trim(), lname = $('#rlname').value.trim(), email = $('#remail').value.trim(), pw = $('#rpw').value, team = $('#rreg').value || 'TOP_2_2', region = teamRegion(team), specs = Array.from($$('.rspec:checked')).map(c => c.value);
+  const fname = $('#rfname').value.trim(), lname = $('#rlname').value.trim(), email = $('#remail').value.trim(), pw = $('#rpw').value, team = $('#rreg').value, region = team ? teamRegion(team) : '', specs = Array.from($$('.rspec:checked')).map(c => c.value);
   if (!fname || !lname || !email || pw.length < 6) { $('#rerr').textContent = 'Bitte Vorname, Nachname, E-Mail und Passwort (mind. 6 Zeichen) ausfüllen.'; return; }
   if (!team || !TEAMS[team]) { $('#rerr').textContent = 'Bitte ein Team auswählen.'; return; }
   const finalRegSpec = specs.concat('TEAM:' + team);
@@ -2502,6 +2511,41 @@ function openEditModal(it, eid) {
   $('#ecManual').innerHTML = ''; prevReplaced.forEach(rc => { if (!existingRepls.some(c => (rc.cid && rc.cid === c.id) || rc.name === c.name)) addEditManualCompRow(rc, false); });
   syncEditManHeader(); $('#estflags').hidden = true; $('#esavefinish').hidden = ent.status !== 'wip'; esum(); $('#emodal').hidden = false;
 }
+
+// ---- Störung: Kundenbestätigung (Unterschrift / nicht vor Ort / anderer Grund) ----
+let sigInk = false, sigDrawing = false, sigLast = null;
+function sigInit(png) {
+  const c = $('#ecsigPad'), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(240, c.parentElement.clientWidth || 300), h = 130;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.height = h + 'px';
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.lineWidth = 2.2; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#111'; sigInk = false;
+  if (png) { const im = new Image(); im.onload = () => { x.drawImage(im, 0, 0, w, h); sigInk = true; syncStFlagsUI(); }; im.src = png; }
+}
+function sigExport() { const o = document.createElement('canvas'); o.width = 480; o.height = 130; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 480, 130); x.drawImage($('#ecsigPad'), 0, 0, 480, 130); return o.toDataURL('image/png'); }
+function syncStFlagsUI() {
+  const sg = $('#ecsig').checked; let nv = $('#ecnotonsite').checked, ot = $('#ecother').checked;
+  if (sg) { nv = ot = false; $('#ecnotonsite').checked = false; $('#ecother').checked = false; }
+  $('#ecsigBox').hidden = !sg; $('#ecAltBox').hidden = sg; $('#ecotherBox').hidden = sg || !ot;
+  const ok = (sg && sigInk && !!$('#ecsigName').value.trim()) || (!sg && (nv || (ot && !!$('#ecotherTxt').value.trim())));
+  ['#etechsolved', '#estdone'].forEach(q => { const el = $(q); if (!ok) el.checked = false; el.disabled = !ok; el.closest('.tgl').classList.toggle('off', !ok); });
+  $('#ecflaghint').hidden = ok;
+}
+function stFlagsInit(ent) {
+  $('#ecsig').checked = !!ent.custSig; $('#ecsigName').value = (ent.custSig && ent.custSig.name) || '';
+  $('#ecnotonsite').checked = !!ent.kundeNichtVorOrt; $('#ecother').checked = !!ent.andererGrund; $('#ecotherTxt').value = ent.andererGrund || '';
+  $('#etechsolved').checked = !!ent.techSolved; $('#estdone').checked = !!ent.stDone; sigInk = false; syncStFlagsUI();
+  if (ent.custSig) sigInit(ent.custSig.png);
+}
+(() => {
+  const pad = $('#ecsigPad'), pt = e => { const r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); sigDrawing = true; sigLast = pt(e); try { pad.setPointerCapture(e.pointerId); } catch (x) {} const c = pad.getContext('2d'); c.beginPath(); c.moveTo(sigLast.x, sigLast.y); c.lineTo(sigLast.x + 0.01, sigLast.y); c.stroke(); sigInk = true; });
+  pad.addEventListener('pointermove', e => { if (!sigDrawing) return; const p = pt(e), c = pad.getContext('2d'); c.beginPath(); c.moveTo(sigLast.x, sigLast.y); c.lineTo(p.x, p.y); c.stroke(); sigLast = p; });
+  ['pointerup', 'pointercancel'].forEach(ev => pad.addEventListener(ev, () => { sigDrawing = false; syncStFlagsUI(); }));
+  $('#ecsig').addEventListener('change', () => { syncStFlagsUI(); if ($('#ecsig').checked) { sigInit(); syncStFlagsUI(); } else sigInk = false; });
+  $('#ecnotonsite').addEventListener('change', () => { if ($('#ecnotonsite').checked) $('#ecother').checked = false; syncStFlagsUI(); });
+  $('#ecother').addEventListener('change', () => { if ($('#ecother').checked) $('#ecnotonsite').checked = false; syncStFlagsUI(); });
+  $('#ecsigName').addEventListener('input', syncStFlagsUI); $('#ecotherTxt').addEventListener('input', syncStFlagsUI);
+  $('#ecsigClr').addEventListener('click', () => { sigInit(); syncStFlagsUI(); });
+})();
 function openIbsEditModal(aid, eid) {
   const ab = ibsById(aid), o = ab && byId(ab.o), ent = ab && (ab.ent || []).find(e => e.id === eid);
   if (!ab || !o || !ent || !canSeeEntry(ent)) return;
@@ -2522,8 +2566,9 @@ function openIbsEditModal(aid, eid) {
   else if (pauseMin > 0) { $('#ep0').value = ''; $('#ep1').value = ''; handlePauseSelectChange($('#epause'), $('#ep0'), $('#ep1'), startMs, endMs); }
   else { $('#ep0').value = ''; $('#ep1').value = ''; }
   $('#enote').value = ent.note || ''; $('#eerr').textContent = '';
-  $('#estflags').hidden = !isSt; $('#etechsolved').checked = !!ent.techSolved; $('#estdone').checked = !!ent.stDone;
+  $('#estflags').hidden = !isSt;
   $('#esavefinish').hidden = ent.status !== 'wip'; esum(); $('#emodal').hidden = false;
+  if (isSt) stFlagsInit(ent);
 }
 function esum() {
   const f0 = tv('#ef0'), w0 = tv('#ew0'), w1 = tv('#ew1'), f1 = tv('#ef1'), pi = parsePauseInputs($('#epause'), $('#ep0'), $('#ep1'), w0, w1);
@@ -2553,8 +2598,17 @@ function collectEditPayload() {
     const timeErr = validateTimes(f0, w0, w1, f1, pi); if (timeErr) { er.textContent = timeErr; return null; }
     const ovE = overlapMsg(u, w0, w1, ab.ent[idx].id, f0, f1); if (ovE) { er.textContent = ovE; return null; }
     if (!nt) { er.textContent = 'Bitte Kommentar eingeben.'; return null; }
+    let st = null;
+    if (kindOf(ab) === 'stoerung') {
+      const sg = $('#ecsig').checked, nv = !sg && $('#ecnotonsite').checked, ot = !sg && $('#ecother').checked, otTxt = $('#ecotherTxt').value.trim(), sName = $('#ecsigName').value.trim();
+      if (sg && !sigInk) { er.textContent = 'Bitte Unterschrift des Kunden einholen.'; return null; }
+      if (sg && !sName) { er.textContent = 'Bitte den Namen des Unterzeichners angeben.'; return null; }
+      if (ot && !otTxt) { er.textContent = 'Bitte bei „Anderer Grund“ eine Begründung eintragen.'; return null; }
+      if (($('#etechsolved').checked || $('#estdone').checked) && !(sg || nv || ot)) { er.textContent = 'Zum Abschließen bitte zuerst „Kunde Unterschrift“, „Kunde nicht vor Ort“ oder „Anderer Grund“ wählen.'; return null; }
+      st = { sg, png: sg ? sigExport() : '', sName, nv, ot, otTxt };
+    }
     const pauseMin = pi.pMin, h = Math.round(((w1 - w0 - pauseMin * 60000) / 3600000) * 100) / 100, fz = Math.round(((f0 ? w0-f0 : 0) + (f1 ? f1-w1 : 0)) / 3600000 * 100) / 100;
-    return { kind:'ibs', ab, idx, u, f0, w0, w1, f1, pauseMin, tp0:pi.tp0||0, tp1:pi.tp1||0, nt, h, fz };
+    return { kind:'ibs', ab, idx, u, f0, w0, w1, f1, pauseMin, tp0:pi.tp0||0, tp1:pi.tp1||0, nt, h, fz, st };
   }
   const x = ALLI.find(v => v.id === editCtx.id), w = x && S.wart[x.id], idx = w ? (w.ent || []).findIndex(e => e.id === editCtx.eid) : -1;
   if (idx < 0) return null;
@@ -2591,7 +2645,7 @@ function commitEditPayload(p, finishNow) {
   if (p.kind === 'ibs') {
     const isSt = kindOf(p.ab) === 'stoerung', tag = isSt ? 'Störung' : 'IBS';
     const old = p.ab.ent[p.idx], tSolved = isSt && $('#etechsolved').checked, sDone = isSt && $('#estdone').checked, newStatus = finishNow ? 'done' : old.status;
-    p.ab.ent[p.idx] = Object.assign({}, old, { who:p.u, d:p.w0, h:p.h, pause:p.pauseMin, tp0:p.tp0, tp1:p.tp1, fz:p.fz, tf0:p.f0, tw0:p.w0, tw1:p.w1, tf1:p.f1, note:p.nt, status:newStatus }, isSt ? { techSolved:tSolved, stDone:sDone } : {});
+    p.ab.ent[p.idx] = Object.assign({}, old, { who:p.u, d:p.w0, h:p.h, pause:p.pauseMin, tp0:p.tp0, tp1:p.tp1, fz:p.fz, tf0:p.f0, tw0:p.w0, tw1:p.w1, tf1:p.f1, note:p.nt, status:newStatus }, isSt ? { techSolved:tSolved, stDone:sDone, custSig: (p.st && p.st.sg) ? { png:p.st.png, name:p.st.sName, at:(old.custSig && old.custSig.at) || Date.now() } : null, kundeNichtVorOrt: !!(p.st && p.st.nv), andererGrund: (p.st && p.st.ot) ? p.st.otTxt : '' } : {});
     let stClosed = false;
     if (newStatus === 'done' && ['offen', 'ready', 'termin', 'bearb'].includes(p.ab.status || 'offen')) {
       if (isSt) { if (tSolved && sDone) { p.ab.status = 'erledigt'; p.ab.doneAt = Date.now(); stClosed = true; } }
@@ -2743,13 +2797,12 @@ function openWpModal(x) {
   const o = byId(x.o) || {}, w = wOf(x), cyc = (w.ent || []).filter(e => e && e.pd === w.due);
   const starts = cyc.map(e => e.tw0 || e.d).filter(Boolean), ends = cyc.map(e => e.tw1 || e.d).filter(Boolean), today = wpIso(Date.now());
   const von = starts.length ? wpIso(Math.min.apply(null, starts)) : today, bis = ends.length ? wpIso(Math.max.apply(null, ends)) : von;
-  const who = Array.from(new Set(cyc.map(e => e.who).filter(Boolean))).map(u => tnm(u)); if (!who.length && me) who.push(tnm(me.u));
-  const eq = String(x.eq || '').trim(), nm = String(x.name || '').trim();
+    const eq = String(x.eq || '').trim(), nm = String(x.name || '').trim();
   wpItem = x; $('#wperr').textContent = ''; $('#wpAbw').innerHTML = ''; $('#wpMass').innerHTML = ''; $('#wpLeist').innerHTML = '';
   $('#wpinfo').textContent = (o.n || '') + ' · ' + nm;
   $('#wpKunde').value = o.n || ''; $('#wpStandort').value = o.a || ''; $('#wpAnlage').value = [eq, nm].filter(Boolean).join(' – ');
   $('#wpVertrag').value = o.vnr || x.contractNo || ''; $('#wpVon').value = von; $('#wpBis').value = bis; $('#wpQuartal').value = wpQuartal(bis);
-  $('#wpTech').value = who.join(', '); $('#wpAnsp').value = o.kontakt || ((x.ord || {}).kontakt) || '';
+  $('#wpTech').value = me ? tnm(me.u) : ''; $('#wpAnsp').value = o.kontakt || ((x.ord || {}).kontakt) || '';
   $('#wpOrt').value = (REGIONS[o.region] && REGIONS[o.region].name) || ''; $('#wpDat').value = today; $('#wpName').value = me ? tnm(me.u) : '';
   $('#wpmodal').hidden = false;
 }
@@ -2861,7 +2914,7 @@ function openIbsAkte(aid) {
 <div class="rep-sec"><div class="rep-sec-t">${isSt ? 'Störung' : 'Auftrag'}</div><div class="rep-grid">${infoRows}</div>${a.info ? `<div style="margin-top:6px;white-space:pre-line;font-size:12.5px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12.5px"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}</div>
 <div class="rep-sec"><div class="rep-sec-t">Zusammenfassung</div><div class="rep-grid">${!isSt ? row('Soll', soll > 0 ? fh(soll) : '–') : ''}${row('Ist (gebucht)', '<b>' + fh(ist) + '</b>')}${(!isSt && soll > 0) ? row('Differenz', (ist > soll ? '+' : '') + fh(ist - soll)) : ''}${row('Buchungen', String(ents.length))}${row('Mitarbeiter', String(people.length))}${ents.length ? row('Zeitraum', fdate(ents[0].d) + ' – ' + fdate(ents[ents.length - 1].d)) : ''}</div></div>
 <div class="rep-sec"><div class="rep-sec-t">Stunden je Mitarbeiter</div>${people.length ? `<table style="width:100%;border-collapse:collapse"><tr><th style="${th}">Mitarbeiter</th><th style="${th}">Buchungen</th><th style="${th};text-align:right">Stunden</th></tr>${people.map(([u, r]) => `<tr><td style="${td}"><b>${esc(tnm(u))}</b>${isGhost(u) ? '' : ` <span style="color:var(--mut);font-size:12px">${esc(userPositionLabel(u))}</span>`}</td><td style="${td}">${r.n}</td><td style="${td};text-align:right">${fh(r.h)}</td></tr>`).join('')}<tr><td style="${td}"><b>Gesamt</b></td><td style="${td}">${ents.length}</td><td style="${td};text-align:right"><b>${fh(ist)}</b></td></tr></table>` : '<div class="empty">Keine Stunden gebucht.</div>'}</div>
-<div class="rep-sec"><div class="rep-sec-t">Was wurde gemacht (Buchungen)</div>${ents.length ? ents.map(e => `<div class="hist-card" data-act="openibshist" data-a="${a.id}" data-eid="${e.id}" style="border-left-color:${e.status === 'wip' ? '#0284c7' : '#16a34a'}"><div class="hist-top"><span class="htitle">${esc(tnm(e.who))} · ${fh(e.h)}</span>${e.status === 'wip' ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}${e.techSolved ? '<span class="badge-done">Technisch gelöst</span>' : ''}${e.stDone ? '<span class="badge-done">Störung erledigt</span>' : ''}<span class="htm">${fdate(e.d)}${e.tw0 && e.tw1 ? ', ' + ftime(e.tw0) + '–' + ftime(e.tw1) : ''} ›</span></div><div class="hist-sub" style="white-space:pre-line">${esc(e.note || '–')}</div></div>`).join('') : '<div class="empty">Keine Buchungen vorhanden.</div>'}</div>
+<div class="rep-sec"><div class="rep-sec-t">Was wurde gemacht (Buchungen)</div>${ents.length ? ents.map(e => `<div class="hist-card" data-act="openibshist" data-a="${a.id}" data-eid="${e.id}" style="border-left-color:${e.status === 'wip' ? '#0284c7' : '#16a34a'}"><div class="hist-top"><span class="htitle">${esc(tnm(e.who))} · ${fh(e.h)}</span>${e.status === 'wip' ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}${e.techSolved ? '<span class="badge-done">Technisch gelöst</span>' : ''}${e.stDone ? '<span class="badge-done">Störung erledigt</span>' : ''}${e.custSig ? '<span class="badge-done" title="Unterzeichner: ' + esc(e.custSig.name || '') + '">Kunde unterschrieben ✓</span>' : ''}${e.kundeNichtVorOrt ? '<span class="badge-wip">Kunde nicht vor Ort</span>' : ''}${e.andererGrund ? '<span class="badge-wip" title="' + esc(e.andererGrund) + '">Anderer Grund</span>' : ''}<span class="htm">${fdate(e.d)}${e.tw0 && e.tw1 ? ', ' + ftime(e.tw0) + '–' + ftime(e.tw1) : ''} ›</span></div><div class="hist-sub" style="white-space:pre-line">${esc(e.note || '–')}</div></div>`).join('') : '<div class="empty">Keine Buchungen vorhanden.</div>'}</div>
 <div class="btns"><button class="btn ghost" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${(a.chat || []).length ? ' (' + a.chat.length + ')' : ''}</button>${me && isIbsManager(me) && canEditCusObj(o) ? `<button class="btn ghost" data-act="akteedit" data-o="${o.id}" data-a="${a.id}">✎ Bearbeiten</button><button class="btn ghost" data-act="akteh" data-a="${a.id}">Stunden buchen</button><button class="btn ghost" data-act="akteopen" data-a="${a.id}">Wieder öffnen</button>` : ''}<button class="btn" id="aktecl">Schließen</button></div>`;
   $('#aktemodal').hidden = false;
   $('#aktecl').onclick = () => { $('#aktemodal').hidden = true; };
