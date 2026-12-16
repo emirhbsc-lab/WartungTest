@@ -65,6 +65,11 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .sub-mini button.on{background:var(--panel);color:var(--ink);border-color:var(--acc)}
 .sub-tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
 #searchbox{padding:6px 8px 0;display:flex;gap:5px;align-items:center}
+#filterPanel{margin:6px 8px 0;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 8px 8px}
+.flt-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:5px}.flt-row>b{font-size:11.5px;color:var(--mut);min-width:44px}
+.flt-chip{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;color:var(--mut);cursor:pointer}.flt-chip.on{background:#007f86;border-color:#007f86;color:#fff}
+#filterPanel select{padding:3px 6px;font-size:12px;border-radius:8px;max-width:190px}
+#fltBtn.on{background:#007f86;color:#fff;border-color:#007f86}
 #searchbox input{flex:1;min-width:0}
 #leadAllBtn{flex-shrink:0;padding:5px 9px;font-size:12px;white-space:nowrap}
 #leadAllBtn.off{background:var(--panel);color:var(--acc);border:1.5px solid var(--acc)}
@@ -355,7 +360,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="modebar" id="modebar"><button data-mode="war">Wartung/Störung</button><button data-mode="ibs">IBS</button></div>
 <div class="tabs"><button id="tWar">Suche</button><button id="tCus" class="on">Team</button><button id="tTeam" hidden>Team</button><button id="tHeu">Buchungen</button><button id="tChat">Chat</button></div>
 <div id="techSubTabs" class="tech-subtabs" hidden></div>
-<div id="searchbox"><input id="q" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"><button type="button" id="leadAllBtn" class="btn xs" hidden title="Alle Teammitglieder auf der Karte anzeigen">Alle</button><button type="button" id="plAllBtn" class="btn xs" hidden title="Alle Teams voll sichtbar (sonst 30 %)">Alle sichtbar</button></div>
+<div id="searchbox"><input id="q" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"><button type="button" id="fltBtn" class="btn xs" hidden title="Kunden filtern (Art, Status, Team)">⏷ Filter</button><button type="button" id="leadAllBtn" class="btn xs" hidden title="Alle Teammitglieder auf der Karte anzeigen">Alle</button><button type="button" id="plAllBtn" class="btn xs" hidden title="Alle Teams voll sichtbar (sonst 30 %)">Alle sichtbar</button></div>
+<div id="filterPanel" hidden></div>
 <div id="list"></div>
 </aside>
 <div id="mapwrap">
@@ -557,7 +563,7 @@ function stopSessionWatch() { if (sessionWatchTimer) { clearInterval(sessionWatc
 async function forceTimeoutLogout() {
   stopSessionWatch(); clearLoginTs();
   if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; try { await sb.auth.signOut(); } catch(e){} }
-  me = null; sel = null; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = '';
+  me = null; sel = null; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; resetFlt();
   if ($('#q')) $('#q').value = '';
   wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; ibsEditId = null; ibsChatId = null;
   expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); expandedUserInfo.clear();
@@ -723,6 +729,11 @@ function seed() {
 }
 
 function loadLocalState() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch(e){} return seed(); }
+
+const flt = { kind:'all', st:'all', team:'' };
+let fltOpen = false, _actCache = null;
+const fltActive = () => flt.kind !== 'all' || flt.st !== 'all' || !!flt.team;
+function resetFlt() { flt.kind = 'all'; flt.st = 'all'; flt.team = ''; fltOpen = false; }
 let S = loadLocalState(), OBJ = [], ALLI = [], me = null, tab = 'cus', techCusTab = 'war', warDetailTab = 'war', warSubTab = 'list', ibsSubTab = 'list', sel = null, mode = 'war', leadTechFilter = null;
 const tabSearch = { war:'', cus:'', team:'', heu:'', chat:'' };
 let hCtx = null, editCtx = null, pendingEditPayload = null, wdCtx = null, vCtx = 0, editCustId = null, rtChannels = [], ibsEditId = null, ibsChatId = null, activeChatMentions = [], mentionSelIdx = 0;
@@ -1137,8 +1148,10 @@ function iconFor(o) {
 }
 const markers = new Map(), lblText = o => o.n.replace('Siemens AG, ', 'Siemens ');
 function drawMap() {
-  const seen = new Set();
+  const seen = new Set(); _actCache = null;
+  const mapFlt = !!(me && !isTechRole(me.role) && fltActive());
   OBJ.forEach(o => {
+    if (mapFlt && !custPassesFilter(o)) return;
     seen.add(o.id); const st = markerState(o), sig = [st.mode, st.color, st.blink, sel === o.id, o.la, o.lo, o.n].join('|'); let r = markers.get(o.id);
     if (!r) { const m = L.marker([o.la, o.lo], { icon: iconFor(o), keyboard:false }).on('click', () => focus(o.id)).bindTooltip(esc(lblText(o)), { permanent:true, direction:'right', offset:[10,0], className:'lbl' }).addTo(layer); r = { m, sig:'' }; markers.set(o.id, r); }
     if (r.sig !== sig) { r.m.setIcon(iconFor(o)); r.m.setLatLng([o.la, o.lo]); r.m.setTooltipContent(esc(lblText(o))); r.m.setZIndexOffset(sel === o.id ? 1000 : st.mode === 'full' ? 500 : st.mode === 'faded' ? 200 : 0); r.sig = sig; }
@@ -1266,10 +1279,10 @@ function calHTML(u) {
 
 function renderTree(q) {
   if (!q && me && isTechRole(me.role)) { $('#list').innerHTML = `<div class="empty" style="padding:24px 12px"><b style="display:block;color:var(--ink);margin-bottom:5px">Suche</b>Geben Sie oben Kunde, Mitarbeiter, Adresse, Vertrag-Nr., EQ- oder Asset-Nr. ein.</div>`; return; }
-  const list = custListFor(q).slice(0, 60);
+  const fullList = custListFor(q).filter(o => custPassesFilter(o)), list = fullList.slice(0, 60); setFltCnt(fullList.length);
   const people = q ? Object.keys(USERS).filter(u => USERS[u] && memberMatches(u, q)).sort((x, y) => USERS[x].name.localeCompare(USERS[y].name, 'de')) : [];
   const pHtml = people.length ? `<div style="padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut)">Mitarbeiter (${people.length})</div>` + people.slice(0, 20).map(u => `<details class="user-node" style="margin-bottom:4px"><summary style="padding:7px 10px;cursor:pointer"><b>${esc(USERS[u].name)}</b> <span style="font-size:12px;color:var(--mut)">${esc(userPositionLabel(u))}</span></summary>${techContactHTML(u)}</details>`).join('') : '';
-  const cHtml = list.length ? (people.length ? '<div style="padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut)">Kunden</div>' : '') + custCardsHTML(list) : '';
+  const cHtml = list.length ? (people.length ? '<div style="padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut)">Kunden</div>' : '') + custCardsHTML(list) + (fullList.length > list.length ? `<div class="empty" style="padding:8px 10px;font-size:12px">${list.length} von ${fullList.length} Treffern angezeigt – Suche oder Filter verfeinern.</div>` : '') : '';
   const nameHit = people.some(u => USERS[u].name.toLowerCase().includes(q));
   $('#list').innerHTML = (nameHit ? pHtml + cHtml : cHtml + pHtml) || '<div class="empty">Keine Treffer.</div>';
 }
@@ -1321,9 +1334,10 @@ function customerPeople(o) {
 const CUST_ROLE_RANK = { projektleiter:0, bauleiter:1, lead:2, inbetriebsetzer:3, tech:4 };
 function renderTeamCustomers(q) {
   q = (q || '').toLowerCase();
-  let list = teamCustomersScope().map(o => ({ o, ppl: customerPeople(o) }));
+  let list = teamCustomersScope().filter(o => custPassesFilter(o)).map(o => ({ o, ppl: customerPeople(o) }));
   if (q) list = list.filter(({ o, ppl }) => [o.n, o.a, o.eq, o.tel, o.email, o.kontakt, teamName(o.team)].filter(Boolean).join(' ').toLowerCase().includes(q) || Array.from(ppl.keys()).some(u => tnm(u).toLowerCase().includes(q)));
-  if (!list.length) { $('#list').innerHTML = '<div class="empty">' + (q ? 'Keine Treffer.' : 'Keine Kunden in Ihren Teams.') + '</div>'; return; }
+  setFltCnt(list.length);
+  if (!list.length) { $('#list').innerHTML = '<div class="empty">' + ((q || fltActive()) ? 'Keine Treffer.' : 'Keine Kunden in Ihren Teams.') + '</div>'; return; }
   const groups = new Map();
   list.forEach(it => { const k = (it.o.team && TEAMS[it.o.team]) ? it.o.team : 'R:' + (it.o.region || ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(it); });
   const myT = new Set(myTeams()), keys = Array.from(groups.keys()).sort((a, b) => { const ma = myT.has(a) ? 0 : 1, mb = myT.has(b) ? 0 : 1; if (ma !== mb) return ma - mb; return String(a).localeCompare(String(b), 'de', { numeric:true }); });
@@ -1415,12 +1429,13 @@ function custListFor(q) {
     .sort((a,b) => { const ownDiff = (isOwnRegion(b)?1:0)-(isOwnRegion(a)?1:0); if (q && ownDiff !== 0) return ownDiff; const unDiff = (isCustomerUnassigned(a)?1:0)-(isCustomerUnassigned(b)?1:0); if (unDiff !== 0) return unDiff; return earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'); });
 }
 function techWartCusList(q) {
-  return OBJ.filter(o => (itemsOf(o).some(x => itemTech(x) === me.u) || isDeputyCustomer(o)) && (!q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))))
+  return OBJ.filter(o => (itemsOf(o).some(x => itemTech(x) === me.u) || isDeputyCustomer(o)) && custPassesFilter(o, 'war') && (!q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))))
     .sort((a, b) => earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'));
 }
 function techIbsCusList(q, forceKind = null) {
   const list = [], k = forceKind || curKind();
   OBJ.forEach(o => {
+    if (!custPassesFilter(o, k === 'stoerung' ? 'stoerung' : 'ibs')) return;
     const orders = (S.ibs || []).filter(a => a.o === o.id && kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || (seesAllIbs() && k === 'ibs' && !!q))); if (!orders.length) return;
     if (q) { const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q), mOrd = orders.some(a => [a.title, a.nr, a.eq, a.info].filter(Boolean).join(' ').toLowerCase().includes(q)); if (!mObj && !mOrd) return; }
     list.push({ o, orders: orders.slice().sort((a,b) => isIbsDoneStatus(a.status)-isIbsDoneStatus(b.status) || ((a.term || a.ts || 8.64e15) - (b.term || b.ts || 8.64e15))) });
@@ -1433,6 +1448,7 @@ function renderCusList(q) {
   if (isOrderTab) {
     const k = (mode !== 'war') ? 'ibs' : 'stoerung';
     const isSt = k === 'stoerung', ibsList = techIbsCusList(q, k);
+    setFltCnt(ibsList.length);
     if (!ibsList.length) { $('#list').innerHTML = '<div class="empty">' + (isSt ? 'Keine zugewiesenen Störungen.' : 'Keine zugewiesenen IBS-Aufträge.') + '</div>'; return; }
     $('#list').innerHTML = ibsList.map(({ o, orders }) => {
       const topSt = ibsStatusForList(orders);
@@ -1445,7 +1461,7 @@ function renderCusList(q) {
     }).join('');
     return;
   }
-  const warList = techWartCusList(q);
+  const warList = techWartCusList(q); setFltCnt(warList.length);
   if (!warList.length) { $('#list').innerHTML = '<div class="empty">Keine zugewiesenen Wartungs-Kunden.</div>'; return; }
   $('#list').innerHTML = custCardsHTML(warList);
 }
@@ -1641,11 +1657,53 @@ function renderTeamPeople(q) {
     h += `<div class="dm-sec" style="margin:8px 10px 4px">${esc(g)} (${list.length})</div>` + list.map(u => `<div class="dm-item" style="margin:0 6px"><div class="dm-av">${esc(dmInit(USERS[u].name))}</div><div class="dm-it-t"><div class="dm-it-n">${esc(USERS[u].name)}</div><div class="dm-it-s">${esc(userPositionLabel(u))}${USERS[u].team ? ' · ' + esc(teamName(USERS[u].team)) : ''}</div></div>${dmOn() ? `<button type="button" class="btn ghost xs" data-act="dmopen" data-u="${esc(u)}" title="Private Nachricht">💬 Chat</button>` : ''}</div>`).join(''); });
   $('#list').innerHTML = h.indexOf('dm-item') < 0 ? '<div class="empty">' + (q ? 'Keine Treffer.' : 'Keine Teammitglieder gefunden.') + '</div>' : h;
 }
+function techKundenCount() {
+  if (mode !== 'war') return techIbsCusList('', 'ibs').length;
+  const ids = new Set(); techWartCusList('').forEach(o => ids.add(o.id)); techIbsCusList('', 'stoerung').forEach(x => ids.add(x.o.id)); return ids.size;
+}
+
+function actOf(o) {
+  if (!_actCache) {
+    _actCache = new Map();
+    (S.ibs || []).forEach(a => { let r = _actCache.get(a.o); if (!r) { r = { stoerung:{ has:0, act:0 }, ibs:{ has:0, act:0 } }; _actCache.set(a.o, r); } const k = kindOf(a) === 'stoerung' ? 'stoerung' : 'ibs'; r[k].has++; if (!isIbsDoneStatus(a.status)) r[k].act++; });
+  }
+  const r = _actCache.get(o.id) || { stoerung:{ has:0, act:0 }, ibs:{ has:0, act:0 } }, its = itemsOf(o);
+  return { war:{ has: its.length > 0, act: its.some(x => wipEntriesCount(x) > 0 || ['over', 'urg'].includes(istate(x))) }, stoerung:{ has: r.stoerung.has > 0, act: r.stoerung.act > 0 }, ibs:{ has: r.ibs.has > 0, act: r.ibs.act > 0 } };
+}
+function custPassesFilter(o, forcedKind) {
+  if (!fltActive()) return true;
+  const isT = !!(me && isTechRole(me.role));
+  if (flt.team && !isT) { if (flt.team === '__none__' ? !!o.team : o.team !== flt.team) return false; }
+  const kind = forcedKind || (isT ? 'all' : flt.kind);
+  if (kind === 'all' && flt.st === 'all') return true;
+  const inf = actOf(o), ks = kind === 'all' ? ['war', 'stoerung', 'ibs'] : [kind];
+  const has = ks.some(k => inf[k].has), act = ks.some(k => inf[k].act);
+  if (kind !== 'all' && !has) return false;
+  if (flt.st === 'active') return act;
+  if (flt.st === 'done') return has && !act;
+  return true;
+}
+function fltAvailable() { if (!me) return false; if (tab === 'war') return true; if (tab === 'cus') return isTechRole(me.role) ? true : teamViewMode === 'cust'; return false; }
+function setFltCnt(n) { const el = $('#fltCnt'); if (el) el.textContent = n + (n === 1 ? ' Kunde' : ' Kunden'); }
+function renderFilterPanel() {
+  const btn = $('#fltBtn'), panel = $('#filterPanel'); if (!btn || !panel) return;
+  const avail = fltAvailable(), isT = !!(me && isTechRole(me.role));
+  const showBtn = avail || fltActive(); btn.hidden = !showBtn; btn.className = 'btn xs' + (fltActive() ? ' on' : ''); btn.textContent = (fltOpen ? '⏶' : '⏷') + ' Filter' + (fltActive() ? ' •' : '');
+  panel.hidden = !(showBtn && fltOpen); if (panel.hidden) return;
+  const chip = (grp, v, label, cur) => `<button type="button" class="flt-chip${cur === v ? ' on' : ''}" data-act="${grp}" data-v="${v}">${label}</button>`;
+  let h = '';
+  if (!isT) h += `<div class="flt-row"><b>Art</b>${chip('fltkind', 'all', 'Alle', flt.kind)}${chip('fltkind', 'war', 'Wartung', flt.kind)}${chip('fltkind', 'stoerung', 'Störung', flt.kind)}${chip('fltkind', 'ibs', 'IBS', flt.kind)}</div>`;
+  h += `<div class="flt-row" title="Aktiv = offene IBS/Störungen bzw. laufende oder fällige Wartung. Abgeschlossen = alles erledigt."><b>Status</b>${chip('fltst', 'all', 'Alle', flt.st)}${chip('fltst', 'active', 'Aktiv', flt.st)}${chip('fltst', 'done', 'Abgeschlossen', flt.st)}</div>`;
+  if (!isT) h += `<div class="flt-row"><b>Team</b><select id="fltTeam"><option value="">Alle Teams</option>${TEAM_KEYS.map(k => `<option value="${k}"${flt.team === k ? ' selected' : ''}>${esc(teamFull(k))}</option>`).join('')}<option value="__none__"${flt.team === '__none__' ? ' selected' : ''}>Ohne Team</option></select></div>`;
+  h += `<div class="flt-row" style="justify-content:space-between"><span id="fltCnt" style="font-size:12px;color:var(--mut);font-weight:700"></span>${fltActive() ? '<button type="button" class="btn ghost xs" data-act="fltreset">Zurücksetzen</button>' : ''}</div>`;
+  panel.innerHTML = h;
+}
 function renderSide() {
+  _actCache = null;
   $('#tWar').className = tab === 'war' ? 'on' : ''; $('#tCus').className = tab === 'cus' ? 'on' : ''; $('#tHeu').className = tab === 'heu' ? 'on' : ''; $('#tChat').className = tab === 'chat' ? 'on' : '';
   $$('#modebar button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   { const tt = $('#tTeam'), isT = !!(me && isTechRole(me.role)); tt.hidden = !isT; tt.className = tab === 'team' ? 'on' : ''; tt.textContent = 'Team'; if (!isT && tab === 'team') tab = 'cus'; }
-  $('#tWar').textContent = 'Suche'; $('#tCus').textContent = (me && !isTechRole(me.role)) ? 'Team (' + viewTeamMembers(false).length + ')' : 'Kunden (' + OBJ.filter(o => isOwnRegion(o)).length + ')';
+  $('#tWar').textContent = 'Suche'; $('#tCus').textContent = (me && !isTechRole(me.role)) ? 'Team (' + viewTeamMembers(false).length + ')' : 'Kunden (' + techKundenCount() + ')';
   $('#tHeu').textContent = 'Buchungen (' + visibleWipEntries().length + ')'; $('#tChat').innerHTML = 'Chat' + (dmUnreadTotal() ? '<span class="pill-cnt">' + dmUnreadTotal() + '</span>' : '');
   $('#q').placeholder = tab === 'chat' ? 'Person suchen (alle Teams) …' : tab === 'team' ? 'Mitarbeiter suchen (alle Teams) …' : (tab === 'cus' && me && !isTechRole(me.role)) ? 'Alle Teams: Name, Position, Team oder freie Wartung …' : (tab === 'war' ? 'Suchen: Kunde, Mitarbeiter, Adresse, Vertrag, EQ, Asset-Nr. …' : 'Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …');
   const q = (tabSearch[tab] || '').trim().toLowerCase(), tsBox = $('#techSubTabs');
@@ -1664,6 +1722,7 @@ function renderSide() {
   if (allBtn) { const isLead = !!(me && me.role === 'lead'); allBtn.hidden = !isLead; if (isLead) { allBtn.className = 'btn xs' + (leadTechFilter ? ' off' : ''); allBtn.textContent = leadTechFilter ? 'Alle ↺' : 'Alle'; } }
   const plBtn = $('#plAllBtn'); if (plBtn) { const isPL = !!(me && me.role === 'projektleiter' && !isApm()); plBtn.hidden = !isPL; plBtn.className = 'btn xs' + (plShowAll ? '' : ' off'); plBtn.textContent = plShowAll ? 'Alle sichtbar ✓' : 'Alle sichtbar'; }
   if ($('#q').value !== (tabSearch[tab] || '')) $('#q').value = tabSearch[tab] || '';
+  renderFilterPanel();
   if (tab === 'chat') renderChatTab(q); else if (tab === 'heu') renderHeute(q); else if (tab === 'team') renderTeamPeople(q); else if (tab === 'cus') renderCusList(q); else renderTree(q);
 }
 function timeChipsHTML(e) {
@@ -1793,7 +1852,7 @@ $('#tabSignIn').onclick = () => setAuthTab('in'); $('#tabSignUp').onclick = () =
 const AUTH_SCREENS = ['#login', '#pending', '#setpw', '#forgot', '#resetpw'];
 function showAuthScreen(id) { AUTH_SCREENS.forEach(x => { $(x).hidden = x !== id; }); $('#app').hidden = true; }
 function enterAppWithUser(userObj) {
-  me = userObj; leadTechFilter = null; warDetailTab = 'war'; warSubTab = 'list'; ibsSubTab = 'list'; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
+  me = userObj; leadTechFilter = null; warDetailTab = 'war'; warSubTab = 'list'; ibsSubTab = 'list'; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; resetFlt(); if ($('#q')) $('#q').value = '';
   AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge(); updateNotifBadge();
   startSessionWatch(userObj.u);
   const sInfo = getLoginTs();
@@ -1862,7 +1921,7 @@ $('#pendOut').onclick = async () => { stopSessionWatch(); clearLoginTs(); if (US
 $('#out').onclick = async () => {
   stopSessionWatch(); clearLoginTs();
   if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; await sb.auth.signOut(); }
-  me = null; sel = null; leadTechFilter = null; warDetailTab = 'war'; techCusTab = 'war'; warSubTab = 'list'; ibsSubTab = 'list'; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; if ($('#q')) $('#q').value = '';
+  me = null; sel = null; leadTechFilter = null; warDetailTab = 'war'; techCusTab = 'war'; warSubTab = 'list'; ibsSubTab = 'list'; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; resetFlt(); if ($('#q')) $('#q').value = '';
   wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; ibsEditId = null; ibsChatId = null; expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); expandedUserInfo.clear();
   ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal','#notifmodal','#ibsmodal','#ibsbmodal','#ibschatmodal','#cusordersmodal'].forEach(s => $(s).hidden = true);
   $('#notifbtn').hidden = true; dmReset(); $('#out').title = ''; showAuthScreen('#login'); $('#lp').value = '';
@@ -2081,6 +2140,9 @@ document.addEventListener('click', e => {
   else if (t === 'warsub') { warSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
   else if (t === 'ibssub') { ibsSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
   else if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
+  else if (t === 'fltkind') { flt.kind = a.dataset.v; refresh(); }
+  else if (t === 'fltst') { flt.st = a.dataset.v; refresh(); }
+  else if (t === 'fltreset') { resetFlt(); fltOpen = true; refresh(); }
   else if (t === 'teamviewtab') { teamViewMode = a.dataset.t === 'cust' ? 'cust' : 'people'; renderSide(); }
   else if (t === 'custexp') { const id = +a.dataset.o; if (expandedCustL.has(id)) expandedCustL.delete(id); else expandedCustL.add(id); renderSide(); }
   else if (t === 'cgtoggle') { const k = a.dataset.t; if (collapsedCG.has(k)) collapsedCG.delete(k); else collapsedCG.add(k); renderSide(); }
@@ -2170,6 +2232,8 @@ function switchTab(next) { tab = next; $('#q').value = tabSearch[tab] || ''; ren
 $('#tWar').onclick = () => switchTab('war'); $('#tCus').onclick = () => switchTab('cus'); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tChat').onclick = () => switchTab('chat');
 $('#modebar').onclick = e => { const b = e.target.closest('button[data-mode]'); if (!b || b.dataset.mode === mode) return; if (typeof stopPlacing === 'function') stopPlacing(); mode = b.dataset.mode; warDetailTab = 'war'; techCusTab = mode === 'war' ? 'war' : 'ibs'; ibsSubTab = 'list'; refresh(); };
 $('#q').oninput = () => { tabSearch[tab] = $('#q').value; renderSide(); };
+$('#fltBtn').onclick = () => { fltOpen = !fltOpen; renderSide(); };
+$('#filterPanel').addEventListener('change', e => { if (e.target.id === 'fltTeam') { flt.team = e.target.value; refresh(); } });
 $('#plAllBtn').onclick = () => { if (!me || me.role !== 'projektleiter') return; plShowAll = !plShowAll; refresh(); };
 $('#leadAllBtn').onclick = () => { if (!me || me.role !== 'lead') return; leadTechFilter = null; refresh(); };
 
