@@ -156,7 +156,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12px;display:flex;gap:8px 10px;flex-wrap:wrap;max-width:calc(100% - 60px);z-index:5}
 #legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 #mapwrap.map-dark,#mapwrap.map-dark #map,#mapwrap.map-dark .leaflet-container{background:#1a2028}
-#ecsigPad{width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair}.tgl.off{opacity:.45;cursor:not-allowed}
+#ecsigPad{width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair}.on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin:0 2px 0 7px;box-shadow:0 0 0 2px rgba(34,197,94,.25);vertical-align:middle}
+.tgl.off{opacity:.45;cursor:not-allowed}
 .tgl{display:flex;align-items:center;gap:10px;margin:9px 0 3px;cursor:pointer;font-weight:600;font-size:14px}.tgl input{position:absolute;opacity:0;width:0;height:0}.tgl .sl{flex:0 0 42px;width:42px;height:24px;border-radius:99px;background:#cbd5e1;position:relative;transition:background .15s}.tgl .sl:after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}.tgl input:checked+.sl{background:#16a34a}.tgl input:checked+.sl:after{left:21px}.tgl input:focus-visible+.sl{outline:2px solid #007f86;outline-offset:2px}
 .lbl-inv{filter:invert(1) brightness(1.3) contrast(1.1)}
 #mapwrap.map-dark .lbl{background:rgba(19,34,43,.92);color:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.6)}
@@ -591,7 +592,7 @@ function clearLoginTs() { try { localStorage.removeItem(LOGIN_TS_KEY); } catch(e
 function stopSessionWatch() { if (sessionWatchTimer) { clearInterval(sessionWatchTimer); sessionWatchTimer = null; } }
 async function forceTimeoutLogout() {
   stopSessionWatch(); clearLoginTs();
-  if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; try { await sb.auth.signOut(); } catch(e){} }
+  if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; onlineSet = new Set(); try { await sb.auth.signOut(); } catch(e){} }
   me = null; sel = null; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; resetFlt();
   if ($('#q')) $('#q').value = '';
   wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; ibsEditId = null; ibsChatId = null;
@@ -765,6 +766,9 @@ const fltActive = () => flt.kind !== 'all' || flt.st !== 'all' || !!flt.team;
 function resetFlt() { flt.kind = 'all'; flt.st = 'all'; flt.team = ''; fltOpen = false; }
 let S = loadLocalState(), OBJ = [], ALLI = [], me = null, tab = 'cus', techCusTab = 'war', warDetailTab = 'war', warSubTab = 'list', ibsSubTab = 'list', sel = null, mode = 'war', leadTechFilter = null;
 const tabSearch = { war:'', cus:'', team:'', heu:'', chat:'' };
+let onlineSet = new Set(), _presT = null;
+const onlineDot = u => (me && me.role === 'admin' && onlineSet.has(String(u))) ? '<span class="on-dot" title="online"></span>' : '';
+function presRender() { if (!me || me.role !== 'admin') return; clearTimeout(_presT); _presT = setTimeout(() => { const b = $('#usersbtn'); if (b) b.title = 'Benutzer & Freigaben · ' + onlineSet.size + ' online'; renderSide(); if (!$('#usersmodal').hidden) renderUsersModal(); }, 400); }
 let hCtx = null, editCtx = null, pendingEditPayload = null, wdCtx = null, vCtx = 0, editCustId = null, rtChannels = [], ibsEditId = null, ibsChatId = null, activeChatMentions = [], mentionSelIdx = 0;
 const expandedU = new Set(), expandedCat = new Set(), detailClosedCats = new Set(), expandedDetailItems = new Set(), closedHeuteCats = new Set(), expandedUserCards = new Set(), expandedUserInfo = new Set(), expandedIbsMembers = new Set();
 
@@ -918,9 +922,9 @@ function renderNotifModal() {
     return `<div class="notif-item${n.read ? '' : ' unread'}" data-act="opennotif" data-nid="${n.id}"><div class="notif-top"><span class="${bCls}">${bTxt}</span>${n.read ? '' : '<span class="badge-wip">Neu</span>'}<span class="notif-tm">${fdate(n.ts)} · ${ftime(n.ts)}</span></div><div class="notif-sub">${esc(n.sub)}</div></div>`;
   }).join('');
 }
-function setupRealtime() {
+function setupRealtime(uid) {
   if (!USE_SUPABASE || !sb) return;
-  rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = [];
+  rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; onlineSet = new Set();
   const chState = sb.channel('rt-app-state').on('postgres_changes', { event: '*', schema: 'public', table: 'app_state', filter: 'id=eq.main' }, payload => {
     if (payload.new && payload.new.data) { S = payload.new.data; _syncSnap = snapState(S); _snapSeq++; applyDepsFromState(); refresh(); }
   }).subscribe();
@@ -929,6 +933,13 @@ function setupRealtime() {
     refresh(); if (!$('#usersmodal').hidden) renderUsersModal();
   }).subscribe();
   rtChannels.push(chState, chProf);
+  const myId = uid || (me && me.u);
+  if (myId) {
+    const chOn = sb.channel('online-users', { config: { presence: { key: String(myId) } } });
+    chOn.on('presence', { event: 'sync' }, () => { onlineSet = new Set(Object.keys(chOn.presenceState())); presRender(); })
+      .subscribe(async st => { if (st === 'SUBSCRIBED') { try { await chOn.track({ u: myId, at: Date.now() }); } catch (e) {} } });
+    rtChannels.push(chOn);
+  }
 }
 let _objIdxFor = null, _objIdx = null, _itemIdxFor = null, _itemIdx = null, _ibsIdxKey = '', _ibsIdx = null;
 const byId = id => { if (_objIdxFor !== OBJ) { _objIdxFor = OBJ; _objIdx = new Map(OBJ.map(o => [o.id, o])); } return _objIdx.get(id); };
@@ -1285,7 +1296,9 @@ function drawMap() {
 }
 let selIbsId = null;
 const PIN_ZOOM = 16, pinLayer = L.layerGroup().addTo(lmap), PIN_COL = '#14b8a6';
-let placing = null, placeGhost = null, placeLine = null;
+let placing = null, placeGhost = null, placeLine = null, placeRing = null;
+const MOVE_MAX_M = 1000;
+const canMoveCusObj = o => !!me && !!o && (me.role === 'admin' || me.role === 'bauleiter' || (me.role === 'projektleiter' && canEditCusObj(o)));
 function pinList() {
   const out = [];
   if (mode !== 'war') (S.ibs || []).forEach(a => { if (!a.pos || kindOf(a) !== 'ibs' || isIbsDoneStatus(a.status)) return; const o = byId(a.o); if (!o || !ibsOf(o, 'ibs').some(v => v.id === a.id) || markerState(o).mode === 'dim') return; const st = IBS_ST[a.status || 'offen'] || IBS_ST.offen; out.push({ o, pos: a.pos, color: st[1], label: (a.nr ? a.nr + ' · ' : '') + a.title, kind: 'ibs', id: a.id }); });
@@ -1316,14 +1329,15 @@ function pinTarget(k, id) {
   const x = ALLI.find(v => v.id === id), o = x && byId(x.o); if (!o) return null;
   return { rec: (S.wart[x.id] = S.wart[x.id] || { due: addMonths(Date.now(), iiv(x)), ent: [] }), o, label: x.cat + ' · ' + x.name };
 }
-function stopPlacing() { placing = null; if (placeGhost) { lmap.removeLayer(placeGhost); placeGhost = null; } if (placeLine) { lmap.removeLayer(placeLine); placeLine = null; } $('#placebar').hidden = true; document.body.classList.remove('placing'); lmap.getContainer().classList.remove('placing'); drawPins(); }
+function stopPlacing() { placing = null; if (placeRing) { lmap.removeLayer(placeRing); placeRing = null; } if (placeGhost) { lmap.removeLayer(placeGhost); placeGhost = null; } if (placeLine) { lmap.removeLayer(placeLine); placeLine = null; } $('#placebar').hidden = true; document.body.classList.remove('placing'); lmap.getContainer().classList.remove('placing'); drawPins(); }
 function startPlacing(k, id) {
-  const t = pinTarget(k, id); if (!t) return; stopPlacing(); placing = { k, id, o: t.o, rec: t.rec };
-  $('#placetxt').textContent = 'Position festlegen: ' + t.label + ' – auf die Karte klicken'; $('#placebar').hidden = false; document.body.classList.add('placing'); lmap.getContainer().classList.add('placing');
-  lmap.setView([t.o.la, t.o.lo], Math.max(lmap.getZoom(), 17)); drawPins();
+  const t = pinTarget(k, id); if (!t) return; if (k === 'cus' && !canMoveCusObj(t.o)) return; stopPlacing(); placing = { k, id, o: t.o, rec: t.rec };
+  if (k === 'cus') { placeRing = L.circle([t.o.la0 != null ? t.o.la0 : t.o.la, t.o.lo0 != null ? t.o.lo0 : t.o.lo], { radius: MOVE_MAX_M, color: PIN_COL, weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(lmap); }
+  $('#placetxt').textContent = 'Position festlegen: ' + t.label + ' – auf die Karte klicken' + (k === 'cus' ? ' (max. ' + (MOVE_MAX_M / 1000) + ' km von der Adresse)' : ''); $('#placebar').hidden = false; document.body.classList.add('placing'); lmap.getContainer().classList.add('placing');
+  lmap.setView([t.o.la, t.o.lo], k === 'cus' ? 15 : Math.max(lmap.getZoom(), 17)); drawPins();
 }
 lmap.on('mousemove', e => { if (!placing) return; if (!placeGhost) { placeGhost = L.circleMarker(e.latlng, { radius: 6, color: '#fff', weight: 2, fillColor: PIN_COL, fillOpacity: .9, interactive: false }).addTo(lmap); placeLine = L.polyline([[placing.o.la, placing.o.lo], e.latlng], { color: PIN_COL, weight: 1, dashArray: '4 4', interactive: false }).addTo(lmap); } placeGhost.setLatLng(e.latlng); placeLine.setLatLngs([[placing.o.la, placing.o.lo], e.latlng]); });
-lmap.on('click', e => { if (!placing) return; const la = +e.latlng.lat.toFixed(6), lo = +e.latlng.lng.toFixed(6); if (placing.k === 'cus') { setCustomerFields(placing.id, { la, lo }); stopPlacing(); save(); syncObj(); refresh(); toast('Kunden-Position gespeichert.', true); return; } placing.rec.pos = { la, lo }; stopPlacing(); save(); refresh(); toast('Position gespeichert.', true); });
+lmap.on('click', e => { if (!placing) return; const la = +e.latlng.lat.toFixed(6), lo = +e.latlng.lng.toFixed(6); if (placing.k === 'cus') { const o0 = placing.o, b = [o0.la0 != null ? o0.la0 : o0.la, o0.lo0 != null ? o0.lo0 : o0.lo]; if (lmap.distance(e.latlng, b) > MOVE_MAX_M) { toast('Zu weit von der Adresse entfernt (max. ' + (MOVE_MAX_M / 1000) + ' km).'); return; } setCustomerFields(placing.id, { la, lo, la0: b[0], lo0: b[1] }); stopPlacing(); save(); syncObj(); refresh(); toast('Kunden-Position gespeichert.', true); return; } placing.rec.pos = { la, lo }; stopPlacing(); save(); refresh(); toast('Position gespeichert.', true); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && placing) stopPlacing(); });
 $('#placecancel').onclick = stopPlacing;
 lmap.on('zoomend', drawPins);
@@ -1509,7 +1523,7 @@ function renderTeamTree(q) {
         ? (usr.role === 'projektleiter' ? (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsCusCnt} Kunden · ${ibsList.length} ${ordLabel}</span>` : `<span class="ustat">0 ${ordLabel}</span>`) : (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsList.length} ${ordLabel}</span>` : ''))
         : (hasWart ? `<span class="ustat" style="color:${WCOL[st]};font-weight:700">${cs.length} Kunden${ibsList.length ? ' · ' + ibsList.length + ' ' + ordLabel : ''}</span>` : (ibsList.length ? `<span class="ustat" style="color:${ibsColObj.color};font-weight:700">${ibsList.length} ${ordLabel}</span>` : ''));
       const infoBtn = `<button type="button" class="btn ghost xs info-btn" data-act="tlinfotoggle" data-u="${u}" title="Mitarbeiterdaten anzeigen">${infoOpen ? '▲' : 'ℹ'}</button>` + ((dmOn() && u !== me.u) ? `<button type="button" class="btn ghost xs dm-open-btn" data-act="dmopen" data-u="${u}" title="Private Nachricht an ${esc(USERS[u].name)}">💬</button>` : '');
-      let h = `<div class="user-node${isSelTech ? ' mine' : ''}" style="margin-bottom:4px${(!q && plLimited() && !inMyScopeUser(u)) ? ';opacity:.35' : ''}"><div class="user-hd" data-act="tltoggle" data-u="${u}" style="border-left-color:${borderCol}"><span class="caret">${open ? '▼' : '▶'}</span><span class="uname">${esc(usr.name)}</span><span class="urole" title="${esc(memberTeamBadge(u))}">${esc(userPositionLabel(u))}</span>${infoBtn}${rightStat}</div>`;
+      let h = `<div class="user-node${isSelTech ? ' mine' : ''}" style="margin-bottom:4px${(!q && plLimited() && !inMyScopeUser(u)) ? ';opacity:.35' : ''}"><div class="user-hd" data-act="tltoggle" data-u="${u}" style="border-left-color:${borderCol}"><span class="caret">${open ? '▼' : '▶'}</span><span class="uname">${esc(usr.name)}</span>${onlineDot(u)}<span class="urole" title="${esc(memberTeamBadge(u))}">${esc(userPositionLabel(u))}</span>${infoBtn}${rightStat}</div>`;
       if (infoOpen) h += techContactHTML(u);
       if (open) {
         let bodyHtml = '';
@@ -1906,8 +1920,8 @@ function renderDetail() {
     ? `<div class="sub-tabs" style="margin:0 0 8px"><button type="button" class="${isWarTab ? 'on' : ''}" data-act="wardetailtab" data-t="war">Wartung (${warCnt})</button><button type="button" class="${isStoerTab ? 'on' : ''}" data-act="wardetailtab" data-t="stoerung">Störung (${stoerCnt})</button></div>`
     : '';
   const canEditCus = me && (isWarTab ? me.role === 'admin' : (isIbsManager(me) && canEditCusObj(o)));
-  const canMoveCus = !!me && (me.role === 'admin' || me.role === 'bauleiter' || (me.role === 'projektleiter' && canEditCusObj(o)));
-  const moveBtn = canMoveCus ? `<button class="btn ghost sm" data-act="pinset" data-k="cus" data-id="${o.id}" title="Position des Kunden auf der Karte festlegen">📍 Kunden-Position</button>` : '';
+  const canMoveCus = canMoveCusObj(o), moved = o.la0 != null && (o.la0 !== o.la || o.lo0 !== o.lo);
+  const moveBtn = canMoveCus ? `<button class="btn ghost sm" data-act="pinset" data-k="cus" data-id="${o.id}" title="Kunden-Marker in der Nähe der Adresse verschieben">📍 Kunden-Position</button>${moved ? `<button class="btn ghost sm" data-act="cusreset" data-o="${o.id}" title="Zurück auf die Adresse">↩ Adresse</button>` : ''}` : '';
   const adminBar = (canEditCus || canMoveCus) ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap">${canEditCus ? `<button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button>` : ''}${moveBtn}${isWarTab && me.role === 'admin' ? `<button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button>` : ''}</div>` : '';
   const teamBar = canChangeCusTeam(o) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', me.role === 'admin' || !o.team)}</select></div>` : '';
   const assignAllBar = (isWarTab && me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>
@@ -1987,7 +2001,7 @@ async function checkSupabaseSessionAndEnter(fromPasswordLogin = false) {
     else { $('#pendTitle').textContent = 'Warten auf Freigabe'; $('#pendMsg').innerHTML = `Hallo <b>${esc(prof.name)}</b>,<br>Ihre Registrierung (<b>${esc(prof.email)}</b>) wartet auf die Freigabe durch den Admin.`; }
     return;
   }
-  await loadProfilesFromSupabase(); await loadAppStateFromSupabase(); setupRealtime();
+  await loadProfilesFromSupabase(); await loadAppStateFromSupabase(); setupRealtime(uid);
   const np = normProfile(prof), metaTeam = userMeta(uid).team, team = (metaTeam && TEAMS[metaTeam]) ? metaTeam : (np.team || '');
   enterAppWithUser(Object.assign({}, USERS[uid] || { role:np.role, name:prof.name, email:prof.email, region:team ? teamRegion(team) : nreg(prof.region), team, spec:np.spec }, { u:uid }));
 }
@@ -2026,7 +2040,7 @@ $('#pendCheck').onclick = () => checkSupabaseSessionAndEnter(false);
 $('#pendOut').onclick = async () => { stopSessionWatch(); clearLoginTs(); if (USE_SUPABASE && sb) await sb.auth.signOut(); showAuthScreen('#login'); };
 $('#out').onclick = async () => {
   stopSessionWatch(); clearLoginTs();
-  if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; await sb.auth.signOut(); }
+  if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; onlineSet = new Set(); await sb.auth.signOut(); }
   me = null; sel = null; leadTechFilter = null; warDetailTab = 'war'; techCusTab = 'war'; warSubTab = 'list'; ibsSubTab = 'list'; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; resetFlt(); if ($('#q')) $('#q').value = '';
   wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; ibsEditId = null; ibsChatId = null; expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); expandedUserInfo.clear();
   ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal','#notifmodal','#ibsmodal','#ibsbmodal','#ibschatmodal','#cusordersmodal'].forEach(s => $(s).hidden = true);
@@ -2109,7 +2123,7 @@ function userCardHTML(p) {
   const specChks = CAT_ORDER.map(c => `<label class="u-spec-chk"><input type="checkbox" class="u-spec-cb" value="${c}"${np.spec.includes(c)?' checked':''}> ${c}</label>`).join('');
   return `<div class="u-card ${esc(p.status)}" data-uid="${esc(p.id)}">
     <div class="u-row" data-uact="toggle">
-      <span class="u-row-name">${esc(p.name)}</span>
+      <span class="u-row-name">${esc(p.name)}</span>${onlineDot(p.id)}
       <span class="u-row-func">${esc(funcLabel)}</span>
       ${curTeam ? `<span class="u-row-team">${esc(teamName(curTeam))}</span>` : ''}
       <span class="u-row-meta">${esc(metaLine)}</span>
@@ -2148,7 +2162,7 @@ function renderUsersModal() {
   const pending = ALL_PROFILES.filter(p => p.status === 'pending' && matchProf(p)).sort(sortProf);
   const others = ALL_PROFILES.filter(p => p.status !== 'pending' && matchProf(p)).sort(sortProf);
   let html = `<h4 style="margin:6px 0;font-size:12px;color:#0369a1">Wartende Registrierungen (${pending.length})</h4>` + (pending.length ? pending.map(userCardHTML).join('') : `<div class="empty" style="padding:10px">${q ? 'Keine offenen Registrierungen gefunden.' : 'Aktuell keine offenen Registrierungen.'}</div>`);
-  html += `<h4 style="margin:12px 0 6px;font-size:12px;color:var(--mut)">Alle Benutzer (${others.length})</h4>` + (others.length ? others.map(userCardHTML).join('') : `<div class="empty" style="padding:10px">${q ? 'Keine Treffer.' : 'Noch keine weiteren Benutzer.'}</div>`);
+  html += `<h4 style="margin:12px 0 6px;font-size:12px;color:var(--mut)">Alle Benutzer (${others.length}) · <span class="on-dot"></span> ${onlineSet.size} online</h4>` + (others.length ? others.map(userCardHTML).join('') : `<div class="empty" style="padding:10px">${q ? 'Keine Treffer.' : 'Noch keine weiteren Benutzer.'}</div>`);
   $('#usersBody').innerHTML = html;
 }
 $('#usersSearch').oninput = () => renderUsersModal();
@@ -2246,6 +2260,7 @@ document.addEventListener('click', e => {
   else if (t === 'warsub') { warSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
   else if (t === 'ibssub') { ibsSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
   else if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
+  else if (t === 'cusreset') { const o = byId(+a.dataset.o); if (o && o.la0 != null && canMoveCusObj(o) && confirm('Kunden-Position auf die Adresse zurücksetzen?')) { setCustomerFields(o.id, { la: o.la0, lo: o.lo0 }); save(); syncObj(); refresh(); toast('Position zurückgesetzt.', true); } }
   else if (t === 'openfile') { e.preventDefault(); const ab = ibsById(+a.dataset.a); if (ab) openStoredFile(ab.file); }
   else if (t === 'fltkind') { flt.kind = a.dataset.v; refresh(); }
   else if (t === 'fltst') { flt.st = a.dataset.v; refresh(); }
@@ -3518,6 +3533,7 @@ $('#csave').onclick = async () => {
   if (targetOid) {
     const cc = cusContact('c'), patch = { n, a, la, lo, eq:firstEq, vnr:cc.vnr, tel:cc.tel, email:cc.email, kontakt:cc.kontakt, region, team, cs };
     if (anyExplicitTech) patch.unassigned = false;
+    { const o0 = byId(targetOid); if (o0 && o0.a !== a) { patch.la0 = la; patch.lo0 = lo; } }
     setCustomerFields(targetOid, patch);
     const keptIds = new Set(parsedItems.filter(p => p.iid).map(p => p.iid));
     itemsOf({ id:targetOid }).forEach(old => { if (!keptIds.has(old.id)) { const sIdx = S.items.findIndex(x => x.id === old.id); if (sIdx >= 0) S.items.splice(sIdx, 1); else if (!S.delItems.includes(old.id)) S.delItems.push(old.id); delete S.wart[old.id]; delete S.itemEdits[old.id]; } });
@@ -3625,7 +3641,7 @@ $('#cosave').onclick = async () => {
   const la = parseFloat($('#cola').value), lo = parseFloat($('#colo').value);
   if (!Number.isFinite(la) || !Number.isFinite(lo)) { er.textContent = 'Bitte Adresse prüfen.'; return; }
   const snap = snapshotCustomerAccess(coCtx.oid);
-  const cco = cusContact('co'); setCustomerFields(coCtx.oid, { n, a, la, lo, region, team, vnr:cco.vnr, tel:cco.tel, email:cco.email, kontakt:cco.kontakt });
+  const cco = cusContact('co'), o0 = byId(coCtx.oid); setCustomerFields(coCtx.oid, Object.assign({ n, a, la, lo, region, team, vnr:cco.vnr, tel:cco.tel, email:cco.email, kontakt:cco.kontakt }, (o0 && o0.a !== a) ? { la0: la, lo0: lo } : {}));
   emitCustomerNotifs(coCtx.oid, snap); save(); syncObj(); refresh(); toast('Kundendaten gespeichert.', true);
 };
 $('#codel').onclick = () => {
