@@ -153,7 +153,10 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #ctl button{width:32px;height:32px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:15px}
 .map-theme-btn{position:absolute;right:10px;top:10px;z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .map-theme-btn:hover{background:var(--soft)}
-#legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12px;display:flex;gap:8px 10px;flex-wrap:wrap;max-width:calc(100% - 60px);z-index:5}
+#legendWrap{position:absolute;left:10px;bottom:10px;z-index:5;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:6px;max-width:calc(100% - 60px)}
+#legendBtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0}
+#legend{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12px;display:none;gap:8px 10px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#legendWrap.open #legend{display:flex}
 #legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 #mapwrap.map-dark,#mapwrap.map-dark #map,#mapwrap.map-dark .leaflet-container{background:#1a2028}
 #ecsigPad{width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair}.on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin:0 2px 0 7px;box-shadow:0 0 0 2px rgba(34,197,94,.25);vertical-align:middle}
@@ -163,7 +166,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 #mapwrap.map-dark .lbl{background:rgba(19,34,43,.92);color:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 #mapwrap.map-dark .reg-lbl{background:rgba(19,34,43,.75)!important}
 #mapwrap.map-dark .dot{border-color:#1e293b}#mapwrap.map-dark .dot.sel{outline-color:#f8fafc}#mapwrap.map-dark .dot.dim{opacity:.65}#mapwrap.map-dark .dot.faded{opacity:.58;border-color:rgba(30,41,59,.75)}
-#mapwrap.map-dark #ctl button,#mapwrap.map-dark #legend,#mapwrap.map-dark .map-theme-btn{background:#1e293b;color:#e2e8f0;border-color:#334155}
+#mapwrap.map-dark #ctl button,#mapwrap.map-dark #legend,#mapwrap.map-dark #legendBtn,#mapwrap.map-dark .map-theme-btn{background:#1e293b;color:#e2e8f0;border-color:#334155}
 #mapwrap.map-dark #ctl button:hover,#mapwrap.map-dark .map-theme-btn:hover{background:#293548}
 #detail{position:absolute;left:10px;top:10px;width:min(470px,calc(100% - 20px));max-height:calc(100% - 58px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 22px rgba(0,0,0,.18);z-index:6}
 #detail h3{margin:0;font-size:14.5px;padding-right:24px}#detail .ad{color:var(--mut);font-size:12px;margin:2px 0 7px;line-height:1.4}
@@ -373,7 +376,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div id="map"><div id="lmap"></div></div>
 <button type="button" id="mapthemebtn" data-act="maptheme" class="map-theme-btn" title="Karte: Dunkel / Hell wechseln">☾ Dunkel</button>
 <div id="detail" hidden></div>
-<div id="legend"></div>
+<div id="legendWrap"><button id="legendBtn" type="button" title="Legende (Farben der Karte)" aria-label="Legende">ⓘ</button><div id="legend"></div></div>
 <div id="placebar" class="placebar" hidden><span id="placetxt"></span><button class="btn sm" id="placecancel">Abbrechen (Esc)</button></div>
 <div id="ctl"><button data-act="zin">+</button><button data-act="zout">−</button><button data-act="home">⌂</button><button data-act="basemap" title="Kartenstil wechseln (Standard / Straße)">◧</button></div>
 </div>
@@ -441,6 +444,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="wp-hd" style="border-top:0;padding-top:0"><b>Kopfdaten (aus Kunde &amp; Wartungsvertrag)</b></div>
 <div class="two"><div><label for="wpKunde">Kunde</label><input id="wpKunde"></div><div><label for="wpStandort">Standort</label><input id="wpStandort"></div></div>
 <label for="wpAnlage">Anlage (EQ-Nr. – Bezeichnung)</label><input id="wpAnlage">
+<label for="wpArt">Anlagenart (Untertitel des Protokolls)</label><input id="wpArt">
 <div class="two"><div><label for="wpVertrag">Vertragsnummer (Hauptvertrag)</label><input id="wpVertrag"></div><div><label for="wpQuartal">Wartungsquartal</label><input id="wpQuartal"></div></div>
 <div class="two"><div><label for="wpVon">Wartung von</label><input type="date" id="wpVon"></div><div><label for="wpBis">Wartung bis</label><input type="date" id="wpBis"></div></div>
 <div class="two"><div><label for="wpTech">Arbeit ausgeführt von</label><input id="wpTech"></div><div><label for="wpAnsp">Ansprechpartner Kunde</label><input id="wpAnsp"></div></div>
@@ -1298,6 +1302,13 @@ let selIbsId = null;
 const PIN_ZOOM = 16, pinLayer = L.layerGroup().addTo(lmap), PIN_COL = '#14b8a6';
 let placing = null, placeGhost = null, placeLine = null, placeRing = null;
 const MOVE_MAX_M = 1000;
+(() => {
+  const lw = $('#legendWrap'), hov = () => window.matchMedia && matchMedia('(hover:hover)').matches;
+  $('#legendBtn').onclick = e => { e.stopPropagation(); if (hov()) lw.classList.add('open'); else lw.classList.toggle('open'); };
+  lw.addEventListener('mouseenter', () => { if (hov()) lw.classList.add('open'); });
+  lw.addEventListener('mouseleave', () => { if (hov()) lw.classList.remove('open'); });
+  lmap.on('click', () => lw.classList.remove('open'));
+})();
 const canMoveCusObj = o => !!me && !!o && (me.role === 'admin' || me.role === 'bauleiter' || (me.role === 'projektleiter' && canEditCusObj(o)));
 function pinList() {
   const out = [];
@@ -2740,6 +2751,10 @@ function wpBuildXml(xml, d, DP, XS) {
   const body = doc.getElementsByTagNameNS(W, 'body')[0], tbls = kids(body, 'tbl'), rowsOf = t => kids(t, 'tr'), cellsOf = r => kids(r, 'tc');
   const findTbl = f => tbls.filter(t => f(txt(rowsOf(t)[0] || t)))[0];
   const clean = a => (a || []).filter(Boolean);
+  // Anlagenart (Untertitel) und – bei Standardvorlage für andere Anlagenarten – BMA-spezifische Textstellen entfernen
+  const subP = kids(body, 'p').filter(p => txt(p).trim() === 'Brandmeldeanlage / Gefahrenmeldesystem')[0];
+  if (subP && d.art && d.art !== 'Brandmeldeanlage / Gefahrenmeldesystem') { const ts = all(subP, 't'); if (ts.length) { ts[0].textContent = d.art; ts.slice(1).forEach(t => { t.textContent = ''; }); } }
+  if (d.generic) kids(body, 'p').filter(p => /Feuerwehrlaufkarten|cRSP-Fernaufschaltung|Brandschutz-Merkblatt/.test(txt(p))).forEach(p => body.removeChild(p));
   // Kopfdaten
   const head = findTbl(t => t.indexOf('Zusammenfassung') === 0);
   if (head) {
@@ -2814,13 +2829,14 @@ function wpAddRow(kind, v) {
   box.appendChild(row); const f = row.querySelector('input'); if (f && !v.silent) f.focus();
 }
 function wpRows(kind) { return Array.from(document.querySelectorAll('#wpmodal .wp-row[data-k="' + kind + '"]')).map(r => Array.from(r.querySelectorAll('input')).map(i => i.value.trim())); }
+const WP_ART = { BMA: 'Brandmeldeanlage / Gefahrenmeldesystem', EMA: 'Einbruchmeldeanlage / Gefahrenmeldesystem', ELA: 'Elektroakustische Anlage (ELA)', Comfort: 'Comfort-System' };
 function openWpModal(x) {
   const o = byId(x.o) || {}, w = wOf(x), cyc = (w.ent || []).filter(e => e && e.pd === w.due);
   const starts = cyc.map(e => e.tw0 || e.d).filter(Boolean), ends = cyc.map(e => e.tw1 || e.d).filter(Boolean), today = wpIso(Date.now());
   const von = starts.length ? wpIso(Math.min.apply(null, starts)) : today, bis = ends.length ? wpIso(Math.max.apply(null, ends)) : von;
     const eq = String(x.eq || '').trim(), nm = String(x.name || '').trim();
   wpItem = x; $('#wperr').textContent = ''; $('#wpAbw').innerHTML = ''; $('#wpMass').innerHTML = ''; $('#wpLeist').innerHTML = '';
-  $('#wpinfo').textContent = (o.n || '') + ' · ' + nm;
+  $('#wpinfo').textContent = (o.n || '') + ' · ' + nm + ' · ' + (x.cat || 'BMA'); $('#wpArt').value = WP_ART[x.cat] || WP_ART.BMA;
   $('#wpKunde').value = o.n || ''; $('#wpStandort').value = o.a || ''; $('#wpAnlage').value = [eq, nm].filter(Boolean).join(' – ');
   $('#wpVertrag').value = o.vnr || x.contractNo || ''; $('#wpVon').value = von; $('#wpBis').value = bis; $('#wpQuartal').value = w.quartal ? ROM[w.quartal] + '. Quartal ' + (w.quartalYear || (bis || today).slice(0, 4)) : wpQuartal(bis);
   $('#wpTech').value = me ? tnm(me.u) : ''; $('#wpAnsp').value = o.kontakt || ((x.ord || {}).kontakt) || '';
@@ -2844,11 +2860,14 @@ $('#wpcreate').onclick = async () => {
       abw: wpRows('abw').map(r => r[0]), mass: wpRows('mass').map(r => ({ m:r[0], v:r[1], z:r[2], s:r[3] })).filter(m => m.m || m.z),
       leist: wpRows('leist').map(r => ({ nr:r[0], bez:r[1], menge:r[2] })), ort: $('#wpOrt').value.trim(), datum: wpDe($('#wpDat').value), name: $('#wpName').value.trim()
     };
-    const r = await fetch(PROTO_FILE, { cache: 'no-cache' }); if (!r.ok) throw new Error('VORLAGE');
+    const cat = x.cat || 'BMA', cands = cat === 'BMA' ? [PROTO_FILE] : ['Wartungsprotokoll_Vorlage_' + cat + '.docx', PROTO_FILE]; let r = null, used = '';
+    for (const n of cands) { try { const rr = await fetch(n, { cache: 'no-cache' }); if (rr.ok) { r = rr; used = n; break; } } catch (e2) {} }
+    if (!r) throw new Error('VORLAGE');
+    d.art = $('#wpArt').value.trim(); d.generic = cat !== 'BMA' && used === PROTO_FILE;
     const blob = await wpBuildDocx(await r.arrayBuffer(), d), safe = t => String(t || '').replace(/[^\wäöüÄÖÜß.\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
     const name = ['Wartungsprotokoll', safe(d.kunde), safe(x.name), wpIso(Date.now())].filter(Boolean).join('_') + '.docx';
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    $('#wpmodal').hidden = true; toast('Wartungsprotokoll erstellt: ' + name, true);
+    $('#wpmodal').hidden = true; toast('Wartungsprotokoll erstellt: ' + name + (d.generic ? ' – Hinweis: keine eigene Vorlage für ' + cat + ', Standardvorlage ohne BMA-spezifische Textstellen verwendet.' : ''), true);
   } catch (e) { er.textContent = e && e.message === 'VORLAGE' ? 'Vorlage „' + PROTO_FILE + '“ nicht gefunden. Bitte die Datei im selben Ordner wie index.html hochladen.' : 'Fehler: ' + (e && e.message || e); }
   finally { btn.disabled = false; }
 };
