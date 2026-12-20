@@ -511,7 +511,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><label style="margin:0 0 4px;font-weight:700;color:var(--ink)">Weiteren Mitarbeiter hinzufügen</label>
 <div style="display:flex;gap:6px"><select id="szextrasel" style="flex:1"></select><button type="button" class="btn sm" id="szextraadd">+ Hinzufügen</button></div>
 <div id="szextrachips" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px"></div>
-<div class="hint" style="border:0;padding:0;margin:4px 0 0">Der Mitarbeiter wird mit denselben Zeiten und Stunden wie die ausgewählten Buchungen in „Leistung“ eingetragen.</div></div>
+<div class="hint" style="border:0;padding:0;margin:4px 0 0">Der Mitarbeiter wird für die gewählten Tage mit denselben Zeiten und Stunden eingetragen. Tage, an denen er nicht dabei war, einfach abwählen.</div></div>
 <div id="sztotal" style="margin-top:8px;font-weight:700"></div>
 <div class="err" id="szerr"></div>
 <div class="btns"><button type="button" class="btn ghost" id="szcancel">Abbrechen</button><button type="button" class="btn ok" id="szcreate">Stundenzettel (PDF) erstellen</button></div>
@@ -2159,6 +2159,35 @@ function userCardHTML(p) {
     </div>
   </div>`;
 }
+
+// ---- Papierkorb für gelöschte Kunden (90 Tage, Wiederherstellung durch Admin) ----
+const TRASH_DAYS = 90;
+const deepCopy = x => JSON.parse(JSON.stringify(x));
+function purgeOldTrash() { const lim = Date.now() - TRASH_DAYS * 86400000; const old = (S.trash || []).filter(t => t.at < lim); if (old.length) { old.forEach(t => (t.ibs || []).forEach(a => removeStoredFile(a.file))); S.trash = S.trash.filter(t => t.at >= lim); } }
+function trashCustomer(o) {
+  const ids = itemsOf(o).map(x => x.id), custom = (S.obj || []).find(v => v.id === o.id);
+  const wart = {}; ids.forEach(id => { if ((S.wart || {})[id]) wart[id] = deepCopy(S.wart[id]); });
+  const rec = { id: 't' + Date.now() + '_' + o.id, at: Date.now(), by: me.u, oid: o.id, name: o.n, addr: o.a, base: !custom, obj: custom ? deepCopy(custom) : null, objEdit: (S.objEdits || {})[o.id] ? deepCopy(S.objEdits[o.id]) : null, items: deepCopy((S.items || []).filter(x => x.o === o.id)), wart, ibs: deepCopy((S.ibs || []).filter(x => x.o === o.id)) };
+  purgeOldTrash(); S.trash = (S.trash || []).concat([rec]);
+  S.delObj = S.delObj || []; if (!S.delObj.includes(o.id)) S.delObj.push(o.id);
+  S.obj = (S.obj || []).filter(v => v.id !== o.id); S.items = (S.items || []).filter(x => x.o !== o.id); S.ibs = (S.ibs || []).filter(x => x.o !== o.id); ids.forEach(id => { delete S.wart[id]; });
+}
+function restoreCustomer(tid) {
+  const t = (S.trash || []).find(x => x.id === tid); if (!t) return false;
+  S.delObj = (S.delObj || []).filter(id => id !== t.oid);
+  if (!t.base && t.obj && !(S.obj || []).some(v => v.id === t.oid)) { S.obj = S.obj || []; S.obj.push(t.obj); }
+  if (t.objEdit) { S.objEdits = S.objEdits || {}; S.objEdits[t.oid] = t.objEdit; }
+  (t.items || []).forEach(x => { S.items = S.items || []; if (!S.items.some(v => v.id === x.id)) S.items.push(x); });
+  S.wart = S.wart || {}; Object.keys(t.wart || {}).forEach(id => { S.wart[id] = t.wart[id]; });
+  (t.ibs || []).forEach(a => { S.ibs = S.ibs || []; if (!S.ibs.some(v => v.id === a.id)) S.ibs.push(a); });
+  S.trash = S.trash.filter(x => x.id !== tid); return true;
+}
+function trashHTML() {
+  purgeOldTrash(); const list = (S.trash || []).slice().sort((a, b) => b.at - a.at);
+  let h = `<h4 style="margin:16px 0 6px;font-size:12px;color:var(--mut)">🗑 Gelöschte Kunden (${list.length}) · werden nach ${TRASH_DAYS} Tagen endgültig entfernt</h4>`;
+  if (!list.length) return h + '<div class="empty" style="padding:10px">Papierkorb ist leer.</div>';
+  return h + list.map(t => `<div class="u-card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;margin-bottom:6px"><div style="flex:1 1 220px;min-width:0"><b>${esc(t.name)}</b><div style="font-size:12px;color:var(--mut)">${esc(t.addr || '')}<br>gelöscht ${fdate2(t.at)} von ${esc(tnm(t.by))} · ${(t.items || []).length || Object.keys(t.wart || {}).length} Wartung(en) · ${(t.ibs || []).length} Auftrag/Aufträge</div></div><button type="button" class="btn sm ok" data-act="trashrestore" data-t="${esc(t.id)}">Wiederherstellen</button><button type="button" class="btn ghost sm" data-act="trashpurge" data-t="${esc(t.id)}">Endgültig löschen</button></div>`).join('');
+}
 function renderUsersModal() {
   const q = ($('#usersSearch') ? $('#usersSearch').value : '').trim().toLowerCase();
   const matchProf = p => { if (!q) return true; const np = normProfile(p), meta = userMeta(p.id), curTeam = (meta.team && TEAMS[meta.team]) ? meta.team : (np.team || ''); return [p.name, p.email, meta.gid, meta.tel, profileFuncLabel(p), teamFull(curTeam)].filter(Boolean).join(' ').toLowerCase().includes(q); };
@@ -2174,6 +2203,7 @@ function renderUsersModal() {
   const others = ALL_PROFILES.filter(p => p.status !== 'pending' && matchProf(p)).sort(sortProf);
   let html = `<h4 style="margin:6px 0;font-size:12px;color:#0369a1">Wartende Registrierungen (${pending.length})</h4>` + (pending.length ? pending.map(userCardHTML).join('') : `<div class="empty" style="padding:10px">${q ? 'Keine offenen Registrierungen gefunden.' : 'Aktuell keine offenen Registrierungen.'}</div>`);
   html += `<h4 style="margin:12px 0 6px;font-size:12px;color:var(--mut)">Alle Benutzer (${others.length}) · <span class="on-dot"></span> ${onlineSet.size} online</h4>` + (others.length ? others.map(userCardHTML).join('') : `<div class="empty" style="padding:10px">${q ? 'Keine Treffer.' : 'Noch keine weiteren Benutzer.'}</div>`);
+  if (me && me.role === 'admin') html += trashHTML();
   $('#usersBody').innerHTML = html;
 }
 $('#usersSearch').oninput = () => renderUsersModal();
@@ -2272,6 +2302,8 @@ document.addEventListener('click', e => {
   else if (t === 'ibssub') { ibsSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
   else if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
   else if (t === 'cusreset') { const o = byId(+a.dataset.o); if (o && o.la0 != null && canMoveCusObj(o) && confirm('Kunden-Position auf die Adresse zurücksetzen?')) { setCustomerFields(o.id, { la: o.la0, lo: o.lo0 }); save(); syncObj(); refresh(); toast('Position zurückgesetzt.', true); } }
+  else if (t === 'trashrestore') { if (me && me.role === 'admin' && restoreCustomer(a.dataset.t)) { save(); syncObj(); refresh(); renderUsersModal(); toast('Kunde wiederhergestellt.', true); } }
+  else if (t === 'trashpurge') { if (me && me.role === 'admin') { const tr = (S.trash || []).find(x => x.id === a.dataset.t); if (tr && confirm('„' + tr.name + '“ endgültig löschen? Das kann nicht rückgängig gemacht werden.')) { (tr.ibs || []).forEach(x => removeStoredFile(x.file)); S.trash = S.trash.filter(x => x.id !== tr.id); save(); renderUsersModal(); toast('Endgültig gelöscht.', true); } } }
   else if (t === 'openfile') { e.preventDefault(); const ab = ibsById(+a.dataset.a); if (ab) openStoredFile(ab.file); }
   else if (t === 'fltkind') { flt.kind = a.dataset.v; refresh(); }
   else if (t === 'fltst') { flt.st = a.dataset.v; refresh(); }
@@ -3361,8 +3393,11 @@ function openStundenzettelModal(aid) {
   $('#szextrasel').innerHTML = '<option value="">— Mitarbeiter wählen —</option>' + avail.map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(userPositionLabel(u))})</option>`).join('');
   renderSzExtras(); updateSzTotal(); $('#szmodal').hidden = false;
 }
+const szDay = e => fdate2(e.tw0 || e.d);
+function szSelDays() { const a = ibsById(szCtx); if (!a) return []; const sel = new Set(Array.from($$('#szlist .sz-cb:checked')).map(c => +c.value)), seen = new Map(); szEnts(a).filter(e => sel.has(e.id)).forEach(e => { const t = e.tw0 || e.d; if (!seen.has(szDay(e))) seen.set(szDay(e), t); }); return Array.from(seen.entries()).sort((p, q) => p[1] - q[1]).map(x => x[0]); }
 function renderSzExtras() {
-  $('#szextrachips').innerHTML = szExtras.map(u => `<span class="ibs-chip"><b>${esc(tnm(u))}</b> <button type="button" class="comp-del" data-szrm="${esc(u)}" style="width:auto;font-size:14px">×</button></span>`).join('');
+  const days = szSelDays();
+  $('#szextrachips').innerHTML = szExtras.map(x => `<div style="width:100%;margin:2px 0 6px"><span class="ibs-chip"><b>${esc(tnm(x.u))}</b> <button type="button" class="comp-del" data-szrm="${esc(x.u)}" style="width:auto;font-size:14px" title="Mitarbeiter entfernen">×</button></span>${days.length > 1 ? ' <span style="font-size:12px;color:var(--mut)">dabei am:</span> ' + days.map(d => `<button type="button" class="flt-chip${x.off.includes(d) ? '' : ' on'}" data-szday="${esc(x.u)}|${d}">${d.slice(0, 5)}</button>`).join(' ') : ''}</div>`).join('');
 }
 function updateSzTotal() {
   const a = ibsById(szCtx); if (!a) return;
@@ -3371,10 +3406,13 @@ function updateSzTotal() {
   const sum = rows.reduce((s, e) => s + (e.h || 0), 0);
   $('#sztotal').textContent = rows.length ? `${rows.length} Buchung${rows.length === 1 ? '' : 'en'} ausgewählt · Summe: ${fh(sum)}` : 'Keine Buchungen ausgewählt';
 }
-$('#szlist').onchange = updateSzTotal;
-$('#szall').onclick = () => { const cbs = Array.from($$('#szlist .sz-cb')); const allOn = cbs.every(c => c.checked); cbs.forEach(c => { c.checked = !allOn; }); updateSzTotal(); };
-$('#szextraadd').onclick = () => { const u = $('#szextrasel').value; if (!u || szExtras.includes(u)) return; szExtras.push(u); $('#szextrasel').value = ''; renderSzExtras(); };
-$('#szextrachips').onclick = e => { const b = e.target.closest('[data-szrm]'); if (!b) return; szExtras = szExtras.filter(u => u !== b.dataset.szrm); renderSzExtras(); };
+$('#szlist').onchange = () => { updateSzTotal(); renderSzExtras(); };
+$('#szall').onclick = () => { const cbs = Array.from($$('#szlist .sz-cb')); const allOn = cbs.every(c => c.checked); cbs.forEach(c => { c.checked = !allOn; }); updateSzTotal(); renderSzExtras(); };
+$('#szextraadd').onclick = () => { const u = $('#szextrasel').value; if (!u || szExtras.some(x => x.u === u)) return; szExtras.push({ u, off: [] }); $('#szextrasel').value = ''; renderSzExtras(); };
+$('#szextrachips').onclick = e => {
+  const d = e.target.closest('[data-szday]'); if (d) { const [u, day] = d.dataset.szday.split('|'), x = szExtras.find(v => v.u === u); if (x) { x.off = x.off.includes(day) ? x.off.filter(v => v !== day) : x.off.concat([day]); renderSzExtras(); } return; }
+  const b = e.target.closest('[data-szrm]'); if (!b) return; szExtras = szExtras.filter(x => x.u !== b.dataset.szrm); renderSzExtras();
+};
 $('#szx').onclick = $('#szcancel').onclick = () => { $('#szmodal').hidden = true; };
 $('#szcreate').onclick = () => {
   const a = ibsById(szCtx), o = a && byId(a.o); if (!a || !o) return;
@@ -3389,10 +3427,12 @@ function generateStundenzettelPDF(a, o, rows, extra) {
   const split = u => { const n = String(tnm(u) || '').trim().split(/\s+/); return [n[0] || '', n.slice(1).join(' ')]; };
   const tOf = e => { const t0 = e.tw0 || e.d, t1 = e.tw1 || (t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000)); return [t0, t1]; };
   const lines = [];
-  rows.forEach(e => { const [t0, t1] = tOf(e); [e.who].concat(extra.filter(u => u !== e.who)).forEach(u => lines.push({ u, t0, t1, h: e.h || 0 })); });
+  rows.forEach(e => { const [t0, t1] = tOf(e), day = fdate2(t0); [e.who].concat((extra || []).filter(x => x.u !== e.who && !(x.off || []).includes(day)).map(x => x.u)).forEach(u => lines.push({ u, t0, t1, h: e.h || 0 })); });
   const kundeLines = [o.n || ''], parts = String(o.a || '').split(',').map(x => x.trim()).filter(Boolean);
   if (parts.length > 1) { kundeLines.push(parts.slice(0, -1).join(', ')); kundeLines.push(parts[parts.length - 1]); } else if (parts[0]) kundeLines.push(parts[0]);
-  const datum = fdate2(Date.now()), notes = []; rows.forEach(e => { const n = String(e.note || '').trim(); if (n && !notes.includes(n)) notes.push(n); });
+  const dts = rows.map(e => tOf(e)[0]).filter(Boolean).sort((p, q) => p - q), d0 = dts[0] ? new Date(dts[0]) : new Date(), d1 = dts.length ? new Date(dts[dts.length - 1]) : d0, p2 = n => String(n).padStart(2, '0');
+  const datum = (d0.toDateString() === d1.toDateString()) ? fdate2(d0.getTime()) : (d0.getMonth() === d1.getMonth() && d0.getFullYear() === d1.getFullYear()) ? p2(d0.getDate()) + '.–' + p2(d1.getDate()) + '.' + p2(d1.getMonth() + 1) + '.' + d1.getFullYear() : p2(d0.getDate()) + '.' + p2(d0.getMonth() + 1) + '.–' + p2(d1.getDate()) + '.' + p2(d1.getMonth() + 1) + '.' + d1.getFullYear();
+  const notes = []; rows.forEach(e => { const n = String(e.note || '').trim(); if (n && !notes.includes(n)) notes.push(n); });
   const fit = (txt, w, size, min) => { let sz = size; doc.setFontSize(sz); while (sz > (min || 6) && doc.getTextWidth(txt) > w) { sz -= 0.5; doc.setFontSize(sz); } return sz; };
   const put = (txt, x, y, w, size) => { txt = String(txt == null ? '' : txt); if (!txt) return; fit(txt, w, size || 9, 6); if (doc.getTextWidth(txt) > w) { while (txt.length > 1 && doc.getTextWidth(txt + '…') > w) txt = txt.slice(0, -1); txt += '…'; } doc.text(txt, x, y); };
   const ROW0 = 525.1, RH = 14.72, PER = 6, pages = Math.max(1, Math.ceil(lines.length / PER));
@@ -3406,7 +3446,7 @@ function generateStundenzettelPDF(a, o, rows, extra) {
     const txt = notes.join('\n'); if (txt) { let sz = 9, ls; for (; sz >= 6.5; sz -= 0.5) { doc.setFontSize(sz); ls = doc.splitTextToSize(txt, 502); if (ls.length * (sz + 2) <= 52) break; } doc.setFontSize(sz); ls = doc.splitTextToSize(txt, 502); const maxL = Math.floor(52 / (sz + 2)); if (ls.length > maxL) { ls = ls.slice(0, maxL); ls[maxL - 1] = ls[maxL - 1].replace(/.{0,2}$/, '…'); } doc.text(ls, 59.5, 331, { lineHeightFactor: (sz + 2) / sz }); }
     lines.slice(p * PER, p * PER + PER).forEach((l, i) => {
       const y = ROW0 + i * RH + 10.3, [vn, nn] = split(l.u);
-      put(String(tnm(l.u) || '').trim(), 109, y, 100, 8.5);
+      { const nm = String(tnm(l.u) || '').trim(); put(nm === '–' ? '' : nm, 109, y, 100, 8.5); }
       doc.setFontSize(7.5); doc.text(fdate2(l.t0), 214, y); doc.text(fdate2(l.t1), 256, y);
       put(ftime(l.t0) + ' – ' + ftime(l.t1), 299, y, 52, 7.5);
       doc.setFontSize(8.5); doc.text(fmt2(l.h), 370, y, { align:'center' });
@@ -3505,11 +3545,9 @@ $('#cgeo').onclick = async () => {
 };
 $('#cdel').onclick = () => {
   if (!me || !isAdm() || !editCustId) return;
-  const o = byId(editCustId); if (!o || !confirm('Kunde „' + o.n + '“ mit ALLEN Wartungen, Aufträgen, Störungen und Buchungen endgültig löschen?')) return;
-  const ids = itemsOf(o).map(x => x.id);
-  S.delObj = S.delObj || []; if (!S.delObj.includes(o.id)) S.delObj.push(o.id);
-  S.obj = (S.obj || []).filter(v => v.id !== o.id); S.items = (S.items || []).filter(x => x.o !== o.id); S.ibs = (S.ibs || []).filter(x => x.o !== o.id); ids.forEach(id => { delete S.wart[id]; });
-  save(); syncObj(); $('#cmodal').hidden = true; if (sel === o.id) sel = null; refresh(); toast('Kunde gelöscht.', true);
+  const o = byId(editCustId); if (!o || !confirm('Kunde „' + o.n + '“ mit ALLEN Wartungen, Aufträgen, Störungen und Buchungen löschen?\n\nEr landet im Papierkorb (Benutzer & Freigaben) und kann wiederhergestellt werden.')) return;
+  trashCustomer(o);
+  save(); syncObj(); $('#cmodal').hidden = true; if (sel === o.id) sel = null; refresh(); toast('Kunde in den Papierkorb verschoben.', true);
 };
 $('#ccancel').onclick = () => { $('#cmodal').hidden = true; };
 $('#csave').onclick = async () => {
@@ -3665,12 +3703,9 @@ $('#cosave').onclick = async () => {
 };
 $('#codel').onclick = () => {
   if (!coCtx || !me || me.role !== 'admin') return;
-  const o = byId(coCtx.oid); if (!o || !confirm('Kunde „' + o.n + '“ mit ALLEN Aufträgen, Störungen und Wartungen endgültig löschen?')) return;
-  const ids = itemsOf(o).map(x => x.id);
-  S.delObj = S.delObj || []; if (!S.delObj.includes(o.id)) S.delObj.push(o.id);
-  S.obj = (S.obj || []).filter(v => v.id !== o.id); S.items = (S.items || []).filter(x => x.o !== o.id);
-  S.ibs = (S.ibs || []).filter(x => x.o !== o.id); ids.forEach(id => { delete S.wart[id]; });
-  save(); syncObj(); $('#cusordersmodal').hidden = true; if (sel === o.id) sel = null; refresh(); toast('Kunde gelöscht.', true);
+  const o = byId(coCtx.oid); if (!o || !confirm('Kunde „' + o.n + '“ mit ALLEN Aufträgen, Störungen und Wartungen löschen?\n\nEr landet im Papierkorb (Benutzer & Freigaben) und kann wiederhergestellt werden.')) return;
+  trashCustomer(o);
+  save(); syncObj(); $('#cusordersmodal').hidden = true; if (sel === o.id) sel = null; refresh(); toast('Kunde in den Papierkorb verschoben.', true);
 };
 $('#cox').onclick = $('#cocancel').onclick = () => { coCtx = null; $('#cusordersmodal').hidden = true; };
 </script>
