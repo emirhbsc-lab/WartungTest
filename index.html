@@ -504,7 +504,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="err" id="ibserr"></div><div class="btns"><button class="btn ghost" id="ibscancel">Abbrechen</button><button class="btn ok" id="ibssave">Auftrag anlegen &amp; Mitarbeiter informieren</button></div>
 </div></div>
 
-<div id="szmodal" class="ov" style="z-index:25" hidden><div class="lbox" style="width:min(780px,100%);max-height:92vh;display:flex;flex-direction:column">
+<div id="szmodal" class="ov" style="z-index:38" hidden><div class="lbox" style="width:min(780px,100%);max-height:92vh;display:flex;flex-direction:column">
 <button class="x" id="szx">×</button><div class="brand" style="font-size:16px;padding-right:24px">📝 Stundenzettel erstellen</div>
 <div id="szsub" class="hint" style="border:0;padding:0;margin:4px 0 8px"></div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><label style="margin:0;font-weight:700;color:var(--ink)">Buchungen aus der Historie auswählen</label><button type="button" class="btn ghost xs" id="szall">Alle / keine</button></div>
@@ -2490,8 +2490,10 @@ function openHoursModal(it) {
   if (prevEnd) $('#hinfo').textContent += ' · Start vorbelegt ab ' + ftime(prevEnd) + ' (nach letzter Buchung inkl. Fahrt)';
   $('#hf0').value = ''; $('#hw0').value = prevEnd ? loc(prevEnd) : ''; $('#hw1').value = loc(n); $('#hf1').value = ''; $('#hpause').value = '0'; $('#hp0').value = ''; $('#hp1').value = ''; $('#hnote').value = ''; hsum(); $('#hmodal').hidden = false;
 }
+const CLOSED_MSG = 'Der Auftrag ist abgeschlossen. Bitte zuerst wieder öffnen – dann können Stunden gebucht und bearbeitet werden.';
 function openIbsHoursModal(aid) {
   const ab = ibsById(aid), o = ab && byId(ab.o); if (!ab || !o) return;
+  if (isIbsDoneStatus(ab.status)) { toast(CLOSED_MSG); return; }
   const isSt = kindOf(ab) === 'stoerung'; hCtx = { kind:'ibs', id:aid };
   const canPickWho = me && !isTechLike(me) && (isAdm() || me.role === 'lead'), mems = ibsMembers(ab), defaultWho = isTechLike(me) ? me.u : (mems[0] || me.u);
   const uniqUsers = Array.from(new Set(mems.concat(techList()).concat(leadList()).concat(bpList()).concat(isAdm() ? [me.u] : []))).filter(u => USERS[u]);
@@ -2521,6 +2523,7 @@ $('#hgo').onclick = () => {
   if (!hCtx) return;
   const isIbs = hCtx.kind === 'ibs', ab = isIbs ? ibsById(hCtx.id) : null, x = !isIbs ? ALLI.find(v => v.id === hCtx.id) : null;
   if ((isIbs && !ab) || (!isIbs && !x)) return;
+  if (isIbs && isIbsDoneStatus(ab.status)) { $('#herr').textContent = CLOSED_MSG; return; }
   const u = isTechLike(me) ? me.u : ($('#hwho').value || me.u), f0 = tv('#hf0'), w0 = tv('#hw0'), w1 = tv('#hw1'), f1 = tv('#hf1'), pi = parsePauseInputs($('#hpause'), $('#hp0'), $('#hp1'), w0, w1), nt = $('#hnote').value.trim();
   const timeErr = validateTimes(f0, w0, w1, f1, pi); if (timeErr) { $('#herr').textContent = timeErr; return; }
   const ovH = overlapMsg(u, w0, w1, 0, f0, f1); if (ovH) { $('#herr').textContent = ovH; return; }
@@ -2622,6 +2625,7 @@ function stFlagsInit(ent) {
 function openIbsEditModal(aid, eid) {
   const ab = ibsById(aid), o = ab && byId(ab.o), ent = ab && (ab.ent || []).find(e => e.id === eid);
   if (!ab || !o || !ent || !canSeeEntry(ent)) return;
+  if (isIbsDoneStatus(ab.status)) { toast(CLOSED_MSG); return; }
   if (isTechLike(me) && !(isAdm() || isDeputyIbs(ab)) && ent.status !== 'wip') { toast('Abgeschlossene Buchungen können nur von der Führungskraft oder vom Admin bearbeitet werden.'); return; }
   const isSt = kindOf(ab) === 'stoerung'; editCtx = { kind:'ibs', id:aid, eid }; pendingEditPayload = null;
   $('#etitle').textContent = isSt ? 'Störung-Buchung bearbeiten' : 'IBS-Buchung bearbeiten';
@@ -2671,6 +2675,7 @@ function collectEditPayload() {
     const timeErr = validateTimes(f0, w0, w1, f1, pi); if (timeErr) { er.textContent = timeErr; return null; }
     const ovE = overlapMsg(u, w0, w1, ab.ent[idx].id, f0, f1); if (ovE) { er.textContent = ovE; return null; }
     if (!nt) { er.textContent = 'Bitte Kommentar eingeben.'; return null; }
+    if (isIbsDoneStatus(ab.status)) { er.textContent = CLOSED_MSG; return null; }
     let st = null;
     if (kindOf(ab) === 'stoerung') {
       const sg = $('#ecsig').checked, nv = !sg && $('#ecnotonsite').checked, ot = !sg && $('#ecother').checked, otTxt = $('#ecotherTxt').value.trim(), sName = $('#ecsigName').value.trim();
@@ -3001,7 +3006,7 @@ function openIbsAkte(aid) {
 <div class="rep-sec"><div class="rep-sec-t">Zusammenfassung</div><div class="rep-grid">${!isSt ? row('Soll', soll > 0 ? fh(soll) : '–') : ''}${row('Ist (gebucht)', '<b>' + fh(ist) + '</b>')}${(!isSt && soll > 0) ? row('Differenz', (ist > soll ? '+' : '') + fh(ist - soll)) : ''}${row('Buchungen', String(ents.length))}${row('Mitarbeiter', String(people.length))}${ents.length ? row('Zeitraum', fdate(ents[0].d) + ' – ' + fdate(ents[ents.length - 1].d)) : ''}</div></div>
 <div class="rep-sec"><div class="rep-sec-t">Stunden je Mitarbeiter</div>${people.length ? `<table style="width:100%;border-collapse:collapse"><tr><th style="${th}">Mitarbeiter</th><th style="${th}">Buchungen</th><th style="${th};text-align:right">Stunden</th></tr>${people.map(([u, r]) => `<tr><td style="${td}"><b>${esc(tnm(u))}</b>${isGhost(u) ? '' : ` <span style="color:var(--mut);font-size:12px">${esc(userPositionLabel(u))}</span>`}</td><td style="${td}">${r.n}</td><td style="${td};text-align:right">${fh(r.h)}</td></tr>`).join('')}<tr><td style="${td}"><b>Gesamt</b></td><td style="${td}">${ents.length}</td><td style="${td};text-align:right"><b>${fh(ist)}</b></td></tr></table>` : '<div class="empty">Keine Stunden gebucht.</div>'}</div>
 <div class="rep-sec"><div class="rep-sec-t">Was wurde gemacht (Buchungen)</div>${ents.length ? ents.map(e => `<div class="hist-card" data-act="openibshist" data-a="${a.id}" data-eid="${e.id}" style="border-left-color:${e.status === 'wip' ? '#0284c7' : '#16a34a'}"><div class="hist-top"><span class="htitle">${esc(tnm(e.who))} · ${fh(e.h)}</span>${e.status === 'wip' ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}${e.techSolved ? '<span class="badge-done">Technisch gelöst</span>' : ''}${e.stDone ? '<span class="badge-done">Störung erledigt</span>' : ''}${e.custSig ? '<span class="badge-done" title="Unterzeichner: ' + esc(e.custSig.name || '') + '">Kunde unterschrieben ✓</span>' : ''}${e.kundeNichtVorOrt ? '<span class="badge-wip">Kunde nicht vor Ort</span>' : ''}${e.andererGrund ? '<span class="badge-wip" title="' + esc(e.andererGrund) + '">Anderer Grund</span>' : ''}<span class="htm">${fdate(e.d)}${e.tw0 && e.tw1 ? ', ' + ftime(e.tw0) + '–' + ftime(e.tw1) : ''} ›</span></div><div class="hist-sub" style="white-space:pre-line">${esc(e.note || '–')}</div></div>`).join('') : '<div class="empty">Keine Buchungen vorhanden.</div>'}</div>
-<div class="btns"><button class="btn ghost" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${(a.chat || []).length ? ' (' + a.chat.length + ')' : ''}</button>${me && isIbsManager(me) && canEditCusObj(o) ? `<button class="btn ghost" data-act="akteedit" data-o="${o.id}" data-a="${a.id}">✎ Bearbeiten</button><button class="btn ghost" data-act="akteh" data-a="${a.id}">Stunden buchen</button><button class="btn ghost" data-act="akteopen" data-a="${a.id}">Wieder öffnen</button>` : ''}<button class="btn" id="aktecl">Schließen</button></div>`;
+<div class="btns"><button class="btn ghost" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${(a.chat || []).length ? ' (' + a.chat.length + ')' : ''}</button>${(!isSt && me && (canIbsManagePeople(a) || isOnIbs(a, me.u) || isDeputyIbs(a))) ? `<button class="btn ghost" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}${me && isIbsManager(me) && canEditCusObj(o) ? `<button class="btn ghost" data-act="akteedit" data-o="${o.id}" data-a="${a.id}">✎ Bearbeiten</button><button class="btn ghost" data-act="akteopen" data-a="${a.id}">Wieder öffnen</button>` : ''}<button class="btn" id="aktecl">Schließen</button></div>`;
   $('#aktemodal').hidden = false;
   $('#aktecl').onclick = () => { $('#aktemodal').hidden = true; };
 }
