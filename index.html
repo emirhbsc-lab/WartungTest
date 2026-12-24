@@ -449,6 +449,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="two"><div><label for="wpVertrag">Vertragsnummer (Hauptvertrag)</label><input id="wpVertrag"></div><div><label for="wpQuartal">Wartungsquartal</label><input id="wpQuartal"></div></div>
 <div class="two"><div><label for="wpVon">Wartung von</label><input type="date" id="wpVon"></div><div><label for="wpBis">Wartung bis</label><input type="date" id="wpBis"></div></div>
 <div class="two"><div><label for="wpTech">Arbeit ausgeführt von</label><input id="wpTech"></div><div><label for="wpAnsp">Ansprechpartner Kunde</label><input id="wpAnsp"></div></div>
+<label for="wpXlsx">Wartungsbericht (Excel .xlsx) – erzeugt Anlage 1: geprüfte Melder der letzten 3 Monate</label><input type="file" id="wpXlsx" accept=".xlsx">
 <div class="wp-hd"><b>3. Ergebnis zu Abweichungen</b><button type="button" class="btn xs" data-wpadd="abw" title="Abweichung hinzufügen">+</button></div><div id="wpAbw"></div>
 <div class="wp-hd"><b>5. Maßnahmenverfolgung</b><button type="button" class="btn xs" data-wpadd="mass" title="Maßnahme hinzufügen">+</button></div><div id="wpMass"></div>
 <div class="wp-hd"><b>6. Zusätzlich erbrachte, nicht vertraglich gedeckte Leistungen</b><button type="button" class="btn xs" data-wpadd="leist" title="Leistung hinzufügen">+</button></div><div id="wpLeist"></div>
@@ -2874,13 +2875,73 @@ function wpBuildXml(xml, d, DP, XS) {
     pp.appendChild(mk('spacing', { before:'0', after:'0', line:'20', lineRule:'exact' }));
     const rp = mk('rPr'); rp.appendChild(mk('sz', { val:'2' })); rp.appendChild(mk('lang', { val:'de-DE' })); pp.appendChild(rp);
   }
+  wpPolish(doc);
   const out = new XS().serializeToString(doc);
   return out.indexOf('<?xml') === 0 ? out : '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + out;
+}
+/* Anlage 1: geprüfte Melder aus dem Wartungsbericht (Excel) */
+async function wpReadMelder(buf, DP) {
+  const zip = await JSZip.loadAsync(buf), xml = async p => zip.file(p) ? new DP().parseFromString(await zip.file(p).async('string'), 'application/xml') : null;
+  const list = (el, n) => Array.from(el.getElementsByTagName(n)), join = el => list(el, 't').map(t => t.textContent).join('');
+  const ss = await xml('xl/sharedStrings.xml'), str = ss ? list(ss, 'si').map(join) : [], sh = await xml('xl/worksheets/sheet1.xml');
+  if (!sh) throw new Error('Keine gültige Excel-Datei (.xlsx).');
+  const out = []; let mg = '', cur = null;
+  list(sh, 'row').forEach(row => {
+    const c = {};
+    list(row, 'c').forEach(x => { const t = x.getAttribute('t'), v = list(x, 'v')[0]; c[x.getAttribute('r').replace(/\d+/g, '')] = String(t === 'inlineStr' ? join(x) : !v ? '' : t === 's' ? str[+v.textContent] : v.textContent).trim(); });
+    if (/^\d{3}\s+\d{3}/.test(c.A || '')) { if (c.B) mg = c.B; cur = { mg, nr: c.C || '', text: c.D || '', art: c.I || '', iso: '' }; out.push(cur); }
+    else { const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(c.I || ''); if (cur && m) cur.iso = m[3] + '-' + m[2] + '-' + m[1]; }
+  });
+  if (!out.length) throw new Error('Im Excel wurden keine Melder gefunden.');
+  return out;
+}
+function wpAnnex(all, bis) {
+  const [y, m, t] = bis.split('-').map(Number), last = new Date(Date.UTC(y, m - 3, 0)).getUTCDate();
+  const von = new Date(Date.UTC(y, m - 4, Math.min(t, last))).toISOString().slice(0, 10), de = i => i.split('-').reverse().join('.');
+  const list = all.filter(r => r.iso >= von && r.iso <= bis).sort((a, b) => b.iso.localeCompare(a.iso) || a.mg.localeCompare(b.mg, 'de', { numeric: true }) || a.nr.localeCompare(b.nr));
+  const e = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const p = (v, o = {}) => `<w:p><w:pPr>${o.pb ? '<w:pageBreakBefore/>' : ''}${o.keep ? '<w:keepNext/>' : ''}<w:spacing w:before="${o.before || 30}" w:after="${o.after || 30}"/><w:jc w:val="${o.jc || 'left'}"/></w:pPr><w:r><w:rPr>${o.b ? '<w:b/>' : ''}<w:color w:val="${o.col || '1F1F1F'}"/><w:sz w:val="${o.sz || 17}"/></w:rPr><w:t xml:space="preserve">${e(v)}</w:t></w:r></w:p>`;
+  const td = (w, body, fill, span) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${span ? `<w:gridSpan w:val="${span}"/>` : ''}${fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr>${body}</w:tc>`;
+  const tr = (cells, head) => `<w:tr><w:trPr><w:cantSplit/>${head ? '<w:tblHeader/>' : ''}</w:trPr>${cells}</w:tr>`;
+  const tbl = (W, rows) => `<w:tbl><w:tblPr><w:tblW w:w="${W.reduce((a, b) => a + b)}" w:type="dxa"/><w:tblBorders>${['top', 'bottom', 'insideH'].map(n => `<w:${n} w:val="single" w:sz="4" w:color="D0D7D9"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${W.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
+  const alarm = list.filter(r => /^ALARM/.test(r.art)).length, K = [2551, 2551, 2552, 2552], W = [1200, 900, 6706, 1400];
+  const kpi = [['Geprüfte Melder', list.length], ['Meldergruppen', new Set(list.map(r => r.mg)).size], ['TEST', list.filter(r => /^TEST/.test(r.art)).length], ['ALARM', alarm]];
+  let rows = tr(['MG', 'Melder', 'Meldergruppen- / Kundentext', 'Art'].map((h, i) => td(W[i], p(h, { b: 1, col: 'FFFFFF' }), '006B75')).join(''), true), day = '', n = 0;
+  list.forEach(r => {
+    if (r.iso !== day) { day = r.iso; n = 0; rows += tr(td(10206, p(`Prüfdatum ${de(day)}  ·  ${list.filter(x => x.iso === day).length} Melder`, { b: 1, col: '006B75', keep: 1 }), 'DDEFF0', 4)); }
+    const a = /^ALARM/.test(r.art), z = n++ % 2 ? 'F4F6F7' : '';
+    rows += tr(td(W[0], p(r.mg, { b: 1 }), z) + td(W[1], p(r.nr), z) + td(W[2], p(r.text), z) + td(W[3], p(a ? 'ALARM' : /^TEST/.test(r.art) ? 'TEST' : r.art, { b: a, col: a ? '9B1C1C' : '1F1F1F', jc: 'center' }), a ? 'FBE3E3' : z));
+  });
+  return p('Anlage 1: Geprüfte Melder – letzte 3 Monate', { pb: 1, b: 1, sz: 28, col: '006B75' }) + p(`Zeitraum: ${de(von)} – ${de(bis)}`, { b: 1 }) + p('Die folgende Übersicht enthält alle Melder, deren letzte Auslösung laut Wartungsbericht im genannten Zeitraum liegt, geordnet nach Prüfdatum.', { after: 160 })
+    + tbl(K, tr(kpi.map((k, i) => td(K[i], p(k[1], { b: 1, sz: 32, jc: 'center', col: i === 3 ? '9B1C1C' : '006B75' }) + p(k[0], { jc: 'center', sz: 15 }), 'F4F6F7')).join('')))
+    + p('', { after: 120 }) + (list.length ? tbl(W, rows) : p('Im Zeitraum wurden keine geprüften Melder gefunden.')) + p('', { sz: 2 });
+}
+const wpAddAnnex = (xml, annex) => {
+  const i = xml.lastIndexOf('<w:sectPr');
+  // alle Seiten einheitlich: DIN A4 hoch, gleiche Seitenränder
+  return (xml.slice(0, i) + annex + xml.slice(i)).replace(/<w:pgSz\b[^>]*\/>/g, '<w:pgSz w:w="11906" w:h="16838"/>')
+    .replace(/<w:pgMar\b[^>]*\/>/g, m => m.replace(/w:(left|right)="\d+"/g, 'w:$1="850"'));
+};
+// Sprache korrigieren; Abschnitt 1 und 4 beginnen auf einer neuen Seite
+function wpPolish(doc) {
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  Array.from(doc.getElementsByTagNameNS(W, 'p')).forEach(p => {
+    const ts = Array.from(p.getElementsByTagNameNS(W, 't')), o = ts.map(t => t.textContent).join('');
+    const n = o.replace('Nach Auskunft, der', 'Nach Auskunft der').replace('mit dokumentierte Abweichung', 'mit dokumentierter Abweichung');
+    if (n !== o) ts.forEach((t, i) => { t.textContent = i ? '' : n; });
+    if (/Umfang und Ergebnis der Instandhaltung|Bewertung und weitere Vorgehensweise/.test(o)) {
+      let pp = p.getElementsByTagNameNS(W, 'pPr')[0];
+      if (!pp) { pp = doc.createElementNS(W, 'w:pPr'); p.insertBefore(pp, p.firstChild); }
+      const st = pp.getElementsByTagNameNS(W, 'pStyle')[0];
+      pp.insertBefore(doc.createElementNS(W, 'w:pageBreakBefore'), st ? st.nextSibling : pp.firstChild);
+    }
+  });
 }
 async function wpBuildDocx(buf, d, outType) {
   if (typeof JSZip === 'undefined') throw new Error('ZIP-Bibliothek nicht geladen (Internetverbindung prüfen).');
   const zip = await JSZip.loadAsync(buf), f = zip.file('word/document.xml'); if (!f) throw new Error('Vorlage ist keine gültige Word-Datei.');
-  zip.file('word/document.xml', wpBuildXml(await f.async('string'), d, DOMParser, XMLSerializer), { createFolders: false });
+  let out = wpBuildXml(await f.async('string'), d, DOMParser, XMLSerializer); if (d.annex) out = wpAddAnnex(out, d.annex);
+  zip.file('word/document.xml', out, { createFolders: false });
   return zip.generateAsync({ type: outType || 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
 }
 
@@ -2904,7 +2965,7 @@ function openWpModal(x) {
   const starts = cyc.map(e => e.tw0 || e.d).filter(Boolean), ends = cyc.map(e => e.tw1 || e.d).filter(Boolean), today = wpIso(Date.now());
   const von = starts.length ? wpIso(Math.min.apply(null, starts)) : today, bis = ends.length ? wpIso(Math.max.apply(null, ends)) : von;
     const eq = String(x.eq || '').trim(), nm = String(x.name || '').trim();
-  wpItem = x; $('#wperr').textContent = ''; $('#wpAbw').innerHTML = ''; $('#wpMass').innerHTML = ''; $('#wpLeist').innerHTML = '';
+  wpItem = x; $('#wpXlsx').value = ''; $('#wperr').textContent = ''; $('#wpAbw').innerHTML = ''; $('#wpMass').innerHTML = ''; $('#wpLeist').innerHTML = '';
   $('#wpinfo').textContent = (o.n || '') + ' · ' + nm + ' · ' + (x.cat || 'BMA'); $('#wpArt').value = WP_ART[x.cat] || WP_ART.BMA;
   $('#wpKunde').value = o.n || ''; $('#wpStandort').value = o.a || ''; $('#wpAnlage').value = [eq, nm].filter(Boolean).join(' – ');
   $('#wpVertrag').value = o.vnr || x.contractNo || ''; $('#wpVon').value = von; $('#wpBis').value = bis; $('#wpQuartal').value = w.quartal ? ROM[w.quartal] + '. Quartal ' + (w.quartalYear || (bis || today).slice(0, 4)) : wpQuartal(bis);
@@ -2932,6 +2993,7 @@ $('#wpcreate').onclick = async () => {
     const cat = x.cat || 'BMA', cands = cat === 'BMA' ? [PROTO_FILE] : ['Wartungsprotokoll_Vorlage_' + cat + '.docx', PROTO_FILE]; let r = null, used = '';
     for (const n of cands) { try { const rr = await fetch(n, { cache: 'no-cache' }); if (rr.ok) { r = rr; used = n; break; } } catch (e2) {} }
     if (!r) throw new Error('VORLAGE');
+    const xf = $('#wpXlsx').files[0]; if (xf) d.annex = wpAnnex(await wpReadMelder(await xf.arrayBuffer(), DOMParser), bis || von || wpIso(Date.now()));
     d.art = $('#wpArt').value.trim(); d.generic = cat !== 'BMA' && used === PROTO_FILE;
     const blob = await wpBuildDocx(await r.arrayBuffer(), d), safe = t => String(t || '').replace(/[^\wäöüÄÖÜß.\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
     const name = ['Wartungsprotokoll', safe(d.kunde), safe(x.name), wpIso(Date.now())].filter(Boolean).join('_') + '.docx';
