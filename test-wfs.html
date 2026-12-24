@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test-WFS – gebuchte Stunden</title>
+<style>body{font:15px system-ui;max-width:900px;margin:24px auto;padding:0 12px}input{display:block;width:100%;box-sizing:border-box;padding:8px;margin:4px 0 10px}button{padding:9px 16px;background:#006b75;color:#fff;border:0;border-radius:6px}table{border-collapse:collapse;width:100%;margin-top:16px}td,th{border-bottom:1px solid #ccc;padding:6px;text-align:left}.w{overflow-x:auto}</style></head><body>
+<h2>Test-WFS – gebuchte Stunden</h2><p id="msg"></p><div class="w"><table id="tab"></table></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const sb = supabase.createClient('https://uwguawwvqkhptfaqkgnb.supabase.co', 'sb_publishable_uf1cTmlIjwM5sZIvUGbLjw_0B-lZUlq'), $ = i => document.getElementById(i);
+function table(head, rows) { $('tab').textContent = ''; [head, ...rows].forEach((r, i) => { const tr = $('tab').insertRow(); r.forEach(v => { const c = document.createElement(i ? 'td' : 'th'); c.textContent = v ?? ''; tr.appendChild(c); }); }); }
+async function load() { const { data, error } = await sb.from('test_wfs_stunden').select('*').order('start_zeit', { ascending: false }).limit(200); if (error) { $('msg').textContent = 'Fehler: ' + error.message; return; }
+  const z = t => new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+  table(['Techniker', 'Kunde', 'Art', 'Auftrag', 'Von', 'Bis', 'Pause', 'Stunden'], data.map(r => [r.techniker, r.kunde, r.art, r.auftrag, z(r.start_zeit), z(r.ende_zeit), r.pause_min, r.stunden])); }
+async function start() { if (!(await sb.auth.getSession()).data.session) { $('msg').textContent = 'Bitte zuerst in der App (index.html) anmelden, dann diese Seite neu laden.'; return; } load(); setInterval(load, 5000); }
+start();
+</script></body></html>
