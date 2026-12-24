@@ -2073,37 +2073,6 @@ $('#out').onclick = async () => {
   ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal','#notifmodal','#ibsmodal','#ibsbmodal','#ibschatmodal','#cusordersmodal'].forEach(s => $(s).hidden = true);
   $('#notifbtn').hidden = true; dmReset(); $('#out').title = ''; showAuthScreen('#login'); $('#lp').value = '';
 };
-/* TEST-Schnittstellen: Test-Wrike -> Karte, gebuchte Stunden -> Test-WFS */
-let ifBusy = false, wfsSig = '';
-async function wrikePull() {
-  // importiert=true zuerst setzen, damit nicht zwei Geräte denselben Kunden anlegen
-  const { data } = await sb.from('test_wrike_kunden').update({ importiert: true }).eq('importiert', false).select('*');
-  for (const w of data || []) {
-    try {
-      const r = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent(w.adresse))).json();
-      if (!r[0]) throw new Error('Adresse nicht gefunden');
-      if ((S.obj || []).some(o => o.n === w.name && o.a === w.adresse)) continue;
-      const t = (w.team || '').trim().toLowerCase(), team = t ? (TEAM_KEYS.find(k => [k, teamName(k), teamName(k).replace(/^team /i, '')].some(v => String(v).toLowerCase() === t)) || '') : '';
-      const region = team ? teamRegion(team) : (REGIONS[me.region] ? me.region : Object.keys(REGIONS)[0]);
-      S.obj = S.obj || []; S.oseq = Math.max(1000 + (S.oseq || 0), ...S.obj.map(v => v.id)) - 1000 + 1;
-      S.obj.push({ id: 1000 + S.oseq, n: w.name, a: w.adresse, la: +r[0].lat, lo: +r[0].lon, eq: w.eq || '', vnr: '', tel: '', email: '', kontakt: '', region, team, unassigned: true, cs: [], pl: me.u });
-      await save(); syncObj(); refresh(); toast('Neuer Kunde aus Test-Wrike: ' + w.name, true);
-    } catch (e) { await sb.from('test_wrike_kunden').update({ fehler: String(e.message || e) }).eq('id', w.id); }
-  }
-}
-async function wfsPush() {
-  const rows = [], add = (art, e, o, auftrag) => { if (e.who !== me.u || e.status === 'wip' || e.type === 'repl') return; const t0 = e.tw0 || e.d, t1 = e.tw1 || t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000);
-    rows.push({ id: art + '-' + e.id, tech_id: me.u, techniker: me.name, kunde: o ? o.n : '', auftrag, art, start_zeit: new Date(t0).toISOString(), ende_zeit: new Date(t1).toISOString(), pause_min: e.pause || 0, stunden: e.h || 0 }); };
-  (S.ibs || []).forEach(a => (a.ent || []).forEach(e => add(kindOf(a) === 'stoerung' ? 'Störung' : 'IBS', e, byId(a.o), a.nr || a.title)));
-  ALLI.forEach(x => (wOf(x).ent || []).forEach(e => add('Wartung', e, byId(x.o), x.name)));
-  const sig = me.u + JSON.stringify(rows); if (sig === wfsSig) return;
-  const old = await sb.from('test_wfs_stunden').select('id').eq('tech_id', me.u); if (old.error) return;
-  const gone = old.data.map(r => r.id).filter(id => !rows.some(r => r.id === id));
-  if (gone.length) await sb.from('test_wfs_stunden').delete().in('id', gone);
-  if (rows.length && (await sb.from('test_wfs_stunden').upsert(rows)).error) return;
-  wfsSig = sig;
-}
-setInterval(async () => { if (!me || !sb || ifBusy) return; ifBusy = true; try { await wrikePull(); await wfsPush(); } catch (e) { console.warn('Test-Schnittstelle', e); } finally { ifBusy = false; } }, 15000);
 $('#syncbtn').onclick = async () => { if (!USE_SUPABASE || !sb) return; await loadProfilesFromSupabase(); await loadAppStateFromSupabase(); if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u }); refresh(); toast('Daten synchronisiert.', true); };
 const pageUrl = () => location.href.split('#')[0].split('?')[0];
 function showResetScreen() { RECOVERY_MODE = true; showAuthScreen('#resetpw'); $('#rspw1').value = ''; $('#rspw2').value = ''; $('#rserr').textContent = ''; }
