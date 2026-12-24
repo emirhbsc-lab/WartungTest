@@ -3037,6 +3037,16 @@ function myDoneList() {
   }); });
   return res.concat(Array.from(war.values())).sort((a, b) => b.t - a.t);
 }
+// Kunde öffnen, Historie zeigen und den Eintrag hervorheben
+function openDoneInHistory(kind, id) {
+  const ib = kind === 'ibs' ? (S.ibs || []).find(a => String(a.id) === id) : null, x = ib ? null : ALLI.find(v => String(v.id) === id);
+  const ref = ib || x; if (!ref || !byId(ref.o)) return;
+  if (ib) { focus(ref.o, null, kindOf(ib) === 'stoerung' ? 'stoerung' : 'ibs'); ibsSubTab = 'his'; }
+  else focus(ref.o, null, 'his');
+  renderDetail();
+  const card = document.querySelector(ib ? `#detail [data-a="${id}"].hist-card` : `#detail .hist-card[data-it="${id}"]`);
+  if (card) { card.style.outline = '3px solid #009999'; card.scrollIntoView({ block: 'center' }); setTimeout(() => { card.style.outline = ''; }, 3000); }
+}
 function openDoneModal() {
   if (!me) return;
   let m = $('#donemodal');
@@ -3044,7 +3054,7 @@ function openDoneModal() {
     m = document.createElement('div'); m.id = 'donemodal'; m.className = 'ov'; document.body.appendChild(m);
     m.addEventListener('click', ev => {
       const r = ev.target.closest('[data-done]');
-      if (r) { m.hidden = true; if (r.dataset.done === 'ibs') openIbsAkte(r.dataset.id); else { const x = ALLI.find(v => String(v.id) === r.dataset.id); if (x) openVertragModal(x.id); } }
+      if (r) { m.hidden = true; openDoneInHistory(r.dataset.done, r.dataset.id); }
       else if (ev.target === m || ev.target.closest('.x')) m.hidden = true;
     });
   }
