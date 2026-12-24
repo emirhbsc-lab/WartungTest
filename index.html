@@ -464,6 +464,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="two"><div><label for="viv">Prüfintervall</label><select id="viv"><option value="3">3 Monate</option><option value="6">6 Monate</option><option value="9">9 Monate</option><option value="12">Jährlich (12 Monate)</option></select></div><div><label for="vq">Quartal</label><select id="vq"><option value="1">I. Quartal (Jan–Mär)</option><option value="2">II. Quartal (Apr–Jun)</option><option value="3">III. Quartal (Jul–Sep)</option><option value="4">IV. Quartal (Okt–Dez)</option></select></div></div>
 <div class="two"><div><label for="vdone">Durchgeführt am *</label><input type="date" id="vdone"></div><div><label for="vnext">Nächste Fälligkeit *</label><input type="date" id="vnext"></div></div>
 <div class="btns" style="margin-top:6px"><button type="button" class="btn" id="vprotbtn" title="Word-Vorlage des Wartungsprotokolls herunterladen">📄 Wartungsprotokoll erstellen</button><button type="button" class="btn ok" id="vdonebtn">✓ Wartung erledigt – nächsten Termin setzen</button></div>
+<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"><label for="vprotfile">Ausgefülltes Wartungsprotokoll hochladen (PDF, Word, Bild)</label><input type="file" id="vprotfile" accept=".pdf,.doc,.docx,image/*"><div class="hint" style="border:0;margin:3px 0 0;padding:0">Mit dem Hochladen wird die Wartung als erledigt abgeschlossen und der nächste Termin gesetzt (nach Bestätigung).</div><div id="vprotlist" style="margin-top:6px"></div></div>
 <div class="hint" style="border:0;margin:4px 0 0;padding:0">Soll/Ist-Stunden bleiben erhalten (gelten für das ganze Vertragsjahr). Das Prüfintervall wird mit „Änderungen speichern“ übernommen.</div></div>
 <div class="comp-sec" style="margin-top:10px"><div class="comp-sec-hd"><span>Komponenten-Tausch (manuell hinzufügen &amp; verwalten)</span><button type="button" class="btn ghost comp-plus" id="vaddcomp" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd vm-hd" id="vmHd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list" id="vcomplist"></div><div id="vempty" class="empty" style="padding:10px" hidden>Noch keine Komponenten hinterlegt. Über „+“ hinzufügen.</div></div>
 <div class="err" id="verr"></div><div class="btns"><button class="btn ghost" id="vcancel">Schließen</button><button class="btn ok" id="vsave">Änderungen speichern</button></div>
@@ -2175,7 +2176,7 @@ function userCardHTML(p) {
 // ---- Papierkorb für gelöschte Kunden (90 Tage, Wiederherstellung durch Admin) ----
 const TRASH_DAYS = 90;
 const deepCopy = x => JSON.parse(JSON.stringify(x));
-function purgeOldTrash() { const lim = Date.now() - TRASH_DAYS * 86400000; const old = (S.trash || []).filter(t => t.at < lim); if (old.length) { old.forEach(t => (t.ibs || []).forEach(a => removeStoredFile(a.file))); S.trash = S.trash.filter(t => t.at >= lim); } }
+function purgeOldTrash() { const lim = Date.now() - TRASH_DAYS * 86400000; const old = (S.trash || []).filter(t => t.at < lim); if (old.length) { old.forEach(t => { (t.ibs || []).forEach(a => removeStoredFile(a.file)); Object.keys(t.wart || {}).forEach(k => ((t.wart[k] || {}).protos || []).forEach(p => removeStoredFile(p))); }); S.trash = S.trash.filter(t => t.at >= lim); } }
 function trashCustomer(o) {
   const ids = itemsOf(o).map(x => x.id), custom = (S.obj || []).find(v => v.id === o.id);
   const wart = {}; ids.forEach(id => { if ((S.wart || {})[id]) wart[id] = deepCopy(S.wart[id]); });
@@ -2315,7 +2316,9 @@ document.addEventListener('click', e => {
   else if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
   else if (t === 'cusreset') { const o = byId(+a.dataset.o); if (o && o.la0 != null && canMoveCusObj(o) && confirm('Kunden-Position auf die Adresse zurücksetzen?')) { setCustomerFields(o.id, { la: o.la0, lo: o.lo0 }); save(); syncObj(); refresh(); toast('Position zurückgesetzt.', true); } }
   else if (t === 'trashrestore') { if (me && me.role === 'admin' && restoreCustomer(a.dataset.t)) { save(); syncObj(); refresh(); renderUsersModal(); toast('Kunde wiederhergestellt.', true); } }
-  else if (t === 'trashpurge') { if (me && me.role === 'admin') { const tr = (S.trash || []).find(x => x.id === a.dataset.t); if (tr && confirm('„' + tr.name + '“ endgültig löschen? Das kann nicht rückgängig gemacht werden.')) { (tr.ibs || []).forEach(x => removeStoredFile(x.file)); S.trash = S.trash.filter(x => x.id !== tr.id); save(); renderUsersModal(); toast('Endgültig gelöscht.', true); } } }
+  else if (t === 'trashpurge') { if (me && me.role === 'admin') { const tr = (S.trash || []).find(x => x.id === a.dataset.t); if (tr && confirm('„' + tr.name + '“ endgültig löschen? Das kann nicht rückgängig gemacht werden.')) { (tr.ibs || []).forEach(x => removeStoredFile(x.file)); Object.keys(tr.wart || {}).forEach(k => ((tr.wart[k] || {}).protos || []).forEach(p => removeStoredFile(p))); S.trash = S.trash.filter(x => x.id !== tr.id); save(); renderUsersModal(); toast('Endgültig gelöscht.', true); } } }
+  else if (t === 'openproto') { e.preventDefault(); const x = ALLI.find(v => v.id === +a.dataset.it), p = x && (wOf(x).protos || []).find(v => String(v.id) === a.dataset.p); if (p) openStoredFile(p); }
+  else if (t === 'delproto') { const x = ALLI.find(v => v.id === +a.dataset.it), w = x && wOf(x), p = w && (w.protos || []).find(v => String(v.id) === a.dataset.p); if (p && me && (me.role === 'admin' || me.role === 'projektleiter') && confirm('Protokoll „' + p.name + '“ löschen?')) { removeStoredFile(p); w.protos = w.protos.filter(v => v.id !== p.id); save(); renderVProtos(x); } }
   else if (t === 'openfile') { e.preventDefault(); const ab = ibsById(+a.dataset.a); if (ab) openStoredFile(ab.file); }
   else if (t === 'fltkind') { flt.kind = a.dataset.v; refresh(); }
   else if (t === 'fltst') { flt.st = a.dataset.v; refresh(); }
@@ -2766,19 +2769,36 @@ const ROM = ['', 'I', 'II', 'III', 'IV'], quartalOf = ms => Math.floor(new Date(
 let vqTouched = false;
 function vDoneChanged() { vSuggestNext(); const d = $('#vdone').value; if (d) { $('#vq').value = String(quartalOf(new Date(d + 'T12:00:00').getTime())); vqTouched = false; } }
 $('#viv').onchange = vSuggestNext; $('#vdone').onchange = vDoneChanged; $('#vq').onchange = () => { vqTouched = true; };
-$('#vdonebtn').onclick = () => {
-  const x = ALLI.find(v => v.id === vCtx); if (!x) return; const er = $('#verr'); er.textContent = '';
+function renderVProtos(x) {
+  const w = wOf(x), list = (w.protos || []).slice().sort((p, q) => q.at - p.at), canDel = !!me && (me.role === 'admin' || me.role === 'projektleiter');
+  $('#vprotlist').innerHTML = list.length ? list.map(p => `<div class="abs-row"><a class="lnk" href="#" data-act="openproto" data-it="${x.id}" data-p="${p.id}">📎 ${esc(p.name)}</a><span style="color:var(--mut);font-size:12px">${fdate2(p.at)} · ${esc(tnm(p.by))}</span>${canDel ? `<button type="button" class="btn ghost xs" data-act="delproto" data-it="${x.id}" data-p="${p.id}" style="margin-left:auto" title="Protokoll löschen">×</button>` : ''}</div>`).join('') : '';
+}
+async function vFinish(fromUpload) {
+  const x = ALLI.find(v => v.id === vCtx); if (!x) return; const er = $('#verr'), fi = $('#vprotfile'), f = fi.files[0] || null; er.textContent = '';
+  if (fromUpload && !f) return;
   const dS = $('#vdone').value, nS = $('#vnext').value, iv = parseInt($('#viv').value, 10) || iiv(x);
-  if (!dS || !nS) { er.textContent = 'Bitte „Durchgeführt am“ und „Nächste Fälligkeit“ angeben.'; return; }
+  if (!dS || !nS) { er.textContent = 'Bitte „Durchgeführt am“ und „Nächste Fälligkeit“ angeben.'; fi.value = ''; return; }
   const dMs = new Date(dS + 'T12:00:00').getTime(), nMs = new Date(nS + 'T12:00:00').getTime();
-  if (nMs <= dMs) { er.textContent = 'Die nächste Fälligkeit muss nach dem Durchführungsdatum liegen.'; return; }
-  if (!confirm('Wartung als durchgeführt am ' + fdate(dMs) + ' eintragen und nächste Fälligkeit auf ' + fdate(nMs) + ' setzen?')) return;
-  const w = S.wart[x.id] = S.wart[x.id] || { due: nMs, ent: [] }, oldDue = w.due;
-  if (oldDue !== nMs) { (w.ent || []).forEach(e => { if (e.pd === oldDue) e.pd = nMs; }); w.due = nMs; }
-  w.lastDone = dMs; w.quartal = vqTouched ? (parseInt($('#vq').value, 10) || quartalOf(dMs)) : quartalOf(dMs); w.quartalYear = new Date(dMs).getFullYear(); setItemInterval(x, iv); save(); refresh();
-  const x2 = ALLI.find(v => v.id === vCtx); if (x2) renderVinfo(x2);
-  toast('Wartung eingetragen. Nächste Fälligkeit: ' + fdate(nMs) + '.', true);
-};
+  if (nMs <= dMs) { er.textContent = 'Die nächste Fälligkeit muss nach dem Durchführungsdatum liegen.'; fi.value = ''; return; }
+  if (f && f.size > 3 * 1024 * 1024) { er.textContent = 'Datei zu groß (max. 3 MB).'; fi.value = ''; return; }
+  if (!confirm((f ? 'Protokoll „' + f.name + '“ speichern und die ' : '') + 'Wartung als durchgeführt am ' + fdate(dMs) + ' eintragen und nächste Fälligkeit auf ' + fdate(nMs) + ' setzen?')) { fi.value = ''; return; }
+  const btns = ['#vdonebtn', '#vprotbtn'].map(q => $(q)); btns.forEach(b => { b.disabled = true; });
+  try {
+    const w = S.wart[x.id] = S.wart[x.id] || { due: nMs, ent: [] }, oldDue = w.due; let proto = null;
+    if (f) {
+      let up = await uploadBauauftrag(f); if (!up) { try { up = { name: f.name, type: f.type, data: await readAsDataURL(f) }; } catch (e) { er.textContent = 'Datei konnte nicht gelesen werden.'; return; } }
+      proto = Object.assign({ id: Date.now() * 10 + Math.floor(Math.random() * 10), at: Date.now(), by: me.u, cycle: oldDue, done: dMs }, up);
+    }
+    if (oldDue !== nMs) { (w.ent || []).forEach(e => { if (e.pd === oldDue) e.pd = nMs; }); w.due = nMs; }
+    w.lastDone = dMs; w.quartal = vqTouched ? (parseInt($('#vq').value, 10) || quartalOf(dMs)) : quartalOf(dMs); w.quartalYear = new Date(dMs).getFullYear(); setItemInterval(x, iv);
+    if (proto) (w.protos = w.protos || []).push(proto);
+    save(); refresh(); fi.value = '';
+    const x2 = ALLI.find(v => v.id === vCtx); if (x2) { renderVinfo(x2); renderVProtos(x2); }
+    toast('Wartung eingetragen' + (proto ? ' (Protokoll gespeichert)' : '') + '. Nächste Fälligkeit: ' + fdate(nMs) + '.', true);
+  } finally { btns.forEach(b => { b.disabled = false; }); }
+}
+$('#vdonebtn').onclick = () => vFinish(false);
+$('#vprotfile').onchange = () => vFinish(true);
 // ---- Wartungsprotokoll (Word-Vorlage ausfüllen) ----
 const PROTO_FILE = 'Wartungsprotokoll_Vorlage.docx', WP_W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 function wpBuildXml(xml, d, DP, XS) {
@@ -2924,7 +2944,7 @@ function openVertragModal(it) {
   const x = ALLI.find(v => v.id === it), o = x && byId(x.o); if (!x || !o) return;
   vCtx = it; $('#verr').textContent = ''; $('#vord').innerHTML = ordHTML(x); renderVinfo(x);
   $('#viv').value = String(iiv(x)); $('#vdone').value = fmtDateInput(Date.now()); vSuggestNext(); vqTouched = false;
-  { const w0 = wOf(x); $('#vq').value = String(w0.quartal || quartalOf(Date.now())); }
+  { const w0 = wOf(x); $('#vq').value = String(w0.quartal || quartalOf(Date.now())); } $('#vprotfile').value = ''; renderVProtos(x);
   $('#vcomplist').innerHTML = ''; irepls(x).forEach(c => addVertragCompRow(c, false)); syncVertragCompUi(); $('#vmodal').hidden = false;
 }
 $('#vaddcomp').onclick = () => addVertragCompRow({ name:'', installed: Date.now(), next: '' }, true);
