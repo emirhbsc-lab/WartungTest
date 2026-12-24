@@ -354,6 +354,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <section id="app" hidden>
 <header>
 <div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div><div class="sp"></div><span class="who" id="who"></span>
+<button type="button" class="btn ghost sm" id="donebtn" title="Meine abgeschlossenen Aufträge">✓ Erledigt</button>
 <button type="button" class="btn ghost sm bell-btn" id="dmbtn" hidden title="Nachrichten">💬<span class="pill-cnt" id="dmcnt" hidden>0</span></button>
 <button type="button" class="btn ghost sm bell-btn" id="notifbtn" hidden title="Benachrichtigungen">🔔<span class="pill-cnt" id="notifcnt" hidden>0</span></button>
 <button class="btn sm" id="newcusbtn" hidden>+ Neuer Kunde</button>
@@ -1597,7 +1598,7 @@ function techIbsCusList(q, forceKind = null) {
   const list = [], k = forceKind || curKind();
   OBJ.forEach(o => {
     if (!custPassesFilter(o, k === 'stoerung' ? 'stoerung' : 'ibs')) return;
-    const orders = ibsOfObj(o.id).filter(a => kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || (seesAllIbs() && k === 'ibs' && !!q))); if (!orders.length) return;
+    const orders = ibsOfObj(o.id).filter(a => kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || (seesAllIbs() && k === 'ibs' && !!q)) && (!!q || !isIbsDoneStatus(a.status))); if (!orders.length) return;
     if (q) { const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + (o.vnr||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q), mOrd = orders.some(a => [a.title, a.nr, a.eq, a.info].filter(Boolean).join(' ').toLowerCase().includes(q)); if (!mObj && !mOrd) return; }
     list.push({ o, orders: orders.slice().sort((a,b) => isIbsDoneStatus(a.status)-isIbsDoneStatus(b.status) || ((a.term || a.ts || 8.64e15) - (b.term || b.ts || 8.64e15))) });
   });
@@ -3018,6 +3019,46 @@ $('#wpcreate').onclick = async () => {
   } catch (e) { er.textContent = e && e.message === 'VORLAGE' ? 'Vorlage „' + PROTO_FILE + '“ nicht gefunden. Bitte die Datei im selben Ordner wie index.html hochladen.' : 'Fehler: ' + (e && e.message || e); }
   finally { btn.disabled = false; }
 };
+/* Meine abgeschlossenen Aufträge, nach Monaten */
+function myDoneList() {
+  const res = [];
+  (S.ibs || []).forEach(a => {
+    const o = byId(a.o), ents = a.ent || [];
+    if (!o || !isIbsDoneStatus(a.status) || !(isOnIbs(a, me.u) || ents.some(e => e.who === me.u))) return;
+    const t = a.doneAt || Math.max(0, ...ents.map(e => e.d || 0)) || a.ts || a.term || 0;
+    res.push({ t, ibs: a.id, o, tag: kindOf(a) === 'stoerung' ? 'Störung' : 'IBS', title: a.title || a.nr || '', h: ibsIst(a) });
+  });
+  const war = new Map();
+  ALLI.forEach(x => { const o = byId(x.o); if (!o) return; (wOf(x).ent || []).forEach(e => {
+    if (e.who !== me.u || e.status === 'wip') return;
+    const d = new Date(e.d), key = x.id + '|' + d.getFullYear() + '-' + d.getMonth();
+    const r = war.get(key) || { t: 0, item: x.id, o, tag: x.cat || 'BMA', title: x.name || '', h: 0 };
+    r.t = Math.max(r.t, e.d); r.h += e.h || 0; war.set(key, r);
+  }); });
+  return res.concat(Array.from(war.values())).sort((a, b) => b.t - a.t);
+}
+function openDoneModal() {
+  if (!me) return;
+  let m = $('#donemodal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'donemodal'; m.className = 'ov'; document.body.appendChild(m);
+    m.addEventListener('click', ev => {
+      const r = ev.target.closest('[data-done]');
+      if (r) { m.hidden = true; if (r.dataset.done === 'ibs') openIbsAkte(r.dataset.id); else { const x = ALLI.find(v => String(v.id) === r.dataset.id); if (x) openVertragModal(x.id); } }
+      else if (ev.target === m || ev.target.closest('.x')) m.hidden = true;
+    });
+  }
+  let month = '', html = '';
+  const list = myDoneList();
+  list.forEach(r => {
+    const mo = r.t ? new Date(r.t).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) : 'Ohne Datum';
+    if (mo !== month) { month = mo; html += `<div class="dm-sec" style="margin:12px 2px 4px">${mo} (${list.filter(y => (y.t ? new Date(y.t).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) : 'Ohne Datum') === mo).length})</div>`; }
+    html += `<div class="tl-item" style="padding:6px 9px;cursor:pointer" data-done="${r.ibs != null ? 'ibs' : 'war'}" data-id="${esc(String(r.ibs != null ? r.ibs : r.item))}"><i class="tl-dot" style="background:#16a34a"></i><span class="pr">${esc(r.tag)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(r.o.n)}</b> · ${esc(r.title)}</span><span style="white-space:nowrap;font-size:12px">${r.t ? fdate(r.t) : ''} · ${fh(r.h)}</span></div>`;
+  });
+  m.innerHTML = `<div class="lbox" style="width:min(560px,100%)"><button type="button" class="x">×</button><div class="brand" style="font-size:16px">✓ Meine erledigten Aufträge</div>${html || '<div class="empty">Noch keine abgeschlossenen Aufträge.</div>'}</div>`;
+  m.hidden = false;
+}
+$('#donebtn').onclick = openDoneModal;
 function openVertragModal(it) {
   const x = ALLI.find(v => v.id === it), o = x && byId(x.o); if (!x || !o) return;
   vCtx = it; $('#verr').textContent = ''; $('#vord').innerHTML = ordHTML(x); renderVinfo(x);
@@ -3396,7 +3437,7 @@ function openIbsModal(oid, aid = null, forceKind = null) {
   ['#ibsbevoll', '#ibsprojekt', '#ibsaussteller'].forEach(id => { $(id).readOnly = !editable; });
   $('#ibsinfo').value = a ? (a.info || '') : ''; $('#ibskom').value = a ? (a.kommentar || '') : '';
   $('#ibsnr').readOnly = !editable; $('#ibseq').readOnly = !editable; $('#ibssttime').readOnly = !editable; $('#ibsterm').readOnly = !editable; $('#ibstermend').readOnly = !editable; $('#ibssoll').readOnly = !editable; $('#ibstitle').readOnly = !editable; $('#ibsinfo').readOnly = !editable; $('#ibskom').readOnly = !canKom;
-  $('#ibseshareadd').hidden = !editable; $('#ibsmemberadd').hidden = !editable; $('#ibsfilewrap').hidden = !editable;
+  $('#ibseshareadd').hidden = !editable; $('#ibsmemberadd').hidden = !editable; $('#ibsfilewrap').hidden = !editable || ibsKind === 'stoerung';
   ibsFileRemove = false; renderIbsFileCur(a, editable);
   const links = a ? ibsEshareLinks(a) : [];
   if (!editable && links.length) { $('#ibsesharelist').hidden = true; $('#ibsesharelinks').hidden = false; $('#ibsesharelinks').innerHTML = links.map(lk => `<div style="margin-bottom:3px"><a class="lnk" href="${esc(safeHref(lk))}" target="_blank" rel="noopener">🔗 ${esc(lk)}</a></div>`).join(''); }
