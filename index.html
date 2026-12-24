@@ -449,7 +449,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="two"><div><label for="wpVertrag">Vertragsnummer (Hauptvertrag)</label><input id="wpVertrag"></div><div><label for="wpQuartal">Wartungsquartal</label><input id="wpQuartal"></div></div>
 <div class="two"><div><label for="wpVon">Wartung von</label><input type="date" id="wpVon"></div><div><label for="wpBis">Wartung bis</label><input type="date" id="wpBis"></div></div>
 <div class="two"><div><label for="wpTech">Arbeit ausgeführt von</label><input id="wpTech"></div><div><label for="wpAnsp">Ansprechpartner Kunde</label><input id="wpAnsp"></div></div>
-<label for="wpXlsx">Wartungsbericht (Excel .xlsx) – erzeugt Anlage 1: geprüfte Melder der letzten 3 Monate</label><input type="file" id="wpXlsx" accept=".xlsx">
+<label>Quartal(e) der Wartung (mehrere wählbar, z. B. bei Nachholung)</label><div id="wpQs" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:8px"></div>
+<label for="wpXlsx">Wartungsbericht (Excel .xlsx) – je gewähltem Quartal eine Anlage mit den geprüften Meldern</label><input type="file" id="wpXlsx" accept=".xlsx">
 <div class="wp-hd"><b>3. Ergebnis zu Abweichungen</b><button type="button" class="btn xs" data-wpadd="abw" title="Abweichung hinzufügen">+</button></div><div id="wpAbw"></div>
 <div class="wp-hd"><b>5. Maßnahmenverfolgung</b><button type="button" class="btn xs" data-wpadd="mass" title="Maßnahme hinzufügen">+</button></div><div id="wpMass"></div>
 <div class="wp-hd"><b>6. Zusätzlich erbrachte, nicht vertraglich gedeckte Leistungen</b><button type="button" class="btn xs" data-wpadd="leist" title="Leistung hinzufügen">+</button></div><div id="wpLeist"></div>
@@ -2895,9 +2896,11 @@ async function wpReadMelder(buf, DP) {
   if (!out.length) throw new Error('Im Excel wurden keine Melder gefunden.');
   return out;
 }
-function wpAnnex(all, bis) {
-  const [y, m, t] = bis.split('-').map(Number), last = new Date(Date.UTC(y, m - 3, 0)).getUTCDate();
-  const von = new Date(Date.UTC(y, m - 4, Math.min(t, last))).toISOString().slice(0, 10), de = i => i.split('-').reverse().join('.');
+const WP_R = ['I', 'II', 'III', 'IV'];
+function wpAnnex(all, qs) { return qs.map((k, i) => wpAnnexQ(all, k, i + 1)).join(''); }
+function wpAnnexQ(all, k, nrA) {
+  const von = `${k.y}-${String(k.q * 3 - 2).padStart(2, '0')}-01`, bis = new Date(Date.UTC(k.y, k.q * 3, 0)).toISOString().slice(0, 10);
+  const de = i => i.split('-').reverse().join('.');
   const list = all.filter(r => r.iso >= von && r.iso <= bis).sort((a, b) => b.iso.localeCompare(a.iso) || a.mg.localeCompare(b.mg, 'de', { numeric: true }) || a.nr.localeCompare(b.nr));
   const e = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const p = (v, o = {}) => `<w:p><w:pPr>${o.pb ? '<w:pageBreakBefore/>' : ''}${o.keep ? '<w:keepNext/>' : ''}<w:spacing w:before="${o.before || 30}" w:after="${o.after || 30}"/><w:jc w:val="${o.jc || 'left'}"/></w:pPr><w:r><w:rPr>${o.b ? '<w:b/>' : ''}<w:color w:val="${o.col || '1F1F1F'}"/><w:sz w:val="${o.sz || 17}"/></w:rPr><w:t xml:space="preserve">${e(v)}</w:t></w:r></w:p>`;
@@ -2912,7 +2915,7 @@ function wpAnnex(all, bis) {
     const a = /^ALARM/.test(r.art), z = n++ % 2 ? 'F4F6F7' : '';
     rows += tr(td(W[0], p(r.mg, { b: 1 }), z) + td(W[1], p(r.nr), z) + td(W[2], p(r.text), z) + td(W[3], p(a ? 'ALARM' : /^TEST/.test(r.art) ? 'TEST' : r.art, { b: a, col: a ? '9B1C1C' : '1F1F1F', jc: 'center' }), a ? 'FBE3E3' : z));
   });
-  return p('Anlage 1: Geprüfte Melder – letzte 3 Monate', { pb: 1, b: 1, sz: 28, col: '006B75' }) + p(`Zeitraum: ${de(von)} – ${de(bis)}`, { b: 1 }) + p('Die folgende Übersicht enthält alle Melder, deren letzte Auslösung laut Wartungsbericht im genannten Zeitraum liegt, geordnet nach Prüfdatum.', { after: 160 })
+  return p(`Anlage ${nrA}: Geprüfte Melder – ${WP_R[k.q - 1]}. Quartal ${k.y}`, { pb: 1, b: 1, sz: 28, col: '006B75' }) + p(`Zeitraum: ${de(von)} – ${de(bis)}`, { b: 1 }) + p('Die folgende Übersicht enthält alle Melder, deren letzte Auslösung laut Wartungsbericht im genannten Zeitraum liegt, geordnet nach Prüfdatum.', { after: 160 })
     + tbl(K, tr(kpi.map((k, i) => td(K[i], p(k[1], { b: 1, sz: 32, jc: 'center', col: i === 3 ? '9B1C1C' : '006B75' }) + p(k[0], { jc: 'center', sz: 15 }), 'F4F6F7')).join('')))
     + p('', { after: 120 }) + (list.length ? tbl(W, rows) : p('Im Zeitraum wurden keine geprüften Melder gefunden.')) + p('', { sz: 2 });
 }
@@ -2936,6 +2939,19 @@ function wpPolish(doc) {
       pp.insertBefore(doc.createElementNS(W, 'w:pageBreakBefore'), st ? st.nextSibling : pp.firstChild);
     }
   });
+}
+// Auswahl der letzten 8 Quartale; vorgewählt ist das Quartal aus dem Vertragsdialog
+const wpSel = () => Array.from(document.querySelectorAll('#wpQs input:checked')).map(i => ({ q: +i.dataset.q, y: +i.dataset.y })).sort((a, b) => a.y - b.y || a.q - b.q);
+function wpQLabel() { $('#wpQuartal').value = wpSel().map(k => `${WP_R[k.q - 1]}. Quartal ${k.y}`).join(', '); }
+function wpQInit(sel) {
+  const t = new Date(), nq = Math.floor(t.getMonth() / 3) + 1, want = sel || nq;
+  let q = nq, y = t.getFullYear(), html = '';
+  for (let i = 0; i < 8; i++) {
+    const on = q === want && (i < 4);
+    html += `<label style="display:flex;gap:5px;align-items:center;margin:0"><input type="checkbox" style="width:auto" data-q="${q}" data-y="${y}"${on ? ' checked' : ''}> ${WP_R[q - 1]}. ${y}</label>`;
+    if (--q < 1) { q = 4; y--; }
+  }
+  $('#wpQs').innerHTML = html; $('#wpQs').onchange = wpQLabel; wpQLabel();
 }
 async function wpBuildDocx(buf, d, outType) {
   if (typeof JSZip === 'undefined') throw new Error('ZIP-Bibliothek nicht geladen (Internetverbindung prüfen).');
@@ -2971,11 +2987,11 @@ function openWpModal(x) {
   $('#wpVertrag').value = o.vnr || x.contractNo || ''; $('#wpVon').value = von; $('#wpBis').value = bis; $('#wpQuartal').value = w.quartal ? ROM[w.quartal] + '. Quartal ' + (w.quartalYear || (bis || today).slice(0, 4)) : wpQuartal(bis);
   $('#wpTech').value = me ? tnm(me.u) : ''; $('#wpAnsp').value = o.kontakt || ((x.ord || {}).kontakt) || '';
   $('#wpOrt').value = (REGIONS[o.region] && REGIONS[o.region].name) || ''; $('#wpDat').value = today; $('#wpName').value = me ? tnm(me.u) : '';
+  wpQInit(+$('#vq').value);
   $('#wpmodal').hidden = false;
 }
 $('#vprotbtn').onclick = () => { const x = ALLI.find(v => v.id === vCtx); if (x) openWpModal(x); };
 $('#wpcancel').onclick = () => { $('#wpmodal').hidden = true; };
-$('#wpBis').addEventListener('change', () => { $('#wpQuartal').value = wpQuartal($('#wpBis').value); });
 $('#wpmodal').addEventListener('click', e => {
   const add = e.target.closest('[data-wpadd]'), del = e.target.closest('[data-wpdel]');
   if (add) wpAddRow(add.dataset.wpadd); else if (del) del.closest('.wp-row').remove();
@@ -2993,7 +3009,7 @@ $('#wpcreate').onclick = async () => {
     const cat = x.cat || 'BMA', cands = cat === 'BMA' ? [PROTO_FILE] : ['Wartungsprotokoll_Vorlage_' + cat + '.docx', PROTO_FILE]; let r = null, used = '';
     for (const n of cands) { try { const rr = await fetch(n, { cache: 'no-cache' }); if (rr.ok) { r = rr; used = n; break; } } catch (e2) {} }
     if (!r) throw new Error('VORLAGE');
-    const xf = $('#wpXlsx').files[0]; if (xf) d.annex = wpAnnex(await wpReadMelder(await xf.arrayBuffer(), DOMParser), bis || von || wpIso(Date.now()));
+    const xf = $('#wpXlsx').files[0]; if (xf) { if (!wpSel().length) throw new Error('Bitte mindestens ein Quartal wählen.'); d.annex = wpAnnex(await wpReadMelder(await xf.arrayBuffer(), DOMParser), wpSel()); }
     d.art = $('#wpArt').value.trim(); d.generic = cat !== 'BMA' && used === PROTO_FILE;
     const blob = await wpBuildDocx(await r.arrayBuffer(), d), safe = t => String(t || '').replace(/[^\wäöüÄÖÜß.\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
     const name = ['Wartungsprotokoll', safe(d.kunde), safe(x.name), wpIso(Date.now())].filter(Boolean).join('_') + '.docx';
