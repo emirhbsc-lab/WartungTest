@@ -864,13 +864,14 @@ function save() {
 // ---- Bauauftrag-Dateien: Supabase Storage (Fallback: Data-URL im Stand, wie bisher) ----
 const FILE_BUCKET = 'bauauftraege';
 const readAsDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+let uploadError = '';
 async function uploadBauauftrag(f) {
   if (!USE_SUPABASE || !sb) return null;
   try {
     const path = new Date().getFullYear() + '/' + Date.now() + '_' + String(f.name || 'datei').replace(/[^\w.\-]+/g, '_');
     const { error } = await sb.storage.from(FILE_BUCKET).upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
-    return error ? null : { name: f.name, type: f.type, path };
-  } catch (e) { return null; }
+    uploadError = error ? error.message : ''; return error ? null : { name: f.name, type: f.type, path };
+  } catch (e) { uploadError = e.message; return null; }
 }
 function removeStoredFile(file) { if (file && file.path && USE_SUPABASE && sb) { try { sb.storage.from(FILE_BUCKET).remove([file.path]); } catch (e) {} } }
 async function openStoredFile(file) {
@@ -3500,6 +3501,9 @@ function openDocs(ref) {
   d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📁 Dateien – ${esc(war ? x.name : (a.title || a.nr || ''))}</b><button type="button" class="btn ghost sm" id="docx">×</button></div>` + body;
   const done = () => { save(); refresh(); setDocsBtn($('#ibsmodal').hidden ? null : ibsEditId); openDocs(ref); };
   const store = l => { (S.fdocs = S.fdocs || {})[key] = l; };
+  // S wird beim Synchronisieren ersetzt: den Auftrag immer neu holen, nie die alte Kopie ändern
+  const cur = () => (S.ibs || []).find(v => String(v.id) === String(ref));
+  const same = (p, f) => f.path ? p.path === f.path : p.at === f.at && p.name === f.name;
   d.querySelectorAll('details').forEach(el => el.addEventListener('toggle', () => { if (el.open) docsOpen.add(el.dataset.f); else docsOpen.delete(el.dataset.f); }));
   d.onclick = e => {
     const t = e.target.closest('#docx,#docyear,[data-view],[data-dl],[data-rm]'); if (!t) return; e.preventDefault();
@@ -3507,17 +3511,18 @@ function openDocs(ref) {
     else if (t.id === 'docyear') { docsExtraYears++; openDocs(ref); }
     else if (t.dataset.view) showDoc(list[+t.dataset.view]);
     else if (t.dataset.dl) downloadDoc(list[+t.dataset.dl]);
-    else { const f = list[+t.dataset.rm]; if (!confirm(`„${f.name}“ löschen?`)) return; removeStoredFile(f); if (war) store(S.fdocs[key].filter(v => v !== f)); else if (f.src === 'Bauauftrag') a.file = null; else a.docs = a.docs.filter(v => v !== f); done(); }
+    else { const f = list[+t.dataset.rm]; if (!confirm(`„${f.name}“ löschen?`)) return; removeStoredFile(f); const c = war ? null : cur(); if (war) store(((S.fdocs || {})[key] || []).filter(v => !same(v, f))); else if (!c) return; else if (f.src === 'Bauauftrag') c.file = null; else c.docs = (c.docs || []).filter(v => !same(v, f)); done(); }
   };
   d.onchange = async e => {
     const inp = e.target.closest('[data-up]'); if (!inp) return;
     for (const f of Array.from(inp.files)) {
-      if (f.size > 10 * 1048576) { toast(f.name + ': größer als 10 MB'); continue; }
+      if (f.size > 10 * 1048576) { alert(f.name + '\n\nDie Datei ist größer als 10 MB.'); continue; }
       if (war) { const msg = await wpCheckUpload(f, x, +inp.dataset.y, +inp.dataset.q); if (msg) { alert(f.name + '\n\nNicht hochgeladen. ' + msg); continue; } }
       const up = USE_SUPABASE && sb ? await uploadBauauftrag(f) : { name: f.name, type: f.type, data: await readAsDataURL(f) };
-      if (!up) { toast(f.name + ': Upload fehlgeschlagen'); continue; }
+      if (!up) { alert(f.name + '\n\nUpload fehlgeschlagen: ' + (uploadError || 'unbekannter Fehler')); continue; }
       Object.assign(up, { src: 'Upload', by: me.u, at: Date.now() }, war ? { y: +inp.dataset.y, q: +inp.dataset.q } : {});
-      if (war) store(((S.fdocs || {})[key] || []).concat(up)); else (a.docs = a.docs || []).push(up);
+      if (war) store(((S.fdocs || {})[key] || []).concat(up)); else { const c = cur(); if (!c) { alert('Auftrag nicht mehr vorhanden.'); break; } c.docs = (c.docs || []).concat(up); }
+      save();
     }
     done();
   };
