@@ -784,7 +784,7 @@ const fltActive = () => flt.kind !== 'all' || flt.st !== 'all' || !!flt.team;
 function resetFlt() { flt.kind = 'all'; flt.st = 'all'; flt.team = ''; fltOpen = false; }
 let S = loadLocalState(), OBJ = [], ALLI = [], me = null, tab = 'cus', techCusTab = 'war', warDetailTab = 'war', warSubTab = 'list', ibsSubTab = 'list', sel = null, mode = 'war', leadTechFilter = null;
 const tabSearch = { war:'', cus:'', team:'', heu:'', chat:'' };
-const ABSENCE_TYPES = { urlaub: { label: 'Urlaub', color: '#16a34a' } };
+const ABSENCE_TYPES = { urlaub: { label: 'Urlaub', color: '#d97706' }, abwesend: { label: 'Abwesend', color: '#dc2626' }, schulung: { label: 'Schulung', color: '#2563eb' }, za: { label: 'Zeitausgleich', color: '#7c3aed' }, dienstreise: { label: 'Dienstreise', color: '#0f766e' } };
 const absNow = u => { const t = Date.now(); return (S.absence || []).find(a => a.u === u && a.from <= t && t <= a.to && ABSENCE_TYPES[a.type]) || null; };
 const absSuffix = u => { const a = absNow(u); return a ? ' · ' + ABSENCE_TYPES[a.type].label : ''; };
 function nameHTML(u, name) { const a = absNow(u), n = esc(name == null ? tnm(u) : name); if (!a) return n; const t = ABSENCE_TYPES[a.type]; return `<span class="abs-name" style="color:${t.color}" title="${esc(t.label)} bis ${fdate2(a.to)}">${n}</span>`; }
@@ -1727,7 +1727,7 @@ const dmInit = n => (n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).jo
 function dmItemHTML(key, sub, conv) {
   const last = (conv || isTeamKey(key)) ? (DM.msgs.get(key) || []).slice(-1)[0] : null, un = DM.unread.get(key) || 0, team = isTeamKey(key), name = team ? teamName(key.slice(5)) : tnm(key);
   const prev = last ? (last.sender === me.u ? 'Sie: ' : (team ? tnm(last.sender) + ': ' : '')) + (last.deleted_at ? 'Nachricht gelöscht' : last.body.replace(/\s+/g, ' ')) : (sub || '');
-  return `<div class="dm-item${DM.open === key ? ' on' : ''}" data-act="dmopen" data-u="${esc(key)}"><div class="dm-av"${team ? ' style="background:' + teamColor(key.slice(5)) + '"' : ''}>${team ? '👥' : esc(dmInit(name))}</div><div class="dm-it-t"><div class="dm-it-n">${esc(name)}${team ? ' <span style="font-weight:400;color:var(--mut);font-size:12px">· Team-Chat</span>' : ''}</div><div class="dm-it-s">${esc(prev)}</div></div>${un ? `<span class="pill-cnt">${un}</span>` : ''}${(!team && conv) ? `<button type="button" class="ibs-msg-edit" data-act="dmhide" data-u="${esc(key)}" title="Unterhaltung löschen (Verlauf bleibt erhalten)">🗑</button>` : ''}</div>`;
+  return `<div class="dm-item${DM.open === key ? ' on' : ''}" data-act="dmopen" data-u="${esc(key)}"><div class="dm-av"${team ? ' style="background:' + teamColor(key.slice(5)) + '"' : ''}>${team ? '👥' : esc(dmInit(name))}</div><div class="dm-it-t"><div class="dm-it-n">${team ? esc(name) : nameHTML(key, name)}${team ? ' <span style="font-weight:400;color:var(--mut);font-size:12px">· Team-Chat</span>' : ''}</div><div class="dm-it-s">${esc(prev)}</div></div>${un ? `<span class="pill-cnt">${un}</span>` : ''}${(!team && conv) ? `<button type="button" class="ibs-msg-edit" data-act="dmhide" data-u="${esc(key)}" title="Unterhaltung löschen (Verlauf bleibt erhalten)">🗑</button>` : ''}</div>`;
 }
 async function dmHide(p) {
   const arr = DM.msgs.get(p) || []; if (!arr.length) return;
@@ -1765,13 +1765,13 @@ function dmUpdated(m) { if (!m || !me) return; const arr = DM.msgs.get(dmPartner
 function dmRenderThread() {
   const p = DM.open, box = $('#dmmsgs'); if (!p) return; const team = isTeamKey(p);
   const arr = DM.msgs.get(p) || []; let lastDay = '', h = '';
-  arr.forEach(m => { const d = new Date(m.created_at), day = d.toLocaleDateString('de-DE'), mine = m.sender === me.u; if (day !== lastDay) { h += `<div class="dm-day">${day}</div>`; lastDay = day; } const gone = !!m.deleted_at; h += `<div class="dm-m${mine ? ' mine' : ''}"${gone ? ' style="opacity:.65"' : ''}>${team && !mine ? `<b style="display:block;font-size:12px;margin-bottom:2px">${esc(tnm(m.sender))}</b>` : ''}${gone ? '<i>Nachricht gelöscht</i>' : esc(m.body)}<small>${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}${mine && !gone ? ` · <a href="#" data-dmdel="${m.id}" title="Nachricht löschen" style="color:inherit">🗑 Löschen</a>` : ''}</small></div>`; });
+  arr.forEach(m => { const d = new Date(m.created_at), day = d.toLocaleDateString('de-DE'), mine = m.sender === me.u; if (day !== lastDay) { h += `<div class="dm-day">${day}</div>`; lastDay = day; } const gone = !!m.deleted_at; h += `<div class="dm-m${mine ? ' mine' : ''}"${gone ? ' style="opacity:.65"' : ''}>${team && !mine ? `<b style="display:block;font-size:12px;margin-bottom:2px">${nameHTML(m.sender)}</b>` : ''}${gone ? '<i>Nachricht gelöscht</i>' : esc(m.body)}<small>${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}${mine && !gone ? ` · <a href="#" data-dmdel="${m.id}" title="Nachricht löschen" style="color:inherit">🗑 Löschen</a>` : ''}</small></div>`; });
   box.innerHTML = h || (team ? '<div class="dm-empty">Noch keine Nachrichten im Team-Chat. Alle Mitglieder von ' + esc(teamName(p.slice(5))) + ' sehen, was Sie hier schreiben.</div>' : '<div class="dm-empty">Noch keine Nachrichten. Schreiben Sie die erste – nur Sie und ' + esc(tnm(p)) + ' sehen sie.</div>');
   box.scrollTop = box.scrollHeight;
 }
 async function dmOpen(p) {
   if (!dmOn() || !p || p === me.u) return; const team = isTeamKey(p); DM.open = p; $('#dmmodal').hidden = false; $('#dmgrid').classList.add('open');
-  $('#dmwho').innerHTML = team ? `👥 ${esc(teamName(p.slice(5)))} <span style="font-weight:400;color:var(--mut);font-size:12px">· Team-Chat · alle im Team lesen mit</span>` : `${esc(tnm(p))} <span style="font-weight:400;color:var(--mut);font-size:12px">· ${esc(userPositionLabel(p))}${USERS[p] && USERS[p].team ? ' · ' + esc(teamName(USERS[p].team)) : ''}</span>`;
+  $('#dmwho').innerHTML = team ? `👥 ${esc(teamName(p.slice(5)))} <span style="font-weight:400;color:var(--mut);font-size:12px">· Team-Chat · alle im Team lesen mit</span>` : `${nameHTML(p)}${esc(absSuffix(p))} <span style="font-weight:400;color:var(--mut);font-size:12px">· ${esc(userPositionLabel(p))}${USERS[p] && USERS[p].team ? ' · ' + esc(teamName(USERS[p].team)) : ''}</span>`;
   $('#dmcomp').hidden = false; dmRenderList(); dmRenderThread(); if (tab === 'chat') renderSide();
   try {
     const q = team ? sb.from('team_messages').select('*').eq('team', p.slice(5)).order('created_at', { ascending: false }).limit(200)
@@ -3483,14 +3483,14 @@ function openDocs(ref) {
   if (d.dataset.ref !== String(ref)) { docsOpen.clear(); docsExtraYears = 0; d.dataset.ref = String(ref); if (war) docsOpen.add('y' + new Date().getFullYear()); }
   const key = war ? 'it' + x.id : '', list = (war ? ((S.fdocs || {})[key] || []).slice() : docsOf(a)).sort((p, q) => (q.at || 0) - (p.at || 0)), mgr = isIbsManager(me);
   const row = f => { const i = list.indexOf(f), may = f.src === 'Bauauftrag' ? canDelBauauftrag() : f.src !== 'Wrike' && (mgr || f.by === me.u);
-    return `<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #dde3e5;padding:8px 0"><a href="#" data-view="${i}" style="flex:1;min-width:0;overflow-wrap:anywhere">📄 ${esc(f.name)}<br><small style="color:#666">${esc(f.src || 'Upload')}${f.at ? ' · ' + fdate(f.at) : ''}</small></a><button type="button" class="btn ghost sm" data-dl="${i}" title="Herunterladen">⬇</button>${may ? `<button type="button" class="btn ghost sm" data-rm="${i}" style="color:#b91c1c;border-color:#fca5a5;flex:0 0 auto">🗑 Löschen</button>` : ''}</div>`; };
+    return `<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #dde3e5;padding:8px 0"><a href="#" data-view="${i}" style="flex:1;min-width:0;overflow-wrap:anywhere">📄 ${esc(f.name)}<br><small style="color:#666">${f.by ? 'von ' + esc(tnm(f.by)) : esc(f.src || 'Upload')}${f.at ? ' · ' + fdate(f.at) : ''}</small></a><button type="button" class="btn ghost sm" data-dl="${i}" title="Herunterladen">⬇</button>${may ? `<button type="button" class="btn ghost sm" data-rm="${i}" style="color:#b91c1c;border-color:#fca5a5;flex:0 0 auto">🗑 Löschen</button>` : ''}</div>`; };
   const upload = (label, y, q) => `<label style="display:block;margin:8px 0">${label}<input type="file" multiple data-up data-y="${y || ''}" data-q="${q || ''}"></label>`;
   const C = { ok: 'background:#dcfce7;color:#14532d', miss: 'background:#ffedd5;color:#9a3412', later: 'background:#eef1f2;color:#4b5563' };
   const folder = (id, label, state, body) => `<details data-f="${id}"${docsOpen.has(id) ? ' open' : ''} style="margin:6px 0"><summary style="cursor:pointer;padding:8px 10px;border-radius:8px;font-weight:700;${C[state]}">📁 ${label}</summary><div style="padding-left:14px">${body}</div></details>`;
   let body;
   if (war) {
     const now = new Date(), cy = now.getFullYear(), cq = Math.floor(now.getMonth() / 3) + 1;
-    const years = new Set(list.map(f => f.y)); for (let i = 0; i <= 1 + docsExtraYears; i++) years.add(cy - i);
+    const years = new Set(list.map(f => f.y)); if (now.getMonth() === 11 && now.getDate() >= 15) years.add(cy + 1); for (let i = 0; i <= 1 + docsExtraYears; i++) years.add(cy - i);
     body = Array.from(years).sort((p, q) => q - p).map(y => {
       const qs = [4, 3, 2, 1].map(q => { const fs = list.filter(f => f.y === y && f.q === q), later = y > cy || (y === cy && q > cq); return { q, fs, state: fs.length ? 'ok' : later ? 'later' : 'miss' }; });
       const state = qs.every(k => k.state === 'ok') ? 'ok' : qs.some(k => k.state === 'miss') ? 'miss' : 'later';
