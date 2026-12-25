@@ -3427,7 +3427,8 @@ function setDocsBtn(aid) {
   if (!b.hidden) { b.dataset.docs = a.id; b.textContent = `📁 Dateien (${docsOf(a).length})`; }
 }
 async function showDoc(f, download) {
-  const w = download ? null : window.open('', '_blank'); // sofort öffnen, sonst blockt der Browser
+  const ww = Math.min(1000, screen.availWidth - 80), wh = screen.availHeight - 80;
+  const w = download ? null : window.open('', '_blank', `popup,width=${ww},height=${wh},left=${Math.round((screen.availWidth - ww) / 2)},top=40`); // sofort öffnen, sonst blockt der Browser
   if (w) w.opener = null;
   let url = '';
   if (f.path && USE_SUPABASE && sb) { const { data } = await sb.storage.from(FILE_BUCKET).createSignedUrl(f.path, 300, download ? { download: f.name } : undefined); url = data ? data.signedUrl : ''; }
