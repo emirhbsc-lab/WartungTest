@@ -459,6 +459,10 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="wp-hd"><b>7. Bestätigung (Auftragnehmer)</b></div>
 <div class="three"><div><label for="wpOrt">Ort / Region</label><input id="wpOrt"></div><div><label for="wpDat">Datum</label><input type="date" id="wpDat"></div><div><label for="wpName">Name</label><input id="wpName"></div></div>
 <datalist id="wpVerantw"><option value="Siemens"><option value="Kunde"><option value="Siemens / Kunde"></datalist><datalist id="wpStatusL"><option value="offen"><option value="in Bearbeitung"><option value="erledigt"></datalist>
+<label for="wpSigName">Unterschrift Kunde (optional) – Name</label><input id="wpSigName">
+<canvas id="wpSig" width="600" height="160" style="width:100%;border:1px dashed #888;border-radius:8px;background:#fff;touch-action:none"></canvas>
+<button type="button" class="btn ghost sm" id="wpSigClear">Unterschrift löschen</button>
+<div class="hint">Mit Unterschrift: PDF wird direkt im Quartalsordner gespeichert. Ohne: Word wird heruntergeladen.</div>
 <div class="err" id="wperr"></div><div class="btns"><button class="btn ghost" id="wpcancel">Abbrechen</button><button class="btn ok" id="wpcreate">📄 Word-Datei erstellen</button></div>
 </div></div>
 <div id="vmodal" class="ov" hidden><div class="lbox vbox">
@@ -2841,27 +2845,33 @@ function wpBuildXml(xml, d, DP, XS) {
   const anchor = kids(body, 'p').filter(p => txt(p).indexOf('Bei Abschluss der Wartung standen') === 0)[0];
   if (anchor && abw.length) {
     let ref = anchor;
-    abw.forEach(a => {
-      const p = mk('p'), pPr = mk('pPr'); pPr.appendChild(mk('pStyle', { val:'Aufzhlungszeichen' })); pPr.appendChild(mk('spacing', { after:'40' })); p.appendChild(pPr); p.appendChild(run(a, null));
+    abw.forEach((a, i) => {
+      const p = mk('p'), pPr = mk('pPr'); pPr.appendChild(mk('spacing', { after:'40' })); pPr.appendChild(mk('ind', { left:'567', hanging:'360' })); p.appendChild(pPr); p.appendChild(run(`${i + 1}. ${a}`, null));
       body.insertBefore(p, ref.nextSibling); ref = p;
     });
   }
+  if (anchor && !abw.length) body.removeChild(anchor);
+  // Tabellen nur so lang wie die Einträge; ohne Einträge ein Satz statt leerer Tabelle
+  const noTable = (t, text) => { const p = mk('p'); p.appendChild(run(text, null)); body.insertBefore(p, t); body.removeChild(t); };
+  const numberRow = (cs, i) => { all(cs[0], 'numPr').forEach(n => n.parentNode.removeChild(n)); setCell(cs[0], `${i + 1}.`, null); };
   // 5. Maßnahmenverfolgung
   const mass = (d.mass || []).filter(m => m && (m.m || m.v || m.z || m.s));
   const tMass = findTbl(t => t.indexOf('Nr.') === 0 && t.indexOf('Maßnahme') > 0);
   if (tMass && mass.length) {
     const rows = rowsOf(tMass), tmpl = rows[1].cloneNode(true);
     rows.slice(1).forEach(r => tMass.removeChild(r));
-    mass.forEach(m => { const r = tmpl.cloneNode(true), cs = cellsOf(r); [m.m, m.v, m.z, m.s].forEach((v, i) => { if (cs[i + 1]) setCell(cs[i + 1], v || '', null); }); tMass.appendChild(r); });
+    mass.forEach((m, n) => { const r = tmpl.cloneNode(true), cs = cellsOf(r); numberRow(cs, n); [m.m, m.v, m.z, m.s].forEach((v, i) => { if (cs[i + 1]) setCell(cs[i + 1], v || '', null); }); tMass.appendChild(r); });
   }
+  else if (tMass) noTable(tMass, 'Keine Maßnahmen erforderlich.');
   // 6. Zusätzlich erbrachte Leistungen
   const leist = (d.leist || []).filter(l => l && (l.nr || l.bez || l.menge));
   const tLeist = findTbl(t => t.indexOf('Nr.') === 0 && t.indexOf('Materialnummer') > 0);
   if (tLeist && leist.length) {
     const rows = rowsOf(tLeist), tmpl = rows[1].cloneNode(true);
     rows.slice(1).forEach(r => tLeist.removeChild(r));
-    leist.forEach((l, i) => { const r = tmpl.cloneNode(true), cs = cellsOf(r); setCell(cs[0], String(i + 1), '17'); setCell(cs[1], l.nr || '____________________', '17'); setCell(cs[2], l.bez || '____________________________________________', '17'); setCell(cs[3], l.menge || '________', '17'); tLeist.appendChild(r); });
+    leist.forEach((l, n) => { const r = tmpl.cloneNode(true), cs = cellsOf(r); numberRow(cs, n); setCell(cs[0], String(i + 1), '17'); setCell(cs[1], l.nr || '____________________', '17'); setCell(cs[2], l.bez || '____________________________________________', '17'); setCell(cs[3], l.menge || '________', '17'); tLeist.appendChild(r); });
   }
+  else if (tLeist) noTable(tLeist, 'Keine zusätzlichen Leistungen erbracht.');
   // 7. Bestätigung
   const tConf = findTbl(t => t.indexOf('Für den Auftragnehmer') === 0), rConf = tConf && rowsOf(tConf)[1];
   if (rConf) {
@@ -2994,7 +3004,7 @@ function openWpModal(x) {
   $('#wpVertrag').value = o.vnr || x.contractNo || ''; $('#wpVon').value = von; $('#wpBis').value = bis; $('#wpQuartal').value = w.quartal ? ROM[w.quartal] + '. Quartal ' + (w.quartalYear || (bis || today).slice(0, 4)) : wpQuartal(bis);
   $('#wpTech').value = me ? tnm(me.u) : ''; $('#wpAnsp').value = o.kontakt || ((x.ord || {}).kontakt) || '';
   $('#wpOrt').value = (REGIONS[o.region] && REGIONS[o.region].name) || ''; $('#wpDat').value = today; $('#wpName').value = me ? tnm(me.u) : '';
-  wpQInit(+$('#vq').value);
+  wpQInit(+$('#vq').value); wpSigClear(); $('#wpSigName').value = '';
   $('#wpmodal').hidden = false;
 }
 $('#vprotbtn').onclick = () => { const x = ALLI.find(v => v.id === vCtx); if (x) openWpModal(x); };
@@ -3022,11 +3032,87 @@ $('#wpcreate').onclick = async () => {
     d.tag = `WP|${x.id}|${wpSel().map(k => k.q + '-' + k.y).join(',')}|`;
     const blob = await wpBuildDocx(await r.arrayBuffer(), d);
     const name = ['Wartungsprotokoll', wpSafe(d.kunde), wpSafe(x.name), wpSel().map(k => `Q${k.q}-${k.y}`).join('+'), bis || von || wpIso(Date.now())].filter(Boolean).join('_') + '.docx';
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    $('#wpmodal').hidden = true; toast('Wartungsprotokoll erstellt: ' + name + (d.generic ? ' – Hinweis: keine eigene Vorlage für ' + cat + ', Standardvorlage ohne BMA-spezifische Textstellen verwendet.' : ''), true);
+    let out = blob, fname = name;
+    if (wpSigned) {
+      const who = $('#wpSigName').value.trim(); if (!who) throw new Error('Bitte den Namen zur Kundenunterschrift eintragen.');
+      out = await wpDocxToPdf(blob, { img: $('#wpSig').toDataURL('image/png'), line: `${d.ort || ''}, ${new Date().toLocaleDateString('de-DE')}, ${who}` }, d.tag);
+      fname = name.replace(/\.docx$/, '.pdf');
+      const file = new File([out], fname, { type: 'application/pdf' }), up = USE_SUPABASE && sb ? await uploadBauauftrag(file) : { name: fname, type: file.type, data: await readAsDataURL(file) };
+      if (!up) throw new Error('PDF konnte nicht gespeichert werden: ' + uploadError);
+      const hash = await fileHash(file), key = 'it' + x.id;
+      (S.fdocs = S.fdocs || {})[key] = (S.fdocs[key] || []).concat(wpSel().map(k => Object.assign({}, up, { src: 'Unterschrieben', by: me.u, at: Date.now(), y: k.y, q: k.q, hash })));
+      save(); refresh();
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    $('#wpmodal').hidden = true; toast((wpSigned ? 'Unterschrieben und gespeichert: ' : 'Wartungsprotokoll erstellt: ') + fname + (d.generic ? ' – Hinweis: keine eigene Vorlage für ' + cat + ', Standardvorlage ohne BMA-spezifische Textstellen verwendet.' : ''), true);
   } catch (e) { er.textContent = e && e.message === 'VORLAGE' ? 'Vorlage „' + PROTO_FILE + '“ nicht gefunden. Bitte die Datei im selben Ordner wie index.html hochladen.' : 'Fehler: ' + (e && e.message || e); }
   finally { btn.disabled = false; }
 };
+/* Kundenunterschrift und PDF */
+let wpSigned = false;
+function wpSigClear() { const c = $('#wpSig'); c.getContext('2d').clearRect(0, 0, c.width, c.height); wpSigned = false; }
+(() => { const c = $('#wpSig'), g = c.getContext('2d'); let down = false;
+  const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.onpointerdown = e => { down = true; c.setPointerCapture(e.pointerId); g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(...at(e)); };
+  c.onpointermove = e => { if (!down) return; g.lineTo(...at(e)); g.stroke(); wpSigned = true; };
+  c.onpointerup = c.onpointercancel = () => { down = false; };
+  $('#wpSigClear').onclick = wpSigClear; })();
+async function wpDocxToPdf(blob, sig, tag) {
+  const zip = await JSZip.loadAsync(await blob.arrayBuffer()), xml = async n => new DOMParser().parseFromString(await zip.file(n).async('string'), 'application/xml');
+  const doc = await xml('word/document.xml'), rels = await xml('word/_rels/document.xml.rels');
+  const all = (el, n) => Array.from(el.getElementsByTagName('w:' + n)), one = (el, n) => all(el, n)[0], val = (el, n, at = 'val') => { const e = one(el, n); return e ? e.getAttribute('w:' + at) : ''; };
+  const clean = t => t.replace(/[☐☒]/g, '[ ]').replace(/[^\x20-\x7e\xa0-\xff–—„“”‚‘’•…€\n]/g, '');
+  const text = p => clean(Array.from(p.getElementsByTagName('*')).map(e => e.nodeName === 'w:t' ? e.textContent : e.nodeName === 'w:tab' || e.nodeName === 'w:br' ? ' ' : '').join(''));
+  const pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), L = 17, W = 176, B = 278; let y = 18;
+  const brk = h => { if (y + h > B) { pdf.addPage(); y = 18; return true; } return false; };
+  const font = (bold, size, col) => { pdf.setFont('helvetica', bold ? 'bold' : 'normal'); pdf.setFontSize(size); pdf.setTextColor('#' + (/^[0-9a-f]{6}$/i.test(col) ? col : '111111')); };
+  async function para(p) {
+    if (one(p, 'pageBreakBefore') || all(p, 'br').some(b => b.getAttribute('w:type') === 'page')) { if (y > 20) { pdf.addPage(); y = 18; } }
+    for (const b of Array.from(p.getElementsByTagName('a:blip'))) {
+      const rel = Array.from(rels.getElementsByTagName('Relationship')).find(r => r.getAttribute('Id') === b.getAttribute('r:embed')), t = rel && rel.getAttribute('Target'), ext = t && /\.(png|jpe?g)$/i.exec(t);
+      if (!ext) continue;
+      const data = `data:image/${/png/i.test(ext[1]) ? 'png' : 'jpeg'};base64,` + await zip.file('word/' + t.replace(/^\/?(word\/)?/, '')).async('base64'), pr = pdf.getImageProperties(data);
+      const w = Math.min(W, pr.width > 600 ? W : pr.width * .2), h = w * pr.height / pr.width; brk(h); pdf.addImage(data, L + (W - w) / 2, y, w, h); y += h + 3;
+    }
+    const t = text(p); if (!t.trim()) { y += 1.5; return; }
+    const size = Math.min(18, (+val(p, 'sz') || 18) / 2), bold = !!one(p, 'b') || /Heading|berschrift/.test(val(p, 'pStyle')), jc = val(p, 'jc');
+    font(bold, size, val(p, 'color'));
+    const bullet = !!one(p, 'numPr'), lines = pdf.splitTextToSize(t, W - (bullet ? 5 : 0)), lh = size * .45;
+    brk(Math.min(lines.length, 2) * lh + (bold ? 12 : 0)); if (bold) y += 2;
+    lines.forEach((l, i) => { brk(lh); if (bullet && !i) pdf.text('•', L + 1, y + lh * .7); pdf.text(l, jc === 'center' ? 105 : L + (bullet ? 5 : 0), y + lh * .7, { align: jc === 'center' ? 'center' : 'left' }); y += lh; });
+    y += 1;
+  }
+  function table(tb) {
+    const grid = all(tb, 'gridCol').map(g => +g.getAttribute('w:w') || 1), sum = grid.reduce((a, b) => a + b, 0) || 1; let head = null;
+    all(tb, 'tr').forEach(tr => {
+      let col = 0;
+      const cells = all(tr, 'tc').map((tc, i) => {
+        const span = +val(tc, 'gridSpan') || 1, w = W * grid.slice(col, col + span).reduce((a, b) => a + b, 0) / sum; col += span;
+        let t = all(tc, 'p').map(text).join('\n').trim();
+        const fill = val(tc, 'shd', 'fill'), bold = !!one(tc, 'b'), signHere = sig && i === 1 && /Unterschrift/.test(t);
+        if (signHere) t = `${sig.line}\n\n\n\n\nOrt, Datum, Name, Unterschrift`;
+        font(bold, 8, val(tc, 'color')); return { w, t: pdf.splitTextToSize(t, w - 3), fill, bold, col: val(tc, 'color'), signHere };
+      });
+      const h = Math.max(6, ...cells.map(c => c.t.length * 3.5 + 2.5));
+      const draw = list => { let x = L; list.forEach(c => { if (/^[0-9a-f]{6}$/i.test(c.fill)) { pdf.setFillColor('#' + c.fill); pdf.rect(x, y, c.w, c.h, 'F'); } pdf.setDrawColor(200); pdf.rect(x, y, c.w, c.h); font(c.bold, 8, c.col); pdf.text(c.t, x + 1.5, y + 4); if (c.signHere) pdf.addImage(sig.img, 'PNG', x + 2, y + 6, 55, 14.7); x += c.w; }); y += list[0].h; };
+      cells.forEach(c => { c.h = h; });
+      if (one(tr, 'tblHeader')) head = cells;
+      if (brk(h) && head && head !== cells) draw(head);
+      if (cells.length) draw(cells);
+    });
+    y += 4;
+  }
+  async function walk(el) { for (const n of Array.from(el.children)) { if (n.nodeName === 'w:p') await para(n); else if (n.nodeName === 'w:tbl') table(n); else if (/^w:sdt/.test(n.nodeName)) await walk(n); } }
+  await walk(doc.getElementsByTagName('w:body')[0]);
+  const n = pdf.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { pdf.setPage(i); font(true, 11, '009999'); pdf.text('SIEMENS', 147, 290); font(false, 8, '777777'); pdf.text(`Seite ${i} von ${n}`, 193, 290, { align: 'right' }); }
+  pdf.setProperties({ keywords: tag });
+  return pdf.output('blob');
+}
+const fileHash = async f => { const bytes = new Uint8Array(await f.arrayBuffer());
+  if (window.crypto && crypto.subtle) return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('');
+  let h = 2166136261; for (const v of bytes) h = Math.imul(h ^ v, 16777619) >>> 0; return bytes.length + '-' + h.toString(16); };
 /* Meine abgeschlossenen Aufträge, nach Monaten */
 function myDoneList() {
   const res = [];
@@ -3486,7 +3572,7 @@ function openDocs(ref) {
   const row = f => { const i = list.indexOf(f), may = f.src === 'Bauauftrag' ? canDelBauauftrag() : f.src !== 'Wrike' && (mgr || f.by === me.u);
     return `<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #dde3e5;padding:8px 0"><a href="#" data-view="${i}" style="flex:1;min-width:0;overflow-wrap:anywhere">📄 ${esc(f.name)}<br><small style="color:#666">${f.by ? 'von ' + esc(tnm(f.by)) : esc(f.src || 'Upload')}${f.at ? ' · ' + fdate(f.at) : ''}</small></a><button type="button" class="btn ghost sm" data-dl="${i}" title="Herunterladen">⬇</button>${may ? `<button type="button" class="btn ghost sm" data-rm="${i}" style="color:#b91c1c;border-color:#fca5a5;flex:0 0 auto">🗑 Löschen</button>` : ''}</div>`; };
   const upload = (label, y, q) => `<label style="display:block;margin:8px 0">${label}<input type="file" multiple data-up data-y="${y || ''}" data-q="${q || ''}"></label>`;
-  const C = { ok: 'background:#dcfce7;color:#14532d', miss: 'background:#ffedd5;color:#9a3412', later: 'background:#eef1f2;color:#4b5563' };
+  const C = { ok: 'background:#dcfce7;color:#14532d', miss: 'background:#ffedd5;color:#9a3412', later: 'background:#eef1f2;color:#4b5563', skip: 'background:#eef1f2;color:#4b5563' };
   const folder = (id, label, state, body) => `<details data-f="${id}"${docsOpen.has(id) ? ' open' : ''} style="margin:6px 0"><summary style="cursor:pointer;padding:8px 10px;border-radius:8px;font-weight:700;${C[state]}">📁 ${label}</summary><div style="padding-left:14px">${body}</div></details>`;
   let body;
   if (war) {
@@ -3494,11 +3580,15 @@ function openDocs(ref) {
     const years = new Set(list.map(f => f.y)); if (now.getMonth() === 11 && now.getDate() >= 15) years.add(cy + 1); for (let i = 0; i <= 1 + docsExtraYears; i++) years.add(cy - i);
     body = Array.from(years).sort((p, q) => q - p).map(y => {
       const qs = [4, 3, 2, 1].map(q => { const fs = list.filter(f => f.y === y && f.q === q), later = y > cy || (y === cy && q > cq); return { q, fs, state: fs.length ? 'ok' : later ? 'later' : 'miss' }; });
-      const state = qs.every(k => k.state === 'ok') ? 'ok' : qs.some(k => k.state === 'miss') ? 'miss' : 'later';
+      const iv = parseInt(x.interval, 10) || 3;
+      if (iv > 3) { const n = iv >= 12 ? 4 : 2; qs.forEach(k => { if (!k.fs.length && qs.some(o => o.fs.length && Math.ceil(o.q / n) === Math.ceil(k.q / n))) k.state = 'skip'; }); }
+      const state = qs.every(k => k.state === 'ok' || k.state === 'skip') ? 'ok' : qs.some(k => k.state === 'miss') ? 'miss' : 'later';
       return folder('y' + y, `${y} · ${qs.filter(k => k.fs.length).length}/4`, state, qs.map(k => folder(`y${y}q${k.q}`, `${WP_R[k.q - 1]}. Quartal (${k.fs.length})`, k.state, k.fs.map(row).join('') + upload('Datei hinzufügen', y, k.q))).join(''));
     }).join('') + '<button type="button" class="btn ghost sm" id="docyear">+ älteres Jahr</button>';
   } else body = upload('Datei hochladen (max. 10 MB)') + (list.map(row).join('') || '<div class="empty">Noch keine Dateien.</div>');
   d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📁 Dateien – ${esc(war ? x.name : (a.title || a.nr || ''))}</b><button type="button" class="btn ghost sm" id="docx">×</button></div>` + body;
+  const trash = (S.docTrash || {})[String(ref)] || [];
+  if (trash.length) d.insertAdjacentHTML('beforeend', folder('trash', `Papierkorb (${trash.length})`, 'later', trash.map((f, i) => `<div style="border-bottom:1px solid #dde3e5;padding:6px 0;overflow-wrap:anywhere">${esc(f.name)}<br><small style="color:#666">gelöscht von ${esc(tnm(f.delBy))} · ${fdate(f.delAt)}</small>${mgr ? ` <button type="button" class="btn ghost sm" data-back="${i}">Wiederherstellen</button>` : ''}</div>`).join('')));
   const done = () => { save(); refresh(); setDocsBtn($('#ibsmodal').hidden ? null : ibsEditId); openDocs(ref); };
   const store = l => { (S.fdocs = S.fdocs || {})[key] = l; };
   // S wird beim Synchronisieren ersetzt: den Auftrag immer neu holen, nie die alte Kopie ändern
@@ -3506,21 +3596,29 @@ function openDocs(ref) {
   const same = (p, f) => f.path ? p.path === f.path : p.at === f.at && p.name === f.name;
   d.querySelectorAll('details').forEach(el => el.addEventListener('toggle', () => { if (el.open) docsOpen.add(el.dataset.f); else docsOpen.delete(el.dataset.f); }));
   d.onclick = e => {
-    const t = e.target.closest('#docx,#docyear,[data-view],[data-dl],[data-rm]'); if (!t) return; e.preventDefault();
+    const t = e.target.closest('#docx,#docyear,[data-view],[data-dl],[data-rm],[data-back]'); if (!t) return; e.preventDefault();
+    if (t.dataset.back) {
+      const f = Object.assign({}, trash[+t.dataset.back]); delete f.delAt; delete f.delBy; const c = war ? null : cur(); if (!war && !c) return;
+      S.docTrash[String(ref)] = trash.filter((v, i) => i !== +t.dataset.back);
+      if (war) store(((S.fdocs || {})[key] || []).concat(f)); else if (f.src === 'Bauauftrag' && !c.file) c.file = f; else c.docs = (c.docs || []).concat(f);
+      done(); return;
+    }
     if (t.id === 'docx') { d.style.transform = 'translateX(105%)'; d.style.visibility = 'hidden'; }
     else if (t.id === 'docyear') { docsExtraYears++; openDocs(ref); }
     else if (t.dataset.view) showDoc(list[+t.dataset.view]);
     else if (t.dataset.dl) downloadDoc(list[+t.dataset.dl]);
-    else { const f = list[+t.dataset.rm]; if (!confirm(`„${f.name}“ löschen?`)) return; removeStoredFile(f); const c = war ? null : cur(); if (war) store(((S.fdocs || {})[key] || []).filter(v => !same(v, f))); else if (!c) return; else if (f.src === 'Bauauftrag') c.file = null; else c.docs = (c.docs || []).filter(v => !same(v, f)); done(); }
+    else { const f = list[+t.dataset.rm]; if (!confirm(`„${f.name}“ löschen?`)) return; const bin = String(ref); (S.docTrash = S.docTrash || {})[bin] = (S.docTrash[bin] || []).concat(Object.assign({}, f, { delAt: Date.now(), delBy: me.u })); const c = war ? null : cur(); if (war) store(((S.fdocs || {})[key] || []).filter(v => !same(v, f))); else if (!c) return; else if (f.src === 'Bauauftrag') c.file = null; else c.docs = (c.docs || []).filter(v => !same(v, f)); done(); }
   };
   d.onchange = async e => {
     const inp = e.target.closest('[data-up]'); if (!inp) return;
     for (const f of Array.from(inp.files)) {
       if (f.size > 10 * 1048576) { alert(f.name + '\n\nDie Datei ist größer als 10 MB.'); continue; }
       if (war) { const msg = await wpCheckUpload(f, x, +inp.dataset.y, +inp.dataset.q); if (msg) { alert(f.name + '\n\nNicht hochgeladen. ' + msg); continue; } }
+      const hash = await fileHash(f), have = war ? ((S.fdocs || {})[key] || []).filter(v => v.y === +inp.dataset.y && v.q === +inp.dataset.q) : docsOf(cur() || a);
+      if (have.some(v => v.hash === hash)) { alert(f.name + '\n\nDiese Datei ist hier bereits vorhanden.'); continue; }
       const up = USE_SUPABASE && sb ? await uploadBauauftrag(f) : { name: f.name, type: f.type, data: await readAsDataURL(f) };
       if (!up) { alert(f.name + '\n\nUpload fehlgeschlagen: ' + (uploadError || 'unbekannter Fehler')); continue; }
-      Object.assign(up, { src: 'Upload', by: me.u, at: Date.now() }, war ? { y: +inp.dataset.y, q: +inp.dataset.q } : {});
+      Object.assign(up, { src: 'Upload', by: me.u, at: Date.now(), hash }, war ? { y: +inp.dataset.y, q: +inp.dataset.q } : {});
       if (war) store(((S.fdocs || {})[key] || []).concat(up)); else { const c = cur(); if (!c) { alert('Auftrag nicht mehr vorhanden.'); break; } c.docs = (c.docs || []).concat(up); }
       save();
     }
