@@ -2961,6 +2961,9 @@ async function wpBuildDocx(buf, d, outType) {
   const zip = await JSZip.loadAsync(buf), f = zip.file('word/document.xml'); if (!f) throw new Error('Vorlage ist keine gültige Word-Datei.');
   let out = wpBuildXml(await f.async('string'), d, DOMParser, XMLSerializer); if (d.annex) out = wpAddAnnex(out, d.annex);
   zip.file('word/document.xml', out, { createFolders: false });
+  // unsichtbare Kennung: Wartung und Quartal bleiben auch nach Umbenennen erkennbar
+  const core = zip.file('docProps/core.xml');
+  if (core && d.tag) zip.file('docProps/core.xml', (await core.async('string')).replace(/<cp:keywords\s*\/>|<cp:keywords>[\s\S]*?<\/cp:keywords>/, '').replace('</cp:coreProperties>', `<cp:keywords>${d.tag}</cp:keywords></cp:coreProperties>`), { createFolders: false });
   return zip.generateAsync({ type: outType || 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
 }
 
@@ -3014,8 +3017,10 @@ $('#wpcreate').onclick = async () => {
     if (!r) throw new Error('VORLAGE');
     const xf = $('#wpXlsx').files[0]; if (xf) { if (!wpSel().length) throw new Error('Bitte mindestens ein Quartal wählen.'); d.annex = wpAnnex(await wpReadMelder(await xf.arrayBuffer(), DOMParser), wpSel()); }
     d.art = $('#wpArt').value.trim(); d.generic = cat !== 'BMA' && used === PROTO_FILE;
-    const blob = await wpBuildDocx(await r.arrayBuffer(), d), safe = t => String(t || '').replace(/[^\wäöüÄÖÜß.\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
-    const name = ['Wartungsprotokoll', safe(d.kunde), safe(x.name), wpIso(Date.now())].filter(Boolean).join('_') + '.docx';
+    if (!wpSel().length) throw new Error('Bitte mindestens ein Quartal wählen.');
+    d.tag = `WP|${x.id}|${wpSel().map(k => k.q + '-' + k.y).join(',')}|`;
+    const blob = await wpBuildDocx(await r.arrayBuffer(), d);
+    const name = ['Wartungsprotokoll', wpSafe(d.kunde), wpSafe(x.name), wpSel().map(k => `Q${k.q}-${k.y}`).join('+'), bis || von || wpIso(Date.now())].filter(Boolean).join('_') + '.docx';
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     $('#wpmodal').hidden = true; toast('Wartungsprotokoll erstellt: ' + name + (d.generic ? ' – Hinweis: keine eigene Vorlage für ' + cat + ', Standardvorlage ohne BMA-spezifische Textstellen verwendet.' : ''), true);
   } catch (e) { er.textContent = e && e.message === 'VORLAGE' ? 'Vorlage „' + PROTO_FILE + '“ nicht gefunden. Bitte die Datei im selben Ordner wie index.html hochladen.' : 'Fehler: ' + (e && e.message || e); }
@@ -3448,6 +3453,24 @@ async function showDoc(f) {
 // Dateien: IBS/Störung direkt am Auftrag, Wartung nach Jahr und Quartal; neueste zuerst
 const docsOpen = new Set();
 let docsExtraYears = 0;
+const wpSafe = t => String(t || '').replace(/[^\wäöüÄÖÜß.\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+// Prüft, ob ein Protokoll zu dieser Wartung und diesem Quartal gehört; liefert die Fehlermeldung oder ''
+async function wpCheckUpload(f, x, y, q) {
+  const label = k => `${WP_R[k.q - 1]}. Quartal ${k.y}`;
+  let found = null;
+  if (/\.docx$/i.test(f.name)) {
+    try {
+      const core = (await JSZip.loadAsync(await f.arrayBuffer())).file('docProps/core.xml'), m = core && /WP\|(\d+)\|([\d,\-]+)\|/.exec(await core.async('string'));
+      if (m) { if (m[1] !== String(x.id)) return 'Dieses Protokoll gehört zu einer anderen Wartung.'; found = m[2].split(',').map(v => ({ q: +v.split('-')[0], y: +v.split('-')[1] })); }
+    } catch (e) { return 'Die Word-Datei kann nicht gelesen werden.'; }
+  }
+  if (!found) {
+    if (!/^Wartungsprotokoll_/i.test(f.name) || !f.name.includes(wpSafe(x.name))) return `Nur Wartungsprotokolle dieser Wartung: Wartungsprotokoll_Kunde_${wpSafe(x.name)}_Q${q}-${y}_Datum`;
+    found = Array.from(f.name.matchAll(/Q([1-4])-(\d{4})/g), m => ({ q: +m[1], y: +m[2] }));
+    if (!found.length) return 'Im Dateinamen fehlt das Quartal, z. B. Q' + q + '-' + y + '.';
+  }
+  return found.some(k => k.q === q && k.y === y) ? '' : `Falsches Quartal: Die Datei gehört zu ${found.map(label).join(', ')}, nicht zu ${label({ q, y })}.`;
+}
 function openDocs(ref) {
   const war = String(ref).startsWith('w:'), x = war ? ALLI.find(v => String(v.id) === String(ref).slice(2)) : null, a = war ? null : (S.ibs || []).find(v => String(v.id) === String(ref));
   if (!x && !a) return;
@@ -3490,6 +3513,7 @@ function openDocs(ref) {
     const inp = e.target.closest('[data-up]'); if (!inp) return;
     for (const f of Array.from(inp.files)) {
       if (f.size > 10 * 1048576) { toast(f.name + ': größer als 10 MB'); continue; }
+      if (war) { const msg = await wpCheckUpload(f, x, +inp.dataset.y, +inp.dataset.q); if (msg) { alert(f.name + '\n\nNicht hochgeladen. ' + msg); continue; } }
       const up = USE_SUPABASE && sb ? await uploadBauauftrag(f) : { name: f.name, type: f.type, data: await readAsDataURL(f) };
       if (!up) { toast(f.name + ': Upload fehlgeschlagen'); continue; }
       Object.assign(up, { src: 'Upload', by: me.u, at: Date.now() }, war ? { y: +inp.dataset.y, q: +inp.dataset.q } : {});
