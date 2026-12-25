@@ -283,6 +283,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .slogo span{color:#fff;font-size:13px;font-weight:600;border-left:1px solid rgba(255,255,255,.3);padding-left:11px}
 .lbox .slogo{display:flex;justify-content:center;padding:14px;margin-bottom:8px}
 .lbox .slogo b{font-size:21px}.lbox .slogo span{font-size:14.5px}
+#ibsfilewrap, #ibsfilecur { display: none !important; }
 </style>
 </head>
 <body>
@@ -3445,7 +3446,7 @@ function openDocs(aid) {
   }
   const list = docsOf(a), mgr = isIbsManager(me);
   d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>📁 Dateien – ${esc(a.title || a.nr || '')}</b><button type="button" class="btn ghost sm" id="docx">×</button></div>`
-    + (list.map((f, i) => `<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #dde3e5;padding:8px 0"><a href="#" data-view="${i}" style="flex:1;min-width:0;overflow-wrap:anywhere">📄 ${esc(f.name)}<br><small style="color:#666">${esc(f.src || 'Upload')}${f.at ? ' · ' + fdate(f.at) : ''}</small></a><button type="button" class="btn ghost sm" data-dl="${i}" title="Herunterladen">⬇</button>${f.src !== 'Bauauftrag' && f.src !== 'Wrike' && (mgr || f.by === me.u) ? `<button type="button" class="btn ghost sm" data-rm="${i}" title="Löschen">×</button>` : ''}</div>`).join('') || '<div class="empty">Noch keine Dateien.</div>')
+    + (list.map((f, i) => `<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #dde3e5;padding:8px 0"><a href="#" data-view="${i}" style="flex:1;min-width:0;overflow-wrap:anywhere">📄 ${esc(f.name)}<br><small style="color:#666">${esc(f.src || 'Upload')}${f.at ? ' · ' + fdate(f.at) : ''}</small></a><button type="button" class="btn ghost sm" data-dl="${i}" title="Herunterladen">⬇</button>${(f.src === 'Bauauftrag' ? canDelBauauftrag() : f.src !== 'Wrike' && (mgr || f.by === me.u)) ? `<button type="button" class="btn ghost sm" data-rm="${i}" title="Löschen">×</button>` : ''}</div>`).join('') || '<div class="empty">Noch keine Dateien.</div>')
     + '<label style="display:block;margin-top:12px">Datei hochladen (max. 10 MB)<input type="file" id="docup" multiple></label>';
   const done = () => { save(); refresh(); setDocsBtn($('#ibsmodal').hidden ? null : ibsEditId); openDocs(aid); };
   d.onclick = e => {
@@ -3453,7 +3454,7 @@ function openDocs(aid) {
     if (t.id === 'docx') d.style.transform = 'translateX(105%)';
     else if (t.dataset.view) showDoc(list[+t.dataset.view], false);
     else if (t.dataset.dl) showDoc(list[+t.dataset.dl], true);
-    else { const f = list[+t.dataset.rm]; if (confirm(`„${f.name}“ löschen?`)) { removeStoredFile(f); a.docs = a.docs.filter(x => x !== f); done(); } }
+    else { const f = list[+t.dataset.rm]; if (confirm(`„${f.name}“ löschen?`)) { removeStoredFile(f); if (f.src === 'Bauauftrag') a.file = null; else a.docs = a.docs.filter(x => x !== f); done(); } }
   };
   $('#docup').onchange = async e => {
     for (const f of Array.from(e.target.files)) {
