@@ -486,6 +486,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="btns"><button class="btn ghost" id="ctcancel">Abbrechen</button><button class="btn ok" id="ctsave">Speichern</button></div></div></div>
 <div id="ibsmodal" class="ov" hidden><div class="lbox" style="width:min(820px,100%)">
 <button class="x" id="ibsx">×</button><div class="brand" id="ibsmtitle" style="font-size:16px">Neuer IBS-Auftrag</div><div id="ibscust" class="hint" style="border:0;padding:0;margin:4px 0 8px"></div>
+<button type="button" class="btn sm" id="ibsdocsbtn" data-docs="" style="margin-bottom:8px" hidden>📁 Dateien</button>
 <div class="sub-tabs nk-tabs" hidden><button type="button" data-nk="war">Mit Wartungsvertrag</button><button type="button" data-nk="ibs" class="on">IBS-Auftrag (ohne Wartung)</button></div>
 <div id="ibsnewcus" hidden>
 <div class="three"><div><label for="nkn">Kunde / Objektname *</label><input id="nkn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="nkteam">Team (optional)</label><select id="nkteam"></select></div><div><label for="nkreg">Region *</label><select id="nkreg"></select></div></div>
@@ -2179,7 +2180,7 @@ function userCardHTML(p) {
 // ---- Papierkorb für gelöschte Kunden (90 Tage, Wiederherstellung durch Admin) ----
 const TRASH_DAYS = 90;
 const deepCopy = x => JSON.parse(JSON.stringify(x));
-function purgeOldTrash() { const lim = Date.now() - TRASH_DAYS * 86400000; const old = (S.trash || []).filter(t => t.at < lim); if (old.length) { old.forEach(t => { (t.ibs || []).forEach(a => removeStoredFile(a.file)); Object.keys(t.wart || {}).forEach(k => ((t.wart[k] || {}).protos || []).forEach(p => removeStoredFile(p))); }); S.trash = S.trash.filter(t => t.at >= lim); } }
+function purgeOldTrash() { const lim = Date.now() - TRASH_DAYS * 86400000; const old = (S.trash || []).filter(t => t.at < lim); if (old.length) { old.forEach(t => { (t.ibs || []).forEach(a => docsOf(a).forEach(removeStoredFile)); Object.keys(t.wart || {}).forEach(k => ((t.wart[k] || {}).protos || []).forEach(p => removeStoredFile(p))); }); S.trash = S.trash.filter(t => t.at >= lim); } }
 function trashCustomer(o) {
   const ids = itemsOf(o).map(x => x.id), custom = (S.obj || []).find(v => v.id === o.id);
   const wart = {}; ids.forEach(id => { if ((S.wart || {})[id]) wart[id] = deepCopy(S.wart[id]); });
@@ -3203,7 +3204,7 @@ function ibsBody(o, forceKind = null) {
     return `<div class="acc-item${a.id === selIbsId ? ' ibs-sel' : ''}" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}<b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="${isSt ? 'Störung öffnen' : 'Auftrag öffnen'}">${esc(a.title)}</b>${(!isSt && a.nr) ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${(a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
 ${isOpen ? `${timeLine}${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
 ${memChips}${eqLine}${(!isSt && (a.bevoll || a.projekt || a.aussteller)) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
-${(!isSt && a.file) ? `<div style="margin-top:6px">${fileLinkHTML(a, 'Bauauftrag')}</div>` : ''}
+${!isSt ? `<div style="margin-top:6px"><button type="button" class="btn ghost sm" data-docs="${a.id}">📁 Dateien (${docsOf(a).length})</button></div>` : ''}
 ${hoursHtml}${wipHTML}
 <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button>${(!isSt && (canMgr || isAssigned)) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button>${(canMgr || isAssigned) ? `<button class="btn sm ghost" data-act="pinset" data-k="ibs" data-id="${a.id}" title="${isSt ? 'Störung auf der Karte platzieren' : 'Auftrag auf der Karte platzieren'}">📍 ${a.pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${a.pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="ibs" data-id="${a.id}" title="Position entfernen">✕</button>` : ''}` : ''}${acts}</div>${(statusSel || canDel) ? `<div style="display:flex;gap:6px;margin-top:7px;align-items:center;justify-content:space-between">${statusSel || '<span></span>'}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div>` : ''}` : ''}</div>`;
   }).join('');
@@ -3417,6 +3418,55 @@ function renderIbsFileCur(a, editable) {
     : `${fileLinkHTML(a, 'Aktueller Bauauftrag')}` + (editable && canDelBauauftrag() ? ' <button type="button" class="btn ghost sm" id="ibsfiledel" style="margin-left:8px;color:var(--red)">🗑 Löschen</button>' : '');
 }
 function applyIbsKindUI() { const st = ibsKind === 'stoerung'; ['#ibseshsec', '#ibsmeta', '#ibsfilewrap', '#ibsnrsrow', '#ibstermrow'].forEach(q => { $(q).hidden = st; }); if (st) $('#ibsfilecur').hidden = true; $('#ibssttimewrap').hidden = !st; $('#ibsprowrap').hidden = !st; $('#ibstitle').placeholder = st ? 'z. B. Brandmelderzentrale Sammelstörung' : 'z. B. IBS BMA Neubau Gebäude C'; }
+/* Dateien je IBS-Auftrag (später aus Wrike): Seitenfenster, Ansehen im neuen Tab, Herunterladen */
+const docsOf = a => (a.file ? [Object.assign({ src: 'Bauauftrag' }, a.file)] : []).concat(a.docs || []);
+function setDocsBtn(aid) {
+  const b = $('#ibsdocsbtn'), a = aid ? (S.ibs || []).find(v => v.id === aid) : null;
+  b.hidden = !a || kindOf(a) === 'stoerung';
+  if (!b.hidden) { b.dataset.docs = a.id; b.textContent = `📁 Dateien (${docsOf(a).length})`; }
+}
+async function showDoc(f, download) {
+  const w = download ? null : window.open('', '_blank'); // sofort öffnen, sonst blockt der Browser
+  if (w) w.opener = null;
+  let url = '';
+  if (f.path && USE_SUPABASE && sb) { const { data } = await sb.storage.from(FILE_BUCKET).createSignedUrl(f.path, 300, download ? { download: f.name } : undefined); url = data ? data.signedUrl : ''; }
+  else if (f.data) url = URL.createObjectURL(await (await fetch(f.data)).blob());
+  if (!url) { if (w) w.close(); toast('Datei konnte nicht geladen werden.'); return; }
+  if (w) { w.location = url; return; }
+  const l = document.createElement('a'); l.href = url; l.download = f.name || 'Datei'; if (download) { document.body.appendChild(l); l.click(); l.remove(); } else toast('Bitte Pop-ups für diese Seite erlauben.');
+}
+function openDocs(aid) {
+  const a = (S.ibs || []).find(v => v.id === aid); if (!a) return;
+  let d = $('#docdrawer');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'docdrawer';
+    d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:#fff;color:#111;z-index:10000;box-shadow:-6px 0 24px rgba(0,0,0,.25);padding:14px;overflow:auto;transform:translateX(105%);transition:transform .25s';
+    document.body.appendChild(d);
+  }
+  const list = docsOf(a), mgr = isIbsManager(me);
+  d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>📁 Dateien – ${esc(a.title || a.nr || '')}</b><button type="button" class="btn ghost sm" id="docx">×</button></div>`
+    + (list.map((f, i) => `<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #dde3e5;padding:8px 0"><a href="#" data-view="${i}" style="flex:1;min-width:0;overflow-wrap:anywhere">📄 ${esc(f.name)}<br><small style="color:#666">${esc(f.src || 'Upload')}${f.at ? ' · ' + fdate(f.at) : ''}</small></a><button type="button" class="btn ghost sm" data-dl="${i}" title="Herunterladen">⬇</button>${f.src !== 'Bauauftrag' && f.src !== 'Wrike' && (mgr || f.by === me.u) ? `<button type="button" class="btn ghost sm" data-rm="${i}" title="Löschen">×</button>` : ''}</div>`).join('') || '<div class="empty">Noch keine Dateien.</div>')
+    + '<label style="display:block;margin-top:12px">Datei hochladen (max. 10 MB)<input type="file" id="docup" multiple></label>';
+  const done = () => { save(); refresh(); setDocsBtn($('#ibsmodal').hidden ? null : ibsEditId); openDocs(aid); };
+  d.onclick = e => {
+    const t = e.target.closest('#docx,[data-view],[data-dl],[data-rm]'); if (!t) return; e.preventDefault();
+    if (t.id === 'docx') d.style.transform = 'translateX(105%)';
+    else if (t.dataset.view) showDoc(list[+t.dataset.view], false);
+    else if (t.dataset.dl) showDoc(list[+t.dataset.dl], true);
+    else { const f = list[+t.dataset.rm]; if (confirm(`„${f.name}“ löschen?`)) { removeStoredFile(f); a.docs = a.docs.filter(x => x !== f); done(); } }
+  };
+  $('#docup').onchange = async e => {
+    for (const f of Array.from(e.target.files)) {
+      if (f.size > 10 * 1048576) { toast(f.name + ': größer als 10 MB'); continue; }
+      const up = USE_SUPABASE && sb ? await uploadBauauftrag(f) : { name: f.name, type: f.type, data: await readAsDataURL(f) };
+      if (!up) { toast(f.name + ': Upload fehlgeschlagen'); continue; }
+      (a.docs = a.docs || []).push(Object.assign(up, { src: 'Upload', by: me.u, at: Date.now() }));
+    }
+    done();
+  };
+  requestAnimationFrame(() => { d.style.transform = 'none'; });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-docs]'); if (b && b.dataset.docs) openDocs(+b.dataset.docs); });
 function openIbsModal(oid, aid = null, forceKind = null) {
   const isNew = !oid && !aid, o = isNew ? null : byId(oid); if (!isNew && !o) return; if (isNew && !(isAdm() && canIbsCreate())) return;
   $('#ibsnewcus').hidden = !isNew;
@@ -3429,7 +3479,7 @@ function openIbsModal(oid, aid = null, forceKind = null) {
     $('#nkreg').value = REGIONS[me.region] ? me.region : Object.keys(REGIONS)[0];
     ['#nkn', '#nka', '#nkla', '#nklo', '#nktel', '#nkmail', '#nkeq', '#nkkon'].forEach(q => { $(q).value = ''; }); nkGeoOk = false; nkFailed = '';
   }
-  ibsCtx = oid; ibsEditId = aid || null; { const ea = aid ? (S.ibs || []).find(v => v.id === aid) : null; ibsKind = ea ? kindOf(ea) : (forceKind || curKind()); applyIbsKindUI(); $('#ibsprio').value = (ea && ea.prio) || 'normal'; }
+  ibsCtx = oid; ibsEditId = aid || null; setDocsBtn(aid); { const ea = aid ? (S.ibs || []).find(v => v.id === aid) : null; ibsKind = ea ? kindOf(ea) : (forceKind || curKind()); applyIbsKindUI(); $('#ibsprio').value = (ea && ea.prio) || 'normal'; }
   $('#ibserr').textContent = ''; $('#ibscust').textContent = isNew ? (ibsKind === 'stoerung' ? 'Neuen Kunden anlegen und Störung erfassen.' : 'Kunde ohne Siemens-Wartung anlegen und IBS-Auftrag erstellen.') : o.n + ' · ' + o.a;
   $('#ibsesharelist').innerHTML = ''; $('#ibsmemberlist').innerHTML = ''; $('#ibsfile').value = '';
   const a = ibsEditId ? (S.ibs || []).find(v => v.id === ibsEditId) : null;
