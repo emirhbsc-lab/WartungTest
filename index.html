@@ -284,6 +284,9 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .lbox .slogo{display:flex;justify-content:center;padding:14px;margin-bottom:8px}
 .lbox .slogo b{font-size:21px}.lbox .slogo span{font-size:14.5px}
 #ibsfilewrap, #ibsfilecur { display: none !important; }
+label[for="vprotfile"], #vprotfile, #vprotfile + .hint { display: none !important; }
+#vcomplist { overflow-y: auto; }
+.comp-sec.min #vmHd, .comp-sec.min #vcomplist, .comp-sec.min #vempty { display: none !important; }
 </style>
 </head>
 <body>
@@ -474,7 +477,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 <div class="btns" style="margin-top:6px"><button type="button" class="btn" id="vprotbtn" title="Word-Vorlage des Wartungsprotokolls herunterladen">📄 Wartungsprotokoll erstellen</button><button type="button" class="btn ok" id="vdonebtn">✓ Wartung erledigt – nächsten Termin setzen</button></div>
 <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"><label for="vprotfile">Ausgefülltes Wartungsprotokoll hochladen (PDF, Word, Bild)</label><input type="file" id="vprotfile" accept=".pdf,.doc,.docx,image/*"><div class="hint" style="border:0;margin:3px 0 0;padding:0">Mit dem Hochladen wird die Wartung als erledigt abgeschlossen und der nächste Termin gesetzt (nach Bestätigung).</div><div id="vprotlist" style="margin-top:6px"></div></div>
 <div class="hint" style="border:0;margin:4px 0 0;padding:0">Soll/Ist-Stunden bleiben erhalten (gelten für das ganze Vertragsjahr). Das Prüfintervall wird mit „Änderungen speichern“ übernommen.</div></div>
-<div class="comp-sec" style="margin-top:10px"><div class="comp-sec-hd"><span>Komponenten-Tausch (manuell hinzufügen &amp; verwalten)</span><button type="button" class="btn ghost comp-plus" id="vaddcomp" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd vm-hd" id="vmHd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list" id="vcomplist"></div><div id="vempty" class="empty" style="padding:10px" hidden>Noch keine Komponenten hinterlegt. Über „+“ hinzufügen.</div></div>
+<div class="comp-sec" style="margin-top:10px"><div class="comp-sec-hd"><span id="vcomptitle" role="button" tabindex="0" title="Liste ein-/ausblenden" style="cursor:pointer">▼ Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" id="vaddcomp" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd vm-hd" id="vmHd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list" id="vcomplist"></div><div id="vempty" class="empty" style="padding:10px" hidden>Noch keine Komponenten hinterlegt. Über „+“ hinzufügen.</div></div>
 <div class="err" id="verr"></div><div class="btns"><button class="btn ghost" id="vcancel">Schließen</button><button class="btn ok" id="vsave">Änderungen speichern</button></div>
 </div></div>
 <div id="ibsbmodal" class="ov" hidden><div class="lbox" style="width:min(420px,100%)"><button class="x" id="ibsbx">×</button><div class="brand" style="font-size:16px">Zur Abnahme senden</div>
@@ -2760,6 +2763,16 @@ function commitEditPayload(p, finishNow) {
 $('#esave').onclick = () => { const p = collectEditPayload(); if (p) commitEditPayload(p, false); };
 $('#esavefinish').onclick = () => { const p = collectEditPayload(); if (!p) return; pendingEditPayload = p; $('#cfinishmodal').hidden = false; };
 $('#cfno').onclick = () => { pendingEditPayload = null; $('#cfinishmodal').hidden = true; }; $('#cfyes').onclick = () => { const p = pendingEditPayload || collectEditPayload(); if (p) commitEditPayload(p, true); };
+// Komponentenliste: höchstens 5 Zeilen sichtbar, der Rest per Scrollen; Klick auf den Titel blendet sie aus
+function compView() {
+  const list = $('#vcomplist'), min = list.closest('.comp-sec').classList.contains('min'), rows = list.children;
+  $('#vcomptitle').textContent = `${min ? '▶' : '▼'} Komponenten-Tausch (${rows.length})`;
+  list.style.maxHeight = rows.length > 5 && rows[5].offsetHeight ? (rows[5].offsetTop - rows[0].offsetTop) + 'px' : '';
+}
+$('#vcomptitle').onclick = () => { $('#vcomptitle').closest('.comp-sec').classList.toggle('min'); compView(); };
+$('#vcomptitle').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#vcomptitle').click(); } };
+new MutationObserver(() => requestAnimationFrame(compView)).observe($('#vcomplist'), { childList: true });
+$('#vaddcomp').addEventListener('click', () => { $('#vcomptitle').closest('.comp-sec').classList.remove('min'); setTimeout(() => { compView(); $('#vcomplist').scrollTop = $('#vcomplist').scrollHeight; }, 60); });
 function syncVertragCompUi() { const empty = $('#vcomplist').children.length === 0; $('#vmHd').hidden = empty; $('#vempty').hidden = !empty; }
 function addVertragCompRow(c = {}, focusNew = false) {
   const row = document.createElement('div'), st = c.next ? replState(c) : 'ok'; row.className = 'comp-row vm-row' + (st !== 'ok' ? ' ' + st : ''); if (c.id) row.dataset.cid = String(c.id);
@@ -2779,6 +2792,16 @@ const ROM = ['', 'I', 'II', 'III', 'IV'], quartalOf = ms => Math.floor(new Date(
 let vqTouched = false;
 function vDoneChanged() { vSuggestNext(); const d = $('#vdone').value; if (d) { $('#vq').value = String(quartalOf(new Date(d + 'T12:00:00').getTime())); vqTouched = false; } }
 $('#viv').onchange = vSuggestNext; $('#vdone').onchange = vDoneChanged; $('#vq').onchange = () => { vqTouched = true; };
+// Nach einem Protokoll fragen, ob die Wartung erledigt ist (die Rückfrage kommt aus vFinish)
+function askWartDone(x, date) {
+  setTimeout(() => {
+    const d = $('#docdrawer'); if (d) { d.style.transform = 'translateX(105%)'; d.style.visibility = 'hidden'; }
+    openVertragModal(x.id);
+    const b = $('#vdonebtn'); if (!b.offsetParent || b.disabled) return;
+    if (date) { $('#vdone').value = date; vSuggestNext(); }
+    vFinish(false);
+  }, 400);
+}
 function renderVProtos(x) {
   const w = wOf(x), list = (w.protos || []).slice().sort((p, q) => q.at - p.at), canDel = !!me && (me.role === 'admin' || me.role === 'projektleiter');
   $('#vprotlist').innerHTML = list.length ? list.map(p => `<div class="abs-row"><a class="lnk" href="#" data-act="openproto" data-it="${x.id}" data-p="${p.id}">📎 ${esc(p.name)}</a><span style="color:var(--mut);font-size:12px">${fdate2(p.at)} · ${esc(tnm(p.by))}</span>${canDel ? `<button type="button" class="btn ghost xs" data-act="delproto" data-it="${x.id}" data-p="${p.id}" style="margin-left:auto" title="Protokoll löschen">×</button>` : ''}</div>`).join('') : '';
@@ -3041,7 +3064,7 @@ $('#wpcreate').onclick = async () => {
       if (!up) throw new Error('PDF konnte nicht gespeichert werden: ' + uploadError);
       const hash = await fileHash(file), key = 'it' + x.id;
       (S.fdocs = S.fdocs || {})[key] = (S.fdocs[key] || []).concat(wpSel().map(k => Object.assign({}, up, { src: 'Unterschrieben', by: me.u, at: Date.now(), y: k.y, q: k.q, hash })));
-      save(); refresh();
+      save(); refresh(); askWartDone(x, bis || von || '');
     } else {
       const a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     }
@@ -3611,6 +3634,7 @@ function openDocs(ref) {
   };
   d.onchange = async e => {
     const inp = e.target.closest('[data-up]'); if (!inp) return;
+    let added = 0;
     for (const f of Array.from(inp.files)) {
       if (f.size > 10 * 1048576) { alert(f.name + '\n\nDie Datei ist größer als 10 MB.'); continue; }
       if (war) { const msg = await wpCheckUpload(f, x, +inp.dataset.y, +inp.dataset.q); if (msg) { alert(f.name + '\n\nNicht hochgeladen. ' + msg); continue; } }
@@ -3620,9 +3644,11 @@ function openDocs(ref) {
       if (!up) { alert(f.name + '\n\nUpload fehlgeschlagen: ' + (uploadError || 'unbekannter Fehler')); continue; }
       Object.assign(up, { src: 'Upload', by: me.u, at: Date.now(), hash }, war ? { y: +inp.dataset.y, q: +inp.dataset.q } : {});
       if (war) store(((S.fdocs || {})[key] || []).concat(up)); else { const c = cur(); if (!c) { alert('Auftrag nicht mehr vorhanden.'); break; } c.docs = (c.docs || []).concat(up); }
-      save();
+      save(); added++;
     }
     done();
+    const now = new Date(), qi = now.getFullYear() * 4 + Math.floor(now.getMonth() / 3), ui = +inp.dataset.y * 4 + +inp.dataset.q - 1;
+    if (war && added && qi - ui <= 1) askWartDone(x, '');
   };
   requestAnimationFrame(() => { d.style.visibility = 'visible'; d.style.transform = 'none'; });
 }
