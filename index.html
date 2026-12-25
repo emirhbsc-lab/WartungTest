@@ -1910,7 +1910,7 @@ function itemAccordionHTML(x) {
   const isOwnAssigned = !me || !isTechRole(me.role) || assigned === me.u;
   const wipHTML = wipEnt.length ? `<div class="ent-tree"><div class="ent-list">${wipEnt.map(e => wipEntryHTML(x, e)).join('')}</div></div>` : '', bookBtnLabel = (me && isTechLike(me) && (!isTechRole(me.role) || !isOwnAssigned)) ? 'Stunden auf mich buchen' : 'Stunden buchen';
   const unassBadge = !assigned ? `<span class="badge-unass${(me && !isTechRole(me.role)) ? ' ind' : ''}">nicht zugew.</span>` : '';
-  return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <b>${esc(x.contractNo||'–')}</b> · <span>EQ:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartungsvertrag öffnen">${esc(x.eq||'–')} ↗</a> · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div><div class="kv"><span>Letzte Wartung:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartung als durchgeführt eintragen / nächsten Termin setzen"><b>${esc(lastDoneTxt(x))}</b> ✎</a></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button>${(me && (isAdm() || me.role === 'lead' || me.role === 'bauleiter' || itemTech(x) === me.u)) ? `<button class="btn sm ghost" data-act="pinset" data-k="war" data-id="${x.id}" title="Wartung auf der Karte platzieren">📍 ${(S.wart[x.id] || {}).pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${(S.wart[x.id] || {}).pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="war" data-id="${x.id}" title="Position entfernen">✕</button>` : ''}` : ''}</div></div>` : ''}</div>`;
+  return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><button type="button" class="btn ghost sm" data-docs="w:${x.id}" style="margin-bottom:6px">📁 Dateien (${((S.fdocs || {})['it' + x.id] || []).length})</button><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <b>${esc(x.contractNo||'–')}</b> · <span>EQ:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartungsvertrag öffnen">${esc(x.eq||'–')} ↗</a> · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div><div class="kv"><span>Letzte Wartung:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartung als durchgeführt eintragen / nächsten Termin setzen"><b>${esc(lastDoneTxt(x))}</b> ✎</a></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button>${(me && (isAdm() || me.role === 'lead' || me.role === 'bauleiter' || itemTech(x) === me.u)) ? `<button class="btn sm ghost" data-act="pinset" data-k="war" data-id="${x.id}" title="Wartung auf der Karte platzieren">📍 ${(S.wart[x.id] || {}).pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${(S.wart[x.id] || {}).pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="war" data-id="${x.id}" title="Position entfernen">✕</button>` : ''}` : ''}</div></div>` : ''}</div>`;
 }
 function wartBody(o) {
   const allIts = itemsOf(o), warHistCount = visibleHistEvents(o).length;
@@ -3205,7 +3205,7 @@ function ibsBody(o, forceKind = null) {
     return `<div class="acc-item${a.id === selIbsId ? ' ibs-sel' : ''}" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}<b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="${isSt ? 'Störung öffnen' : 'Auftrag öffnen'}">${esc(a.title)}</b>${(!isSt && a.nr) ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${(a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
 ${isOpen ? `${timeLine}${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
 ${memChips}${eqLine}${(!isSt && (a.bevoll || a.projekt || a.aussteller)) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
-${!isSt ? `<div style="margin-top:6px"><button type="button" class="btn ghost sm" data-docs="${a.id}">📁 Dateien (${docsOf(a).length})</button></div>` : ''}
+<div style="margin-top:6px"><button type="button" class="btn ghost sm" data-docs="${a.id}">📁 Dateien (${docsOf(a).length})</button></div>
 ${hoursHtml}${wipHTML}
 <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button>${(!isSt && (canMgr || isAssigned)) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button>${(canMgr || isAssigned) ? `<button class="btn sm ghost" data-act="pinset" data-k="ibs" data-id="${a.id}" title="${isSt ? 'Störung auf der Karte platzieren' : 'Auftrag auf der Karte platzieren'}">📍 ${a.pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${a.pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="ibs" data-id="${a.id}" title="Position entfernen">✕</button>` : ''}` : ''}${acts}</div>${(statusSel || canDel) ? `<div style="display:flex;gap:6px;margin-top:7px;align-items:center;justify-content:space-between">${statusSel || '<span></span>'}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div>` : ''}` : ''}</div>`;
   }).join('');
@@ -3423,7 +3423,7 @@ function applyIbsKindUI() { const st = ibsKind === 'stoerung'; ['#ibseshsec', '#
 const docsOf = a => (a.file ? [Object.assign({ src: 'Bauauftrag' }, a.file)] : []).concat(a.docs || []);
 function setDocsBtn(aid) {
   const b = $('#ibsdocsbtn'), a = aid ? (S.ibs || []).find(v => v.id === aid) : null;
-  b.hidden = !a || kindOf(a) === 'stoerung';
+  b.hidden = !a;
   if (!b.hidden) { b.dataset.docs = a.id; b.textContent = `📁 Dateien (${docsOf(a).length})`; }
 }
 // Vorschau in der App; Herunterladen nur auf Wunsch
@@ -3445,38 +3445,61 @@ async function showDoc(f) {
   m.onclick = e => { const t = e.target.closest('[data-v]'); if (e.target === m || (t && t.dataset.v === 'x')) m.remove(); else if (t) downloadDoc(f); };
   document.body.appendChild(m);
 }
-function openDocs(aid) {
-  const a = (S.ibs || []).find(v => v.id === aid); if (!a) return;
+// Dateien: IBS/Störung direkt am Auftrag, Wartung nach Jahr und Quartal; neueste zuerst
+const docsOpen = new Set();
+let docsExtraYears = 0;
+function openDocs(ref) {
+  const war = String(ref).startsWith('w:'), x = war ? ALLI.find(v => String(v.id) === String(ref).slice(2)) : null, a = war ? null : (S.ibs || []).find(v => String(v.id) === String(ref));
+  if (!x && !a) return;
   let d = $('#docdrawer');
   if (!d) {
     d = document.createElement('div'); d.id = 'docdrawer';
-    d.style.cssText = 'box-sizing:border-box;position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:#fff;color:#111;z-index:10000;box-shadow:-6px 0 24px rgba(0,0,0,.25);padding:14px;overflow:auto;transform:translateX(105%);transition:transform .25s';
+    d.style.cssText = 'box-sizing:border-box;position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:#fff;color:#111;z-index:10000;box-shadow:-6px 0 24px rgba(0,0,0,.25);padding:14px;overflow:auto;transform:translateX(105%);transition:transform .25s';
     document.body.appendChild(d);
   }
-  const list = docsOf(a), mgr = isIbsManager(me);
-  d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>📁 Dateien – ${esc(a.title || a.nr || '')}</b><button type="button" class="btn ghost sm" id="docx">×</button></div>`
-    + (list.map((f, i) => `<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #dde3e5;padding:8px 0"><a href="#" data-view="${i}" style="flex:1;min-width:0;overflow-wrap:anywhere">📄 ${esc(f.name)}<br><small style="color:#666">${esc(f.src || 'Upload')}${f.at ? ' · ' + fdate(f.at) : ''}</small></a><button type="button" class="btn ghost sm" data-dl="${i}" title="Herunterladen">⬇</button>${(f.src === 'Bauauftrag' ? canDelBauauftrag() : f.src !== 'Wrike' && (mgr || f.by === me.u)) ? `<button type="button" class="btn ghost sm" data-rm="${i}" title="Löschen">×</button>` : ''}</div>`).join('') || '<div class="empty">Noch keine Dateien.</div>')
-    + '<label style="display:block;margin-top:12px">Datei hochladen (max. 10 MB)<input type="file" id="docup" multiple></label>';
-  const done = () => { save(); refresh(); setDocsBtn($('#ibsmodal').hidden ? null : ibsEditId); openDocs(aid); };
+  if (d.dataset.ref !== String(ref)) { docsOpen.clear(); docsExtraYears = 0; d.dataset.ref = String(ref); if (war) docsOpen.add('y' + new Date().getFullYear()); }
+  const key = war ? 'it' + x.id : '', list = (war ? ((S.fdocs || {})[key] || []).slice() : docsOf(a)).sort((p, q) => (q.at || 0) - (p.at || 0)), mgr = isIbsManager(me);
+  const row = f => { const i = list.indexOf(f), may = f.src === 'Bauauftrag' ? canDelBauauftrag() : f.src !== 'Wrike' && (mgr || f.by === me.u);
+    return `<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #dde3e5;padding:8px 0"><a href="#" data-view="${i}" style="flex:1;min-width:0;overflow-wrap:anywhere">📄 ${esc(f.name)}<br><small style="color:#666">${esc(f.src || 'Upload')}${f.at ? ' · ' + fdate(f.at) : ''}</small></a><button type="button" class="btn ghost sm" data-dl="${i}" title="Herunterladen">⬇</button>${may ? `<button type="button" class="btn ghost sm" data-rm="${i}" title="Löschen">×</button>` : ''}</div>`; };
+  const upload = (label, y, q) => `<label style="display:block;margin:8px 0">${label}<input type="file" multiple data-up data-y="${y || ''}" data-q="${q || ''}"></label>`;
+  const C = { ok: 'background:#dcfce7;color:#14532d', miss: 'background:#ffedd5;color:#9a3412', later: 'background:#eef1f2;color:#4b5563' };
+  const folder = (id, label, state, body) => `<details data-f="${id}"${docsOpen.has(id) ? ' open' : ''} style="margin:6px 0"><summary style="cursor:pointer;padding:8px 10px;border-radius:8px;font-weight:700;${C[state]}">📁 ${label}</summary><div style="padding-left:14px">${body}</div></details>`;
+  let body;
+  if (war) {
+    const now = new Date(), cy = now.getFullYear(), cq = Math.floor(now.getMonth() / 3) + 1;
+    const years = new Set(list.map(f => f.y)); for (let i = 0; i <= 1 + docsExtraYears; i++) years.add(cy - i);
+    body = Array.from(years).sort((p, q) => q - p).map(y => {
+      const qs = [4, 3, 2, 1].map(q => { const fs = list.filter(f => f.y === y && f.q === q), later = y > cy || (y === cy && q > cq); return { q, fs, state: fs.length ? 'ok' : later ? 'later' : 'miss' }; });
+      const state = qs.every(k => k.state === 'ok') ? 'ok' : qs.some(k => k.state === 'miss') ? 'miss' : 'later';
+      return folder('y' + y, `${y} · ${qs.filter(k => k.fs.length).length}/4`, state, qs.map(k => folder(`y${y}q${k.q}`, `${WP_R[k.q - 1]}. Quartal (${k.fs.length})`, k.state, k.fs.map(row).join('') + upload('Datei hinzufügen', y, k.q))).join(''));
+    }).join('') + '<button type="button" class="btn ghost sm" id="docyear">+ älteres Jahr</button>';
+  } else body = upload('Datei hochladen (max. 10 MB)') + (list.map(row).join('') || '<div class="empty">Noch keine Dateien.</div>');
+  d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📁 Dateien – ${esc(war ? x.name : (a.title || a.nr || ''))}</b><button type="button" class="btn ghost sm" id="docx">×</button></div>` + body;
+  const done = () => { save(); refresh(); setDocsBtn($('#ibsmodal').hidden ? null : ibsEditId); openDocs(ref); };
+  const store = l => { (S.fdocs = S.fdocs || {})[key] = l; };
+  d.querySelectorAll('details').forEach(el => el.addEventListener('toggle', () => { if (el.open) docsOpen.add(el.dataset.f); else docsOpen.delete(el.dataset.f); }));
   d.onclick = e => {
-    const t = e.target.closest('#docx,[data-view],[data-dl],[data-rm]'); if (!t) return; e.preventDefault();
-    if (t.id === 'docx') d.style.visibility = 'hidden', d.style.transform = 'translateX(105%)';
+    const t = e.target.closest('#docx,#docyear,[data-view],[data-dl],[data-rm]'); if (!t) return; e.preventDefault();
+    if (t.id === 'docx') { d.style.transform = 'translateX(105%)'; d.style.visibility = 'hidden'; }
+    else if (t.id === 'docyear') { docsExtraYears++; openDocs(ref); }
     else if (t.dataset.view) showDoc(list[+t.dataset.view]);
     else if (t.dataset.dl) downloadDoc(list[+t.dataset.dl]);
-    else { const f = list[+t.dataset.rm]; if (confirm(`„${f.name}“ löschen?`)) { removeStoredFile(f); if (f.src === 'Bauauftrag') a.file = null; else a.docs = a.docs.filter(x => x !== f); done(); } }
+    else { const f = list[+t.dataset.rm]; if (!confirm(`„${f.name}“ löschen?`)) return; removeStoredFile(f); if (war) store(S.fdocs[key].filter(v => v !== f)); else if (f.src === 'Bauauftrag') a.file = null; else a.docs = a.docs.filter(v => v !== f); done(); }
   };
-  $('#docup').onchange = async e => {
-    for (const f of Array.from(e.target.files)) {
+  d.onchange = async e => {
+    const inp = e.target.closest('[data-up]'); if (!inp) return;
+    for (const f of Array.from(inp.files)) {
       if (f.size > 10 * 1048576) { toast(f.name + ': größer als 10 MB'); continue; }
       const up = USE_SUPABASE && sb ? await uploadBauauftrag(f) : { name: f.name, type: f.type, data: await readAsDataURL(f) };
       if (!up) { toast(f.name + ': Upload fehlgeschlagen'); continue; }
-      (a.docs = a.docs || []).push(Object.assign(up, { src: 'Upload', by: me.u, at: Date.now() }));
+      Object.assign(up, { src: 'Upload', by: me.u, at: Date.now() }, war ? { y: +inp.dataset.y, q: +inp.dataset.q } : {});
+      if (war) store(((S.fdocs || {})[key] || []).concat(up)); else (a.docs = a.docs || []).push(up);
     }
     done();
   };
   requestAnimationFrame(() => { d.style.visibility = 'visible'; d.style.transform = 'none'; });
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-docs]'); if (b && b.dataset.docs) openDocs(+b.dataset.docs); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-docs]'); if (b && b.dataset.docs) openDocs(b.dataset.docs); });
 function openIbsModal(oid, aid = null, forceKind = null) {
   const isNew = !oid && !aid, o = isNew ? null : byId(oid); if (!isNew && !o) return; if (isNew && !(isAdm() && canIbsCreate())) return;
   $('#ibsnewcus').hidden = !isNew;
