@@ -3426,23 +3426,31 @@ function setDocsBtn(aid) {
   b.hidden = !a || kindOf(a) === 'stoerung';
   if (!b.hidden) { b.dataset.docs = a.id; b.textContent = `📁 Dateien (${docsOf(a).length})`; }
 }
-async function showDoc(f, download) {
-  const ww = Math.min(1000, screen.availWidth - 80), wh = screen.availHeight - 80;
-  const w = download ? null : window.open('', '_blank', `popup,width=${ww},height=${wh},left=${Math.round((screen.availWidth - ww) / 2)},top=40`); // sofort öffnen, sonst blockt der Browser
-  if (w) w.opener = null;
-  let url = '';
-  if (f.path && USE_SUPABASE && sb) { const { data } = await sb.storage.from(FILE_BUCKET).createSignedUrl(f.path, 300, download ? { download: f.name } : undefined); url = data ? data.signedUrl : ''; }
-  else if (f.data) url = URL.createObjectURL(await (await fetch(f.data)).blob());
-  if (!url) { if (w) w.close(); toast('Datei konnte nicht geladen werden.'); return; }
-  if (w) { w.location = url; return; }
-  const l = document.createElement('a'); l.href = url; l.download = f.name || 'Datei'; if (download) { document.body.appendChild(l); l.click(); l.remove(); } else toast('Bitte Pop-ups für diese Seite erlauben.');
+// Vorschau in der App; Herunterladen nur auf Wunsch
+async function docUrl(f, download) {
+  if (f.path && USE_SUPABASE && sb) { const { data } = await sb.storage.from(FILE_BUCKET).createSignedUrl(f.path, 600, download ? { download: f.name } : undefined); return data ? data.signedUrl : ''; }
+  return f.data ? URL.createObjectURL(await (await fetch(f.data)).blob()) : '';
+}
+async function downloadDoc(f) {
+  const url = await docUrl(f, true); if (!url) { toast('Datei konnte nicht geladen werden.'); return; }
+  const l = document.createElement('a'); l.href = url; l.download = f.name || 'Datei'; document.body.appendChild(l); l.click(); l.remove();
+}
+async function showDoc(f) {
+  const url = await docUrl(f); if (!url) { toast('Datei konnte nicht geladen werden.'); return; }
+  const n = String(f.name || '').toLowerCase(), pdf = f.type === 'application/pdf' || n.endsWith('.pdf'), img = /^image\//.test(f.type || '') || /\.(png|jpe?g|gif|webp)$/.test(n);
+  let m = $('#docview'); if (m) m.remove();
+  m = document.createElement('div'); m.id = 'docview';
+  m.style.cssText = 'position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:3vh 3vw';
+  m.innerHTML = `<div style="background:#fff;color:#111;border-radius:14px;width:min(1000px,100%);height:100%;display:flex;flex-direction:column;overflow:hidden"><div style="display:flex;gap:8px;align-items:center;padding:10px 14px"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</b><button type="button" class="btn sm" data-v="dl">⬇ Herunterladen</button><button type="button" class="btn ghost sm" data-v="x">×</button></div>${pdf ? `<iframe src="${esc(url)}" title="Vorschau" style="flex:1;border:0;width:100%"></iframe>` : img ? `<div style="flex:1;overflow:auto;text-align:center"><img src="${esc(url)}" alt="" style="max-width:100%"></div>` : '<div class="empty" style="flex:1">Für diesen Dateityp gibt es keine Vorschau. Bitte herunterladen.</div>'}</div>`;
+  m.onclick = e => { const t = e.target.closest('[data-v]'); if (e.target === m || (t && t.dataset.v === 'x')) m.remove(); else if (t) downloadDoc(f); };
+  document.body.appendChild(m);
 }
 function openDocs(aid) {
   const a = (S.ibs || []).find(v => v.id === aid); if (!a) return;
   let d = $('#docdrawer');
   if (!d) {
     d = document.createElement('div'); d.id = 'docdrawer';
-    d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:#fff;color:#111;z-index:10000;box-shadow:-6px 0 24px rgba(0,0,0,.25);padding:14px;overflow:auto;transform:translateX(105%);transition:transform .25s';
+    d.style.cssText = 'box-sizing:border-box;position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:#fff;color:#111;z-index:10000;box-shadow:-6px 0 24px rgba(0,0,0,.25);padding:14px;overflow:auto;transform:translateX(105%);transition:transform .25s';
     document.body.appendChild(d);
   }
   const list = docsOf(a), mgr = isIbsManager(me);
@@ -3452,9 +3460,9 @@ function openDocs(aid) {
   const done = () => { save(); refresh(); setDocsBtn($('#ibsmodal').hidden ? null : ibsEditId); openDocs(aid); };
   d.onclick = e => {
     const t = e.target.closest('#docx,[data-view],[data-dl],[data-rm]'); if (!t) return; e.preventDefault();
-    if (t.id === 'docx') d.style.transform = 'translateX(105%)';
-    else if (t.dataset.view) showDoc(list[+t.dataset.view], false);
-    else if (t.dataset.dl) showDoc(list[+t.dataset.dl], true);
+    if (t.id === 'docx') d.style.visibility = 'hidden', d.style.transform = 'translateX(105%)';
+    else if (t.dataset.view) showDoc(list[+t.dataset.view]);
+    else if (t.dataset.dl) downloadDoc(list[+t.dataset.dl]);
     else { const f = list[+t.dataset.rm]; if (confirm(`„${f.name}“ löschen?`)) { removeStoredFile(f); if (f.src === 'Bauauftrag') a.file = null; else a.docs = a.docs.filter(x => x !== f); done(); } }
   };
   $('#docup').onchange = async e => {
@@ -3466,7 +3474,7 @@ function openDocs(aid) {
     }
     done();
   };
-  requestAnimationFrame(() => { d.style.transform = 'none'; });
+  requestAnimationFrame(() => { d.style.visibility = 'visible'; d.style.transform = 'none'; });
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-docs]'); if (b && b.dataset.docs) openDocs(+b.dataset.docs); });
 function openIbsModal(oid, aid = null, forceKind = null) {
