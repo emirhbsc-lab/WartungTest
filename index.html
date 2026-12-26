@@ -1544,12 +1544,25 @@ function renderTeamCustomers(q) {
       const isOpen = expandedCustL.has(o.id) || (!!q && list.length <= 3);
       const fade = (!q && plLimited() && !(isCustomerInPlScope(o) || isDeputyCustomer(o))) ? ';opacity:.45' : '';
       const chip = (n, t, c) => n ? `<span style="background:${c};color:#fff;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;white-space:nowrap">${n} ${t}</span>` : '';
-      const body = isOpen ? `<div style="padding:0 10px 6px;font-size:12px;color:var(--mut)">${esc(o.a)}</div>${info.rows}<div style="padding:6px 10px;font-size:12px;color:var(--mut);border-top:1px solid var(--line)">👥 ${ppl.size ? Array.from(ppl.keys()).map(u => nameHTML(u)).join(', ') : 'niemand zugewiesen'}</div>` : '';
+      const body = isOpen ? `<div style="padding:0 10px 6px;font-size:12px;color:var(--mut)">${esc(o.a)}</div>${info.rows}<div style="padding:6px 10px;font-size:12px;color:var(--mut);border-top:1px solid var(--line)">👥 ${ppl.size ? Array.from(ppl.keys()).map(u => nameHTML(u) + ` (${esc(teamName(USERS[u].team) || 'ohne Team')})`).join(', ') : 'niemand zugewiesen'}</div>${whyVisible(o)}` : '';
       return `<div class="user-node" style="margin-bottom:4px${fade}"><div class="user-hd" data-act="custexp" data-o="${o.id}" style="border-left-color:${isTeam ? col : RC(o.region)}"><span class="caret">${isOpen ? '▼' : '▶'}</span><span class="uname">${esc(o.n)}</span>${chip(info.over, 'überf.', '#c62828')}${chip(info.stoer, 'Stör.', '#b45309')}${chip(info.ibs, 'IBS', '#00666d')}<button type="button" class="btn ghost xs" data-act="fitemobj" data-o="${o.id}" title="Auf Karte zeigen">📍</button></div>${body}</div>`;
     }).join('');
   }).join('');
 }
 // Was hat der Kunde gerade? Offene Störungen und IBS, fällige Wartungen; Dringendes zuerst
+function whyVisible(o) {
+  if (!me || me.role !== 'lead') return '';
+  const own = userOwnTeams(me.u);
+  if (o.team ? own.includes(o.team) : myRegions().includes(o.region)) return '';
+  const teams = myTeams();
+  let why = '';
+  if (o.team && teams.includes(o.team)) why = `${teamName(o.team)} ist Ihnen zugeordnet (Einstellungen oder Vertretung)`;
+  else {
+    const who = Array.from(new Set(itemsOf(o).map(itemTech).concat(...ibsOfObj(o.id).map(ibsMembers)))).filter(u => u && USERS[u] && !isGhost(u) && teams.includes(USERS[u].team));
+    why = who.length ? who.map(u => `${tnm(u)} (${teamName(USERS[u].team)})`).join(', ') + ' arbeitet hier' : 'Kunde Ihrer Region';
+  }
+  return `<div style="padding:5px 10px;font-size:11.5px;border-top:1px solid var(--line);color:var(--mut)">👁 Nur Ansicht – sichtbar, weil: ${esc(why)}</div>`;
+}
 function custOverview(o) {
   const open = ibsOfObj(o.id).filter(a => !isIbsDoneStatus(a.status)), its = itemsOf(o), due = its.filter(x => istate(x) !== 'ok').sort((a, b) => idue(a) - idue(b));
   const stoer = open.filter(a => kindOf(a) === 'stoerung'), ibs = open.filter(a => kindOf(a) !== 'stoerung'), over = due.filter(x => istate(x) === 'over').length;
