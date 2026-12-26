@@ -462,10 +462,13 @@ label[for="vprotfile"], #vprotfile, #vprotfile + .hint { display: none !importan
 <div class="wp-hd"><b>7. Bestätigung (Auftragnehmer)</b></div>
 <div class="three"><div><label for="wpOrt">Ort / Region</label><input id="wpOrt"></div><div><label for="wpDat">Datum</label><input type="date" id="wpDat"></div><div><label for="wpName">Name</label><input id="wpName"></div></div>
 <datalist id="wpVerantw"><option value="Siemens"><option value="Kunde"><option value="Siemens / Kunde"></datalist><datalist id="wpStatusL"><option value="offen"><option value="in Bearbeitung"><option value="erledigt"></datalist>
+<label>Unterschrift Techniker</label>
+<canvas id="wpSigT" width="600" height="160" style="width:100%;border:1px dashed #888;border-radius:8px;background:#fff;touch-action:none"></canvas>
+<button type="button" class="btn ghost sm" id="wpSigTClear">Unterschrift löschen</button>
 <label for="wpSigName">Unterschrift Kunde (optional) – Name</label><input id="wpSigName">
 <canvas id="wpSig" width="600" height="160" style="width:100%;border:1px dashed #888;border-radius:8px;background:#fff;touch-action:none"></canvas>
 <button type="button" class="btn ghost sm" id="wpSigClear">Unterschrift löschen</button>
-<div class="hint">Mit Unterschrift: PDF wird direkt im Quartalsordner gespeichert. Ohne: Word wird heruntergeladen.</div>
+<div class="hint">Beide Unterschriften: PDF wird im Quartalsordner gespeichert. Nur Techniker: PDF zum Versenden an den Kunden. Ohne Unterschrift: Word.</div>
 <div class="err" id="wperr"></div><div class="btns"><button class="btn ghost" id="wpcancel">Abbrechen</button><button class="btn ok" id="wpcreate">📄 Word-Datei erstellen</button></div>
 </div></div>
 <div id="vmodal" class="ov" hidden><div class="lbox vbox">
@@ -3056,9 +3059,13 @@ $('#wpcreate').onclick = async () => {
     const blob = await wpBuildDocx(await r.arrayBuffer(), d);
     const name = ['Wartungsprotokoll', wpSafe(d.kunde), wpSafe(x.name), wpSel().map(k => `Q${k.q}-${k.y}`).join('+'), bis || von || wpIso(Date.now())].filter(Boolean).join('_') + '.docx';
     let out = blob, fname = name;
-    if (wpSigned) {
+    const signed = !!(wpSigned.wpSig && wpSigned.wpSigT);
+    const techOnly = !signed && !!wpSigned.wpSigT;
+    if (!signed && wpSigned.wpSig) throw new Error('Es fehlt die Unterschrift des Technikers.');
+    if (signed) {
       const who = $('#wpSigName').value.trim(); if (!who) throw new Error('Bitte den Namen zur Kundenunterschrift eintragen.');
-      out = await wpDocxToPdf(blob, { img: $('#wpSig').toDataURL('image/png'), line: `${d.ort || ''}, ${new Date().toLocaleDateString('de-DE')}, ${who}` }, d.tag);
+      const tech = $('#wpName').value.trim() || $('#wpTech').value.trim() || me.name, sign = (id, n) => ({ img: $('#' + id).toDataURL('image/png'), line: `${d.ort || ''}, ${new Date().toLocaleDateString('de-DE')}, ${n}` });
+      out = await wpDocxToPdf(blob, [sign('wpSigT', tech), sign('wpSig', who)], d.tag);
       fname = name.replace(/\.docx$/, '.pdf');
       const file = new File([out], fname, { type: 'application/pdf' }), up = USE_SUPABASE && sb ? await uploadBauauftrag(file) : { name: fname, type: file.type, data: await readAsDataURL(file) };
       if (!up) throw new Error('PDF konnte nicht gespeichert werden: ' + uploadError);
@@ -3066,21 +3073,31 @@ $('#wpcreate').onclick = async () => {
       (S.fdocs = S.fdocs || {})[key] = (S.fdocs[key] || []).concat(wpSel().map(k => Object.assign({}, up, { src: 'Unterschrieben', by: me.u, at: Date.now(), y: k.y, q: k.q, hash })));
       save(); refresh(); askWartDone(x, bis || von || '');
     } else {
+      if (techOnly) { // nur Techniker unterschrieben: PDF zum Versenden an den Kunden
+        const tech = $('#wpName').value.trim() || $('#wpTech').value.trim() || me.name;
+        out = await wpDocxToPdf(blob, [{ img: $('#wpSigT').toDataURL('image/png'), line: `${d.ort || ''}, ${new Date().toLocaleDateString('de-DE')}, ${tech}` }], d.tag);
+        fname = name.replace(/\.docx$/, '.pdf');
+      }
       const a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     }
-    $('#wpmodal').hidden = true; toast((wpSigned ? 'Unterschrieben und gespeichert: ' : 'Wartungsprotokoll erstellt: ') + fname + (d.generic ? ' – Hinweis: keine eigene Vorlage für ' + cat + ', Standardvorlage ohne BMA-spezifische Textstellen verwendet.' : ''), true);
+    $('#wpmodal').hidden = true; toast((wpSigned.wpSig && wpSigned.wpSigT ? 'Unterschrieben und gespeichert: ' : 'Wartungsprotokoll erstellt: ') + fname + (d.generic ? ' – Hinweis: keine eigene Vorlage für ' + cat + ', Standardvorlage ohne BMA-spezifische Textstellen verwendet.' : ''), true);
   } catch (e) { er.textContent = e && e.message === 'VORLAGE' ? 'Vorlage „' + PROTO_FILE + '“ nicht gefunden. Bitte die Datei im selben Ordner wie index.html hochladen.' : 'Fehler: ' + (e && e.message || e); }
   finally { btn.disabled = false; }
 };
 /* Kundenunterschrift und PDF */
-let wpSigned = false;
-function wpSigClear() { const c = $('#wpSig'); c.getContext('2d').clearRect(0, 0, c.width, c.height); wpSigned = false; }
-(() => { const c = $('#wpSig'), g = c.getContext('2d'); let down = false;
+const wpSigned = {};
+function wpPad(id) {
+  const c = $('#' + id), g = c.getContext('2d'); let down = false;
   const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
   c.onpointerdown = e => { down = true; c.setPointerCapture(e.pointerId); g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(...at(e)); };
-  c.onpointermove = e => { if (!down) return; g.lineTo(...at(e)); g.stroke(); wpSigned = true; };
+  c.onpointermove = e => { if (!down) return; g.lineTo(...at(e)); g.stroke(); wpSigned[id] = true; };
   c.onpointerup = c.onpointercancel = () => { down = false; };
-  $('#wpSigClear').onclick = wpSigClear; })();
+  const clear = () => { g.clearRect(0, 0, c.width, c.height); wpSigned[id] = false; };
+  $('#' + id + 'Clear').onclick = clear;
+  return clear;
+}
+const wpPads = [wpPad('wpSigT'), wpPad('wpSig')];
+const wpSigClear = () => wpPads.forEach(f => f());
 async function wpDocxToPdf(blob, sig, tag) {
   const zip = await JSZip.loadAsync(await blob.arrayBuffer()), xml = async n => new DOMParser().parseFromString(await zip.file(n).async('string'), 'application/xml');
   const doc = await xml('word/document.xml'), rels = await xml('word/_rels/document.xml.rels');
@@ -3113,12 +3130,12 @@ async function wpDocxToPdf(blob, sig, tag) {
       const cells = all(tr, 'tc').map((tc, i) => {
         const span = +val(tc, 'gridSpan') || 1, w = W * grid.slice(col, col + span).reduce((a, b) => a + b, 0) / sum; col += span;
         let t = all(tc, 'p').map(text).join('\n').trim();
-        const fill = val(tc, 'shd', 'fill'), bold = !!one(tc, 'b'), signHere = sig && i === 1 && /Unterschrift/.test(t);
-        if (signHere) t = `${sig.line}\n\n\n\n\nOrt, Datum, Name, Unterschrift`;
+        const fill = val(tc, 'shd', 'fill'), bold = !!one(tc, 'b'), signHere = sig && i < 2 && /Unterschrift/.test(t) ? sig[i] : null;
+        if (signHere) t = `${signHere.line}\n\n\n\n\nOrt, Datum, Name, Unterschrift`;
         font(bold, 8, val(tc, 'color')); return { w, t: pdf.splitTextToSize(t, w - 3), fill, bold, col: val(tc, 'color'), signHere };
       });
       const h = Math.max(6, ...cells.map(c => c.t.length * 3.5 + 2.5));
-      const draw = list => { let x = L; list.forEach(c => { if (/^[0-9a-f]{6}$/i.test(c.fill)) { pdf.setFillColor('#' + c.fill); pdf.rect(x, y, c.w, c.h, 'F'); } pdf.setDrawColor(200); pdf.rect(x, y, c.w, c.h); font(c.bold, 8, c.col); pdf.text(c.t, x + 1.5, y + 4); if (c.signHere) pdf.addImage(sig.img, 'PNG', x + 2, y + 6, 55, 14.7); x += c.w; }); y += list[0].h; };
+      const draw = list => { let x = L; list.forEach(c => { if (/^[0-9a-f]{6}$/i.test(c.fill)) { pdf.setFillColor('#' + c.fill); pdf.rect(x, y, c.w, c.h, 'F'); } pdf.setDrawColor(200); pdf.rect(x, y, c.w, c.h); font(c.bold, 8, c.col); pdf.text(c.t, x + 1.5, y + 4); if (c.signHere) pdf.addImage(c.signHere.img, 'PNG', x + 2, y + 6, 55, 14.7); x += c.w; }); y += list[0].h; };
       cells.forEach(c => { c.h = h; });
       if (one(tr, 'tblHeader')) head = cells;
       if (brk(h) && head && head !== cells) draw(head);
