@@ -1959,7 +1959,7 @@ function renderDetail() {
   const subTabsBar = mode === 'war'
     ? `<div class="sub-tabs" style="margin:0 0 8px"><button type="button" class="${isWarTab ? 'on' : ''}" data-act="wardetailtab" data-t="war">Wartung (${warCnt})</button><button type="button" class="${isStoerTab ? 'on' : ''}" data-act="wardetailtab" data-t="stoerung">Störung (${stoerCnt})</button></div>`
     : '';
-  const canEditCus = me && (isWarTab ? me.role === 'admin' : (isIbsManager(me) && canEditCusObj(o)));
+  const canEditCus = me && (isWarTab ? (me.role === 'admin' || me.role === 'lead') : (isIbsManager(me) && canEditCusObj(o)));
   const canMoveCus = canMoveCusObj(o), moved = o.la0 != null && (o.la0 !== o.la || o.lo0 !== o.lo);
   const moveBtn = canMoveCus ? `<button class="btn ghost sm" data-act="pinset" data-k="cus" data-id="${o.id}" title="Kunden-Marker in der Nähe der Adresse verschieben">📍 Kunden-Position</button>${moved ? `<button class="btn ghost sm" data-act="cusreset" data-o="${o.id}" title="Zurück auf die Adresse">↩ Adresse</button>` : ''}` : '';
   const adminBar = (canEditCus || canMoveCus) ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap">${canEditCus ? `<button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button>` : ''}${moveBtn}${isWarTab && me.role === 'admin' ? `<button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button>` : ''}</div>` : '';
@@ -3956,7 +3956,7 @@ function addCItemRow(opts = {}) {
 }
 function setCoordsForRegion(regKey) { const r = REGIONS[regKey]; if (!r) return; $('#cla').value = (r.center[0] + (Math.random()-0.5)*0.04).toFixed(4); $('#clo').value = (r.center[1] + (Math.random()-0.5)*0.04).toFixed(4); }
 function openCustomerModal(oid = null, jumpAddBma = false) {
-  if (!me || (!isAdm() && !(me.role === 'projektleiter' && !oid))) return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid; cFailed = ''; cGeoAddr = oid && byId(oid) ? (byId(oid).a || '').trim() : '';
+  if (!me || (!isAdm() && !(me.role === 'lead' && oid) && !(me.role === 'projektleiter' && !oid))) return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid || !isAdm(); cFailed = ''; cGeoAddr = oid && byId(oid) ? (byId(oid).a || '').trim() : '';
   const nkBox = $('#cmodal .nk-tabs');
   if (!oid && mode === 'war' && canIbsCreate()) { nkBox.hidden = false; nkBox.querySelector('[data-nk="ibs"]').textContent = 'Mit Störung (ohne Wartung)'; }
   else nkBox.hidden = true;
@@ -3990,7 +3990,7 @@ $('#cdel').onclick = () => {
 };
 $('#ccancel').onclick = () => { $('#cmodal').hidden = true; };
 $('#csave').onclick = async () => {
-  if (!me || (!isAdm() && !(me.role === 'projektleiter' && !editCustId))) return;
+  if (!me || (!isAdm() && !(me.role === 'lead' && editCustId) && !(me.role === 'projektleiter' && !editCustId))) return;
   const n = $('#cn').value.trim(), a = $('#ca').value.trim(), team = $('#cteam').value || '', region = team ? teamRegion(team) : $('#creg').value, er = $('#cerr');
   if (!n || !a) { er.textContent = 'Bitte Kunde / Objektname und Adresse ausfüllen.'; return; }
   { const ce = cusContactErr(cusContact('c')); if (ce) { er.textContent = ce; return; } }
