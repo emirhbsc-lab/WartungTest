@@ -617,8 +617,12 @@ header .btn.ghost{background-color:#24384f}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
-const SUPABASE_URL = 'https://uwguawwvqkhptfaqkgnb.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_uf1cTmlIjwM5sZIvUGbLjw_0B-lZUlq';
+// Testadresse: Vercel-Branch „test“ (…-git-test-…) oder Ordner /test/
+const IS_TEST = /-git-test-/.test(location.hostname) || /\/test\//.test(location.pathname);
+// Eigene Testdatenbank hier eintragen: { url: '…', key: '…' }. Solange null, nutzt die Testseite die echte Datenbank!
+const TEST_DB = null;
+const SUPABASE_URL = IS_TEST && TEST_DB ? TEST_DB.url : 'https://uwguawwvqkhptfaqkgnb.supabase.co';
+const SUPABASE_ANON_KEY = IS_TEST && TEST_DB ? TEST_DB.key : 'sb_publishable_uf1cTmlIjwM5sZIvUGbLjw_0B-lZUlq';
 const USE_SUPABASE = Boolean(window.supabase && SUPABASE_URL.startsWith('https://') && SUPABASE_ANON_KEY.length > 20);
 const sb = USE_SUPABASE ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 const HAS_INVITE_HASH = /type=(invite|recovery)/.test(location.hash + '&' + location.search);
@@ -4166,5 +4170,24 @@ $('#codel').onclick = () => {
   save(); syncObj(); $('#cusordersmodal').hidden = true; if (sel === o.id) sel = null; refresh(); toast('Kunde in den Papierkorb verschoben.', true);
 };
 $('#cox').onclick = $('#cocancel').onclick = () => { coCtx = null; $('#cusordersmodal').hidden = true; };
+</script>
+<script>
+// Hinweisleisten: Testversion und „neue Version verfügbar“ (Neuladen nur auf Klick)
+(() => {
+  const bar = (id, html, style) => { let d = document.getElementById(id); if (!d) { d = document.createElement('div'); d.id = id; d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);z-index:10002;border-radius:10px;font:600 13px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:94vw;' + style; d.innerHTML = html; document.body.appendChild(d); } return d; };
+  if (typeof IS_TEST !== 'undefined' && IS_TEST) bar('testbar', TEST_DB ? 'TESTVERSION – Testdatenbank' : 'TESTVERSION – Achtung: echte Datenbank', 'top:4px;padding:4px 14px;background:#facc15;color:#1f1600;pointer-events:none');
+  if (!/^https?:/.test(location.protocol)) return;
+  let first = '';
+  const check = async () => {
+    try {
+      const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }); if (!r.ok) return;
+      const tag = r.headers.get('etag') || r.headers.get('last-modified') || ''; if (!tag) return;
+      if (!first) { first = tag; return; }
+      if (tag !== first) bar('updbar', 'Neue Version verfügbar <button type="button" style="margin-left:10px;padding:6px 14px;border:0;border-radius:8px;background:#00d7a0;color:#04201a;font-weight:700;cursor:pointer">Neu laden</button>', 'bottom:14px;padding:10px 14px;background:#17273b;color:#fff').querySelector('button').onclick = () => location.reload();
+    } catch (e) { /* offline: später erneut */ }
+  };
+  check(); setInterval(check, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
 </script>
 </body></html>
