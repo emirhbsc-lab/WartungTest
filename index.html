@@ -302,6 +302,9 @@ header .btn.ghost{background-color:#24384f}
 .acc-item.due-over{border-left-color:#dc2626!important}.acc-item.due-urg{border-left-color:#ea580c!important}.acc-item.due-soon{border-left-color:#ca8a04!important}
 .acc-item[class*="due-"] .acc-hd .htm{color:#fff;font-weight:700;border-radius:6px;padding:1px 7px}
 .acc-item.due-over .acc-hd .htm{background:#c62828}.acc-item.due-urg .acc-hd .htm{background:#c2410c}.acc-item.due-soon .acc-hd .htm{background:#8a6100}
+#list .region-hd.team{background:var(--tc);background:color-mix(in srgb,var(--tc) 72%,#0b1a2a);color:#fff;border-left-color:var(--tc);border-radius:8px;margin-top:6px}
+#list .region-hd.team span{color:#fff!important}
+#list .region-hd.team ~ .user-node:not(.unassigned){margin-left:12px}
 </style>
 </head>
 <body>
@@ -1192,7 +1195,7 @@ function isCustomerInTeamsOrRegions(o, teamSet, regSet) {
   if (!o) return false;
   if (o.team) { if (teamSet.has(o.team)) return true; } else if (regSet.has(o.region)) return true;
   if (itemsOf(o).some(x => { const t = itemTech(x); return t && USERS[t] && (teamSet.size ? teamSet.has(USERS[t].team) : regSet.has(USERS[t].region)); })) return true;
-  if (ibsOfObj(o.id).some(a => ibsMembers(a).some(u => USERS[u] && (teamSet.size ? teamSet.has(USERS[u].team) : regSet.has(USERS[u].region))))) return true;
+  if (ibsOfObj(o.id).some(a => !isIbsDoneStatus(a.status) && ibsMembers(a).some(u => USERS[u] && (teamSet.size ? teamSet.has(USERS[u].team) : regSet.has(USERS[u].region))))) return true;
   return false;
 }
 function deputyPersons() { return me ? allUids().filter(k => USERS[k].deputy === me.u && USERS[k].role !== 'lead' && USERS[k].role !== 'projektleiter') : []; }
@@ -1522,7 +1525,7 @@ function customerPeople(o) {
   const byTech = new Map(); itemsOf(o).forEach(x => { const t = itemTech(x); if (t) byTech.set(t, (byTech.get(t) || 0) + 1); });
   byTech.forEach((n, t) => add(t, 'Wartung · ' + n + ' Vertr.'));
   if (o.pl) add(o.pl, 'Kunde angelegt');
-  ibsOfObj(o.id).slice().forEach(a => { const lbl = kindOf(a) === 'stoerung' ? 'Störung' : 'IBS', t = lbl + ': ' + a.title; if (a.by) add(a.by, t); ibsMembers(a).forEach(u => add(u, t)); });
+  ibsOfObj(o.id).filter(a => !isIbsDoneStatus(a.status)).forEach(a => { const lbl = kindOf(a) === 'stoerung' ? 'Störung' : 'IBS', t = lbl + ': ' + a.title; if (a.by) add(a.by, t); ibsMembers(a).forEach(u => add(u, t)); });
   return m;
 }
 const CUST_ROLE_RANK = { projektleiter:0, bauleiter:1, lead:2, inbetriebsetzer:3, tech:4 };
@@ -1537,8 +1540,8 @@ function renderTeamCustomers(q) {
   const myT = new Set(myTeams()), keys = Array.from(groups.keys()).sort((a, b) => { const ma = myT.has(a) ? 0 : 1, mb = myT.has(b) ? 0 : 1; if (ma !== mb) return ma - mb; return String(a).localeCompare(String(b), 'de', { numeric:true }); });
   $('#list').innerHTML = keys.map(k => {
     const grp = groups.get(k).map(it => Object.assign(it, { info: custOverview(it.o) })).sort((x, y) => x.info.rank - y.info.rank || x.o.n.localeCompare(y.o.n, 'de')), isTeam = !k.startsWith('R:'), label = isTeam ? teamFull(k) : 'Region ' + ((REGIONS[k.slice(2)] && REGIONS[k.slice(2)].name) || k.slice(2) || '–'), col = isTeam ? teamColor(k) : RC(k.slice(2));
-    const open = !!q || !collapsedCG.has(k);
-    const h = `<div class="region-hd" data-act="cgtoggle" data-t="${esc(k)}" style="border-left-color:${col}"><span class="caret">${open ? '▼' : '▶'}</span><span>${esc(label)}</span><span style="margin-left:auto;color:var(--mut);font-weight:600">${grp.length}</span></div>`;
+    const open = !!q || collapsedCG.has(k); // Menge = vom Benutzer geöffnete Gruppen
+    const h = `<div class="region-hd team" data-act="cgtoggle" data-t="${esc(k)}" style="--tc:${col}"><span class="caret">${open ? '▼' : '▶'}</span><span>${esc(label)}</span><span style="margin-left:auto;color:var(--mut);font-weight:600">${grp.length}</span></div>`;
     if (!open) return h;
     return h + grp.map(({ o, ppl, info }) => {
       const isOpen = expandedCustL.has(o.id) || (!!q && list.length <= 3);
@@ -1558,7 +1561,7 @@ function whyVisible(o) {
   let why = '';
   if (o.team && teams.includes(o.team)) why = `${teamName(o.team)} ist Ihnen zugeordnet (Einstellungen oder Vertretung)`;
   else {
-    const who = Array.from(new Set(itemsOf(o).map(itemTech).concat(...ibsOfObj(o.id).map(ibsMembers)))).filter(u => u && USERS[u] && !isGhost(u) && teams.includes(USERS[u].team));
+    const who = Array.from(new Set(itemsOf(o).map(itemTech).concat(...ibsOfObj(o.id).filter(a => !isIbsDoneStatus(a.status)).map(ibsMembers)))).filter(u => u && USERS[u] && !isGhost(u) && teams.includes(USERS[u].team));
     why = who.length ? who.map(u => `${tnm(u)} (${teamName(USERS[u].team)})`).join(', ') + ' arbeitet hier' : 'Kunde Ihrer Region';
   }
   return `<div style="padding:5px 10px;font-size:11.5px;border-top:1px solid var(--line);color:var(--mut)">👁 Nur Ansicht – sichtbar, weil: ${esc(why)}</div>`;
@@ -1607,8 +1610,8 @@ function renderTeamTree(q) {
   const orderedKeys = Array.from(groups.keys()).sort((a, b) => { const ma = myT.has(a) ? 0 : 1, mb = myT.has(b) ? 0 : 1; if (ma !== mb) return ma - mb; if (a === '__none__') return 1; if (b === '__none__') return -1; return teamName(a).localeCompare(teamName(b), 'de'); });
   let html = orderedKeys.map(tKey => {
     const grp = groups.get(tKey), hdLabel = tKey === '__none__' ? 'Ohne Team' : teamFull(tKey), hdCol = tKey === '__none__' ? '#64748b' : teamColor(tKey), fadedGrp = !q && plLimited() && tKey !== '__none__' && !myT.has(tKey);
-    const grpOpen = !!q || (orderedKeys.length === 1 ? !collapsedTG.has(tKey) : expandedTG.has(tKey));
-    let gh = `<div class="region-hd" data-act="tgtoggle" data-t="${esc(tKey)}" style="border-left-color:${hdCol}${fadedGrp ? ';opacity:.45' : ''}"><span class="caret">${grpOpen ? '▼' : '▶'}</span><span>${esc(hdLabel)}</span><span style="margin-left:auto;color:var(--mut);font-weight:600">${grp.length}</span></div>`;
+    const grpOpen = !!q || (orderedKeys.length === 1 ? collapsedTG.has(tKey) : expandedTG.has(tKey));
+    let gh = `<div class="region-hd team" data-act="tgtoggle" data-t="${esc(tKey)}" style="--tc:${hdCol}${fadedGrp ? ';opacity:.45' : ''}"><span class="caret">${grpOpen ? '▼' : '▶'}</span><span>${esc(hdLabel)}</span><span style="margin-left:auto;color:var(--mut);font-weight:600">${grp.length}</span></div>`;
     if (!grpOpen) return gh;
     gh += grp.map(u => {
       const usr = USERS[u], ibsList = mode === 'war' ? memberIbsList(u, 'stoerung') : memberIbsList(u, 'ibs'), cs = mode === 'war' ? techCustomers(u) : [], open = expandedTL.has(u) || (!!q && members.length <= 3), infoOpen = expandedUserInfo.has(u);
