@@ -2392,7 +2392,7 @@ document.addEventListener('click', e => {
   else if (t === 'tltoggle') {
     const u = a.dataset.u;
     if (me && me.role === 'lead' && USERS[u] && isTechRole(USERS[u].role)) {
-      if (leadTechFilter !== u) { leadTechFilter = u; expandedTL.add(u); } else { if (expandedTL.has(u)) expandedTL.delete(u); else expandedTL.add(u); }
+      if (leadTechFilter !== u) { if (leadTechFilter) expandedTL.delete(leadTechFilter); leadTechFilter = u; expandedTL.add(u); } else { leadTechFilter = null; expandedTL.delete(u); }
       refresh();
     } else { if (expandedTL.has(u)) expandedTL.delete(u); else expandedTL.add(u); renderSide(); }
   }
