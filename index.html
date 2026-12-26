@@ -298,6 +298,10 @@ header .btn.ghost:hover{background:#2f4864}
 header .btn.ghost{background-color:#24384f}
 #mapwrap:not(.map-dark) .leaflet-tile-pane{filter:saturate(.7) brightness(.9)}
 #detail,.lbox,#docdrawer{box-shadow:0 10px 34px rgba(12,28,44,.35)}
+.acc-item.st-normal[class*="due-"]{opacity:1}
+.acc-item.due-over{border-left-color:#dc2626!important}.acc-item.due-urg{border-left-color:#ea580c!important}.acc-item.due-soon{border-left-color:#ca8a04!important}
+.acc-item[class*="due-"] .acc-hd .htm{color:#fff;font-weight:700;border-radius:6px;padding:1px 7px}
+.acc-item.due-over .acc-hd .htm{background:#c62828}.acc-item.due-urg .acc-hd .htm{background:#c2410c}.acc-item.due-soon .acc-hd .htm{background:#8a6100}
 </style>
 </head>
 <body>
@@ -1211,7 +1215,7 @@ function catTechSummary(o) {
   return cats.map(c => { const st = catTechState(o, c); return '<b>' + esc(c) + '</b>: ' + (st.cur === '__mixed__' ? 'gemischt' : st.cur ? esc(tnm(st.cur)) : 'offen'); }).join(' · ');
 }
 function openCatTechModal(oid) {
-  const o = byId(oid); if (!o || !me || (me.role !== 'admin' && me.role !== 'lead')) return;
+  const o = byId(oid); if (!o || !me || (me.role !== 'admin' && !(me.role === 'lead' && canEditCusObj(o)))) return;
   const cats = CAT_ORDER.filter(c => itemsOf(o).some(x => x.cat === c)); if (!cats.length) return;
   $('#ctcust').textContent = o.n + ' · ' + o.a; $('#ctmodal').dataset.o = oid;
   $('#ctrows').innerHTML = cats.map(c => { const st = catTechState(o, c), cands = techList().filter(u => techCoversCat(u, c)), cur = st.cur;
@@ -1919,7 +1923,7 @@ const ORD_FIELDS = [['titel','Anfragetitel'],['anfNr','Anfragenummer'],['bestNr'
 function ordHTML(x) { const ord = x.ord || {}; return `<details class="ord-box"><summary>🔒 Auftragsdaten</summary><div class="ord-grid">${ORD_FIELDS.map(([k, l]) => `<span>${l}</span><b>${esc(ord[k] || '–')}</b>`).join('')}</div></details>`; }
 function itemAccordionHTML(x) {
   const o = byId(x.o), w = wOf(x), d = idue(x), wipEnt = curEnt(x).filter(e => e.status === 'wip').sort((a,b) => b.d - a.d);
-  const canEdit = me && (isAdm() || me.role === 'lead'), assigned = itemTech(x);
+  const canEdit = me && (isAdm() && me.role !== 'lead' || (me.role === 'lead' && canEditCusObj(byId(x.o)))), assigned = itemTech(x);
   const ist = iist(x), soll = isoll(x), overb = isOverbooked(x), mine = isMyTodo(x), active = (mine && !!assigned), st = active ? istate(x) : 'normal', open = expandedDetailItems.has(String(x.id));
   let statusText = 'im Plan';
   if (!assigned) statusText = 'nicht zugewiesen'; else if (!mine) statusText = 'fester Auftrag von ' + tnm(assigned);
@@ -1932,7 +1936,7 @@ function itemAccordionHTML(x) {
   const isOwnAssigned = !me || !isTechRole(me.role) || assigned === me.u;
   const wipHTML = wipEnt.length ? `<div class="ent-tree"><div class="ent-list">${wipEnt.map(e => wipEntryHTML(x, e)).join('')}</div></div>` : '', bookBtnLabel = (me && isTechLike(me) && (!isTechRole(me.role) || !isOwnAssigned)) ? 'Stunden auf mich buchen' : 'Stunden buchen';
   const unassBadge = !assigned ? `<span class="badge-unass${(me && !isTechRole(me.role)) ? ' ind' : ''}">nicht zugew.</span>` : '';
-  return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><button type="button" class="btn ghost sm" data-docs="w:${x.id}" style="margin-bottom:6px">📁 Dateien (${((S.fdocs || {})['it' + x.id] || []).length})</button><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <b>${esc(x.contractNo||'–')}</b> · <span>EQ:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartungsvertrag öffnen">${esc(x.eq||'–')} ↗</a> · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div><div class="kv"><span>Letzte Wartung:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartung als durchgeführt eintragen / nächsten Termin setzen"><b>${esc(lastDoneTxt(x))}</b> ✎</a></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button>${(me && (isAdm() || me.role === 'lead' || me.role === 'bauleiter' || itemTech(x) === me.u)) ? `<button class="btn sm ghost" data-act="pinset" data-k="war" data-id="${x.id}" title="Wartung auf der Karte platzieren">📍 ${(S.wart[x.id] || {}).pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${(S.wart[x.id] || {}).pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="war" data-id="${x.id}" title="Position entfernen">✕</button>` : ''}` : ''}</div></div>` : ''}</div>`;
+  return `<div class="acc-item ${active && overb ? 'st-overbooked' : 'st-' + st}${st === 'normal' && istate(x) !== 'ok' ? ' due-' + istate(x) : ''}"><div class="acc-hd" data-act="itoggle" data-it="${x.id}"><span class="caret">${open ? '▼' : '▶'}</span><span class="htitle">${esc(x.name)}</span>${unassBadge}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${active && hasUrgentRepl(x) ? `<span class="badge-repl">Tausch</span>` : ''}${active && overb ? `<span class="badge-over">überbucht</span>` : ''}<span class="hmeta" style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}/${fh(soll)}</span><span class="htm">${fdate(d)}</span></div>${open ? `<div class="acc-body"><button type="button" class="btn ghost sm" data-docs="w:${x.id}" style="margin-bottom:6px">📁 Dateien (${((S.fdocs || {})['it' + x.id] || []).length})</button><div class="kv" style="display:flex;justify-content:space-between;gap:6px"><b style="color:${active ? WCOL[st] : 'var(--mut)'}">${statusText}</b><span>${esc(x.bldg)} · <b>${esc(intervalLabel(iiv(x)))}</b></span></div><div class="kv"><span>Vertrag:</span> <b>${esc(x.contractNo||'–')}</b> · <span>EQ:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartungsvertrag öffnen">${esc(x.eq||'–')} ↗</a> · <span>Asset:</span> <b>${esc(x.asset||'–')}</b></div><div class="kv"><span>Letzte Wartung:</span> <a class="lnk" data-act="openvertrag" data-it="${x.id}" title="Wartung als durchgeführt eintragen / nächsten Termin setzen"><b>${esc(lastDoneTxt(x))}</b> ✎</a></div>${ordHTML(x)}${contactLinks ? `<div class="kv"><span>Kontakt:</span> ${contactLinks}</div>` : ''}<div class="bar"><i style="width:${active && overb ? 100 : pctOf(x)}%;background:${active && overb ? 'var(--red)' : WCOL[st]}"></i></div><div class="kv"><span>Soll:</span> ${fh(soll)} · <span>Ist:</span> <b style="${active && overb ? 'color:var(--red)' : ''}">${fh(ist)}</b> · <span>Rest:</span> <b>${fh(irest(x))}</b>${active && overb ? ` <span style="color:var(--red);font-weight:700">(+${fh(ist - soll)} überbucht)</span>` : ''}</div>${techControl}${wipHTML}<div class="ent-btns"><button class="btn sm ok" data-act="wh" data-it="${x.id}">${bookBtnLabel}</button>${(me && (canEdit || me.role === 'bauleiter' || (isAdm() && me.role !== 'lead') || itemTech(x) === me.u)) ? `<button class="btn sm ghost" data-act="pinset" data-k="war" data-id="${x.id}" title="Wartung auf der Karte platzieren">📍 ${(S.wart[x.id] || {}).pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${(S.wart[x.id] || {}).pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="war" data-id="${x.id}" title="Position entfernen">✕</button>` : ''}` : ''}</div></div>` : ''}</div>`;
 }
 function wartBody(o) {
   const allIts = itemsOf(o), warHistCount = visibleHistEvents(o).length;
@@ -1970,12 +1974,12 @@ function renderDetail() {
   const subTabsBar = mode === 'war'
     ? `<div class="sub-tabs" style="margin:0 0 8px"><button type="button" class="${isWarTab ? 'on' : ''}" data-act="wardetailtab" data-t="war">Wartung (${warCnt})</button><button type="button" class="${isStoerTab ? 'on' : ''}" data-act="wardetailtab" data-t="stoerung">Störung (${stoerCnt})</button></div>`
     : '';
-  const canEditCus = me && (isWarTab ? (me.role === 'admin' || me.role === 'lead') : (isIbsManager(me) && canEditCusObj(o)));
+  const canEditCus = me && (isWarTab ? (me.role === 'admin' || (me.role === 'lead' && canEditCusObj(o))) : (isIbsManager(me) && canEditCusObj(o)));
   const canMoveCus = canMoveCusObj(o), moved = o.la0 != null && (o.la0 !== o.la || o.lo0 !== o.lo);
   const moveBtn = canMoveCus ? `<button class="btn ghost sm" data-act="pinset" data-k="cus" data-id="${o.id}" title="Kunden-Marker in der Nähe der Adresse verschieben">📍 Kunden-Position</button>${moved ? `<button class="btn ghost sm" data-act="cusreset" data-o="${o.id}" title="Zurück auf die Adresse">↩ Adresse</button>` : ''}` : '';
   const adminBar = (canEditCus || canMoveCus) ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap">${canEditCus ? `<button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button>` : ''}${moveBtn}${isWarTab && me.role === 'admin' ? `<button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button>` : ''}</div>` : '';
   const teamBar = canChangeCusTeam(o) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', me.role === 'admin' || !o.team)}</select></div>` : '';
-  const assignAllBar = (isWarTab && me && (me.role === 'admin' || me.role === 'lead') && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)}${esc(absSuffix(u))} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>
+  const assignAllBar = (isWarTab && me && (me.role === 'admin' || (me.role === 'lead' && canEditCusObj(o))) && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)}${esc(absSuffix(u))} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>
 <div class="tech-inline" style="margin:-3px 0 7px"><button type="button" class="btn ghost sm cattech-plus" data-act="cattech" data-o="${o.id}" title="Techniker je Branche (BMA, EMA …) zuweisen">+</button><span style="font-size:12px;color:var(--mut)">${catTechSummary(o)}</span></div>` : '';
   const unassCol = (me && !isTechRole(me.role)) ? UNASS_COL : '#64748b', teamTag = o.team ? ` · <span style="color:${teamColor(o.team)};font-weight:700">${esc(teamName(o.team))}</span>` : '';
   const teamPls = o.team ? teamProjektleiters(o.team) : [];
@@ -2192,7 +2196,7 @@ function userCardHTML(p) {
       </div>
       <div class="u-specs"><span class="u-specs-lbl">Fachbereich (manuell):</span>${specChks}</div>
       <div class="u-ctrls">
-        <select class="u-role-sel"${np.role==='admin' ? ' disabled title="Admin-Rolle ist geschützt"' : ''}>${noPos ? '<option value="" selected>— Position wählen —</option>' + roleSelectOptionsHTML('') : roleSelectOptionsHTML(preset)}</select>
+        <select class="u-role-sel"${np.role==='admin' && !(USERS[me.u] && USERS[me.u].superadmin && !isSuperMail(p.email)) ? ' disabled title="Admin-Rolle ist geschützt"' : ''}>${noPos ? '<option value="" selected>— Position wählen —</option>' + roleSelectOptionsHTML('') : roleSelectOptionsHTML(preset)}</select>
         <select class="u-reg-sel">${teamOptionsHTML(curTeam, true, true)}</select>
         <div class="u-acts">${isPend ? `<button type="button" class="btn xs ok" data-uact="approve">✓ Freigeben</button><button type="button" class="btn xs danger" data-uact="reject">✕ Ablehnen</button>` : `<button type="button" class="btn xs" data-uact="approve">Speichern</button>${p.id !== me.u && !isRej && np.role !== 'admin' ? `<button type="button" class="btn xs danger" data-uact="reject">Sperren</button>` : ''}`}</div>
       </div>
@@ -2259,7 +2263,7 @@ $('#usersBody').addEventListener('click', async e => {
   if (act !== 'reject' && !card.querySelector('.u-role-sel').value) { expandedUserCards.add(uid); card.querySelector('.u-edit-body').hidden = false; toast('Bitte zuerst eine Position wählen.'); return; }
   btn.disabled = true;
   const target = ALL_PROFILES.find(p => String(p.id) === uid), isTargetAdm = !!target && normProfile(target).role === 'admin';
-  if (isTargetAdm && (act === 'reject' || role !== 'admin')) { btn.disabled = false; toast('Admins können nicht gesperrt oder herabgestuft werden.'); renderUsersModal(); return; }
+  if (isTargetAdm && (act === 'reject' || role !== 'admin') && !(USERS[me.u] && USERS[me.u].superadmin && !isSuperMail(target.email))) { btn.disabled = false; toast('Admins können nicht gesperrt oder herabgestuft werden.'); renderUsersModal(); return; }
   const patch = act === 'reject' ? { status:'rejected' } : Object.assign({ status:'approved', role, spec:finalSpec, region:regionVal }, nameVal ? { name:nameVal } : {});
   const { error } = await sb.from('profiles').update(patch).eq('id', uid); btn.disabled = false;
   if (error) { toast('Fehler beim Speichern: ' + error.message); return; }
@@ -2300,7 +2304,7 @@ document.addEventListener('change', e => {
   }
   const ac = e.target.closest('[data-act="setcustech"]');
   if (ac && me && (me.role === 'admin' || me.role === 'lead') && ac.value !== '__pick__') {
-    const o = byId(+ac.dataset.o); if (!o) return; const its = itemsOf(o), snap = snapshotCustomerAccess(o.id), val = ac.value;
+    const o = byId(+ac.dataset.o); if (!o) return; if (!canEditCusObj(o)) { toast('Nur für Kunden des eigenen Teams.'); return; } const its = itemsOf(o), snap = snapshotCustomerAccess(o.id), val = ac.value;
     if (!val || val === '__none__') {
       its.forEach(x => { const w = S.wart[x.id]; if (!w) return; delete w.tech; });
       emitCustomerNotifs(o.id, snap); save(); refresh(); toast(its.length + ' Wartung(en) auf „Nicht zugewiesen“ gesetzt.', true); return;
@@ -2313,7 +2317,7 @@ document.addEventListener('change', e => {
     return;
   }
   const el = e.target.closest('[data-act="settech"]'); if (!el || !me || (!isAdm() && me.role !== 'lead')) return;
-  const it = +el.dataset.it, x = ALLI.find(v => v.id === it), w = S.wart[it]; if (!w || !x) return;
+  const it = +el.dataset.it, x = ALLI.find(v => v.id === it), w = S.wart[it]; if (!w || !x || (me.role === 'lead' && !canEditCusObj(byId(x.o)))) return;
   const snap = snapshotCustomerAccess(x.o);
   if (el.value && el.value !== '__none__') { w.tech = el.value; setCustomerFields(x.o, { unassigned: false }); } else delete w.tech;
   emitCustomerNotifs(x.o, snap); save(); refresh(); toast(el.value ? 'Wartung fest zugewiesen an ' + tnm(el.value) + '.' : 'Wartung auf „Nicht zugewiesen“ gesetzt.', true);
@@ -2414,7 +2418,7 @@ document.addEventListener('click', e => {
   else if (t === 'editibse') openIbsEditModal(+a.dataset.a, +a.dataset.eid);
   else if (t === 'dele') {
     if (!me) return; const it = +a.dataset.it, eid = +a.dataset.eid, w = S.wart[it]; if (!w || !w.ent) return;
-    const target = w.ent.find(en => en.id === eid), ownWip = !!target && target.status === 'wip' && target.who === me.u, isMgr = isAdm() || me.role === 'lead';
+    const target = w.ent.find(en => en.id === eid), ownWip = !!target && target.status === 'wip' && target.who === me.u, isMgr = isAdm() || (me.role === 'lead' && canEditCusObj(byId((ALLI.find(v => v.id === it) || {}).o)));
     if (!target || !canSeeEntry(target) || !(ownWip || isMgr) || !confirm(ownWip ? 'Diese Buchung (In Bearbeitung) wirklich löschen?' : 'Diesen Eintrag wirklich löschen?')) return;
     w.ent = w.ent.filter(en => en.id !== eid); if (wdCtx && wdCtx.kind === 'war' && wdCtx.id === it && wdCtx.eid === eid) { wdCtx = null; $('#wdetailmodal').hidden = true; }
     save(); refresh(); toast('Eintrag gelöscht.', true);
@@ -2509,7 +2513,7 @@ function findTodayPrevEnd(dU, n) {
 }
 function openHoursModal(it) {
   const x = ALLI.find(v => v.id === it); if (!x) return; hCtx = { kind:'war', id:it };
-  const canPickWho = me && !isTechLike(me) && (isAdm() || me.role === 'lead'), defaultWho = isTechLike(me) ? me.u : (itemTech(x) || me.u), uniqUsers = Array.from(new Set(techList().concat(leadList()).concat(bpList()).concat(isAdm() ? [me.u] : []))).filter(u => USERS[u]);
+  const canPickWho = me && !isTechLike(me) && (isAdm() || (me.role === 'lead' && canEditCusObj(byId(x.o)))), defaultWho = isTechLike(me) ? me.u : (itemTech(x) || me.u), uniqUsers = Array.from(new Set(techList().concat(leadList()).concat(bpList()).concat(isAdm() ? [me.u] : []))).filter(u => USERS[u]);
   if (canPickWho && uniqUsers.length) { $('#hwho').innerHTML = uniqUsers.filter(u => USERS[u] && !isGhost(u)).map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(userTagShort(u))})</option>`).join(''); $('#hwho').disabled = false; }
   else { $('#hwho').innerHTML = `<option value="${me.u}">${esc(me.name)}</option>`; $('#hwho').disabled = true; }
   $('#htitle').textContent = 'Stunden buchen'; $('#herr').textContent = '';
@@ -2525,7 +2529,7 @@ function openIbsHoursModal(aid) {
   const ab = ibsById(aid), o = ab && byId(ab.o); if (!ab || !o) return;
   if (isIbsDoneStatus(ab.status)) { toast(CLOSED_MSG); return; }
   const isSt = kindOf(ab) === 'stoerung'; hCtx = { kind:'ibs', id:aid };
-  const canPickWho = me && !isTechLike(me) && (isAdm() || me.role === 'lead'), mems = ibsMembers(ab), defaultWho = isTechLike(me) ? me.u : (mems[0] || me.u);
+  const canPickWho = me && !isTechLike(me) && (isAdm() || (me.role === 'lead' && canEditCusObj(o))), mems = ibsMembers(ab), defaultWho = isTechLike(me) ? me.u : (mems[0] || me.u);
   const uniqUsers = Array.from(new Set(mems.concat(techList()).concat(leadList()).concat(bpList()).concat(isAdm() ? [me.u] : []))).filter(u => USERS[u]);
   if (canPickWho && uniqUsers.length) { $('#hwho').innerHTML = uniqUsers.filter(u => USERS[u] && !isGhost(u)).map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(userTagShort(u))})</option>`).join(''); $('#hwho').disabled = false; }
   else { $('#hwho').innerHTML = `<option value="${me.u}">${esc(me.name)}</option>`; $('#hwho').disabled = true; }
@@ -2590,7 +2594,7 @@ function openEditModal(it, eid) {
   if (isTechLike(me) && ent.status !== 'wip') { toast('Abgeschlossene Buchungen können nur von der Führungskraft oder vom Admin bearbeitet werden.'); return; }
   editCtx = { kind:'war', id:it, eid }; pendingEditPayload = null;
   $('#etitle').textContent = 'Wartung bearbeiten'; $('#cftitle').textContent = 'Wartung abschließen?'; $('#ecompsec').hidden = false;
-  const canPickWho = me && !isTechLike(me) && (isAdm() || me.role === 'lead'), allUsers = Array.from(new Set(techList().concat(leadList()).concat(bpList()).concat(ent.who ? [ent.who] : []))).filter(u => USERS[u]);
+  const canPickWho = me && !isTechLike(me) && (isAdm() || (me.role === 'lead' && canEditCusObj(byId(x.o)))), allUsers = Array.from(new Set(techList().concat(leadList()).concat(bpList()).concat(ent.who ? [ent.who] : []))).filter(u => USERS[u]);
   if (canPickWho && allUsers.length) { $('#ewho').innerHTML = allUsers.filter(u => USERS[u] && !isGhost(u)).map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(userTagShort(u))})</option>`).join(''); $('#ewho').disabled = false; }
   else { $('#ewho').innerHTML = `<option value="${esc(ent.who || me.u)}">${esc(ent.who ? tnm(ent.who) : me.name)}</option>`; $('#ewho').disabled = true; }
   $('#einfo').textContent = byId(x.o).n + ' · ' + x.bldg + ' · ' + x.name + ' (' + (x.contractNo || '–') + ')';
@@ -2661,7 +2665,7 @@ function openIbsEditModal(aid, eid) {
   $('#etitle').textContent = isSt ? 'Störung-Buchung bearbeiten' : 'IBS-Buchung bearbeiten';
   $('#cftitle').textContent = isSt ? 'Störung-Buchung abschließen?' : 'IBS-Buchung abschließen?';
   $('#ecompsec').hidden = true;
-  const canPickWho = me && !isTechLike(me) && (isAdm() || me.role === 'lead'), allUsers = Array.from(new Set(ibsMembers(ab).concat(techList()).concat(leadList()).concat(bpList()).concat(ent.who ? [ent.who] : []))).filter(u => USERS[u]);
+  const canPickWho = me && !isTechLike(me) && (isAdm() || (me.role === 'lead' && canEditCusObj(byId(ab.o)))), allUsers = Array.from(new Set(ibsMembers(ab).concat(techList()).concat(leadList()).concat(bpList()).concat(ent.who ? [ent.who] : []))).filter(u => USERS[u]);
   if (canPickWho && allUsers.length) { $('#ewho').innerHTML = allUsers.filter(u => USERS[u] && !isGhost(u)).map(u => `<option value="${u}">${esc(USERS[u].name)} (${esc(userTagShort(u))})</option>`).join(''); $('#ewho').disabled = false; }
   else { $('#ewho').innerHTML = `<option value="${esc(ent.who || me.u)}">${esc(ent.who ? tnm(ent.who) : me.name)}</option>`; $('#ewho').disabled = true; }
   $('#einfo').textContent = o.n + ' · ' + (isSt ? 'Störung: ' : 'IBS: ') + ab.title + ((!isSt && ab.nr) ? ' (' + ab.nr + ')' : '');
@@ -3237,10 +3241,10 @@ $('#vsave').onclick = () => {
   { const dS = $('#vdone').value, dMs = dS ? new Date(dS + 'T12:00:00').getTime() : Date.now(); if (vqTouched || !w.quartal) { w.quartal = vqTouched ? (parseInt($('#vq').value, 10) || quartalOf(dMs)) : quartalOf(dMs); w.quartalYear = new Date(dMs).getFullYear(); } }
   w.repl = newRepl; setItemInterval(x, parseInt($('#viv').value, 10) || iiv(x)); save(); $('#vmodal').hidden = true; refresh(); toast('Änderungen für Vertrag ' + (x.contractNo || x.name) + ' gespeichert.', true);
 };
-const canEditCusObj = o => { if (!me || !o) return false; if (me.role !== 'projektleiter' || isApm()) return true; return isCustomerInPlScope(o) || isDeputyCustomer(o); };
+const canEditCusObj = o => { if (!me || !o) return false; if (me.role === 'lead') { const own = userOwnTeams(me.u); return (o.team ? own.includes(o.team) : myRegions().includes(o.region)) || isDeputyCustomer(o); } if (me.role !== 'projektleiter' || isApm()) return true; return isCustomerInPlScope(o) || isDeputyCustomer(o); };
 const isIbsManager = u => !!u && (u.role === 'admin' || u.role === 'projektleiter' || u.role === 'bauleiter' || u.role === 'lead');
 const canIbsCreate = () => isIbsManager(me);
-const canIbsManagePeople = a => { if (me && me.role === 'projektleiter' && a && !canEditCusObj(byId(a.o))) return false; return isIbsManager(me) || (!!me && !!a && a.by === me.u); };
+const canIbsManagePeople = a => { if (me && (me.role === 'projektleiter' || me.role === 'lead') && a && !canEditCusObj(byId(a.o))) return false; return isIbsManager(me) || (!!me && !!a && a.by === me.u); };
 const curKind = () => mode === 'ibs' ? 'ibs' : 'stoerung';
 
 const ibsOf = (o, forceKind = null) => {
@@ -3620,7 +3624,7 @@ function openDocs(ref) {
     document.body.appendChild(d);
   }
   if (d.dataset.ref !== String(ref)) { docsOpen.clear(); docsExtraYears = 0; d.dataset.ref = String(ref); if (war) docsOpen.add('y' + new Date().getFullYear()); }
-  const key = war ? 'it' + x.id : '', list = (war ? ((S.fdocs || {})[key] || []).slice() : docsOf(a)).sort((p, q) => (q.at || 0) - (p.at || 0)), mgr = isIbsManager(me);
+  const key = war ? 'it' + x.id : '', list = (war ? ((S.fdocs || {})[key] || []).slice() : docsOf(a)).sort((p, q) => (q.at || 0) - (p.at || 0)), mgr = isIbsManager(me) && (me.role !== 'lead' || canEditCusObj(byId(war ? x.o : a.o)));
   const locked = !war && isIbsDoneStatus(a.status); // abgeschlossen: nur ansehen und herunterladen
   const row = f => { const i = list.indexOf(f), may = !locked && (f.src === 'Bauauftrag' ? canDelBauauftrag() : f.src !== 'Wrike' && (mgr || f.by === me.u));
     return `<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #dde3e5;padding:8px 0"><a href="#" data-view="${i}" style="flex:1;min-width:0;overflow-wrap:anywhere">📄 ${esc(f.name)}<br><small style="color:#666">${f.by ? 'von ' + esc(tnm(f.by)) : esc(f.src || 'Upload')}${f.at ? ' · ' + fdate(f.at) : ''}</small></a><button type="button" class="btn ghost sm" data-dl="${i}" title="Herunterladen">⬇</button>${may ? `<button type="button" class="btn ghost sm" data-rm="${i}" style="color:#b91c1c;border-color:#fca5a5;flex:0 0 auto">🗑 Löschen</button>` : ''}</div>`; };
@@ -3790,7 +3794,7 @@ function openWartDetailModal(it, eid) { wdCtx = { kind:'war', id:it, eid }; rend
 function renderWartDetailModal(it, eid) {
   const x = ALLI.find(v => v.id === it), o = x && byId(x.o), ent = x && (wOf(x).ent || []).find(e => e.id === eid);
   if (!x || !o || !ent || !canSeeEntry(ent)) { $('#wdetailmodal').hidden = true; return; }
-  const isWip = ent.status === 'wip', isRepl = ent.type === 'repl', canAdminOrLead = me && (isAdm() || me.role === 'lead');
+  const isWip = ent.status === 'wip', isRepl = ent.type === 'repl', canAdminOrLead = me && (isAdm() || (me.role === 'lead' && canEditCusObj(o)));
   const tStart = ent.tw0 || ent.d, pauseMin = ent.pause || 0, tEnd = ent.tw1 || (tStart + Math.round((ent.h * 3600000) + pauseMin * 60000));
   const anfahrtMin = ent.tf0 ? Math.max(0, Math.round((tStart - ent.tf0) / 60000)) : null, rueckMin = ent.tf1 ? Math.max(0, Math.round((ent.tf1 - tEnd) / 60000)) : null, totalHrs = ent.h + (anfahrtMin ? anfahrtMin / 60 : 0) + (rueckMin ? rueckMin / 60 : 0);
   const pauseDisp = pauseMin + ' Min.' + (ent.tp0 && ent.tp1 ? ` (${ftime(ent.tp0)}–${ftime(ent.tp1)})` : '');
@@ -3801,7 +3805,7 @@ function openIbsWartDetailModal(aid, eid) { wdCtx = { kind:'ibs', id:aid, eid };
 function renderIbsWartDetailModal(aid, eid) {
   const ab = ibsById(aid), o = ab && byId(ab.o), ent = ab && (ab.ent || []).find(e => e.id === eid);
   if (!ab || !o || !ent || !canSeeEntry(ent)) { $('#wdetailmodal').hidden = true; return; }
-  const isSt = kindOf(ab) === 'stoerung', isWip = ent.status === 'wip', canAdminOrLead = me && (isIbsManager(me) || isDeputyIbs(ab)), ast = IBS_ST[ab.status || 'offen'] || IBS_ST.offen;
+  const isSt = kindOf(ab) === 'stoerung', isWip = ent.status === 'wip', canAdminOrLead = me && ((isIbsManager(me) && canEditCusObj(o)) || isDeputyIbs(ab)), ast = IBS_ST[ab.status || 'offen'] || IBS_ST.offen;
   const tStart = ent.tw0 || ent.d, pauseMin = ent.pause || 0, tEnd = ent.tw1 || (tStart + Math.round((ent.h * 3600000) + pauseMin * 60000));
   const anfahrtMin = ent.tf0 ? Math.max(0, Math.round((tStart - ent.tf0) / 60000)) : null, rueckMin = ent.tf1 ? Math.max(0, Math.round((ent.tf1 - tEnd) / 60000)) : null, totalHrs = ent.h + (anfahrtMin ? anfahrtMin / 60 : 0) + (rueckMin ? rueckMin / 60 : 0);
   const pauseDisp = pauseMin + ' Min.' + (ent.tp0 && ent.tp1 ? ` (${ftime(ent.tp0)}–${ftime(ent.tp1)})` : '');
@@ -3971,7 +3975,7 @@ function addCItemRow(opts = {}) {
 }
 function setCoordsForRegion(regKey) { const r = REGIONS[regKey]; if (!r) return; $('#cla').value = (r.center[0] + (Math.random()-0.5)*0.04).toFixed(4); $('#clo').value = (r.center[1] + (Math.random()-0.5)*0.04).toFixed(4); }
 function openCustomerModal(oid = null, jumpAddBma = false) {
-  if (!me || (!isAdm() && !(me.role === 'lead' && oid) && !(me.role === 'projektleiter' && !oid))) return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid || !isAdm(); cFailed = ''; cGeoAddr = oid && byId(oid) ? (byId(oid).a || '').trim() : '';
+  if (!me || (!isAdm() && !(me.role === 'lead' && oid && canEditCusObj(byId(oid))) && !(me.role === 'projektleiter' && !oid))) return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid || !isAdm(); cFailed = ''; cGeoAddr = oid && byId(oid) ? (byId(oid).a || '').trim() : '';
   const nkBox = $('#cmodal .nk-tabs');
   if (!oid && mode === 'war' && canIbsCreate()) { nkBox.hidden = false; nkBox.querySelector('[data-nk="ibs"]').textContent = 'Mit Störung (ohne Wartung)'; }
   else nkBox.hidden = true;
@@ -4005,7 +4009,7 @@ $('#cdel').onclick = () => {
 };
 $('#ccancel').onclick = () => { $('#cmodal').hidden = true; };
 $('#csave').onclick = async () => {
-  if (!me || (!isAdm() && !(me.role === 'lead' && editCustId) && !(me.role === 'projektleiter' && !editCustId))) return;
+  if (!me || (!isAdm() && !(me.role === 'lead' && editCustId && canEditCusObj(byId(editCustId))) && !(me.role === 'projektleiter' && !editCustId))) return;
   const n = $('#cn').value.trim(), a = $('#ca').value.trim(), team = $('#cteam').value || '', region = team ? teamRegion(team) : $('#creg').value, er = $('#cerr');
   if (!n || !a) { er.textContent = 'Bitte Kunde / Objektname und Adresse ausfüllen.'; return; }
   { const ce = cusContactErr(cusContact('c')); if (ce) { er.textContent = ce; return; } }
