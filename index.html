@@ -309,6 +309,13 @@ header .btn.ghost{background-color:#24384f}
 .tabs button.on, .sub-tabs button.on, .tech-subtabs button.on, .sub-mini button.on, .auth-tabs button.on, .flt-chip.on, #fltBtn.on { background:#000028; color:#fff; border-color:#000028; box-shadow:inset 0 -3px 0 #00a3a3; }
 .tabs button.on { border-radius:7px 7px 0 0; }
 .dm-item.on { box-shadow:inset 4px 0 0 #000028; }
+/* warme dunkle Auswahlfarbe; Störung mit Priorität */
+.tabs button.on, .sub-tabs button.on, .tech-subtabs button.on, .auth-tabs button.on, .flt-chip.on, #fltBtn.on, .modebar button.on { background:#5a433a; color:#fff; border-color:#5a433a; box-shadow:inset 0 -3px 0 #e8a050; }
+.sub-mini button.on { background:var(--field); color:var(--ink); border-color:var(--acc); box-shadow:none; }
+.dm-item.on { box-shadow:inset 4px 0 0 #5a433a; }
+button.prio { background:#fbe3d3 !important; color:#9a3412 !important; font-weight:800 !important; box-shadow:inset 0 0 0 2px #ea580c !important; }
+button.prio.on { background:#b93a14 !important; color:#fff !important; box-shadow:inset 0 -3px 0 #ffb266 !important; }
+button.prio::before { content:'⚠ '; }
 </style>
 </head>
 <body>
@@ -4242,6 +4249,15 @@ $('#cox').onclick = $('#cocancel').onclick = () => { coCtx = null; $('#cusorders
   };
   check(); setInterval(check, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
+</script>
+<script>
+// Störung-Tab hervorheben, sobald mindestens eine Störung offen ist
+(() => {
+  let waiting = false;
+  const mark = () => { waiting = false; document.querySelectorAll('.sub-tabs button, .tech-subtabs button').forEach(b => { const m = /^\s*Störung \((\d+)\)/.exec(b.textContent); b.classList.toggle('prio', !!m && +m[1] > 0); }); };
+  new MutationObserver(() => { if (!waiting) { waiting = true; requestAnimationFrame(mark); } }).observe(document.body, { childList: true, subtree: true });
+  mark();
 })();
 </script>
 </body></html>
