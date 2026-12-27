@@ -305,6 +305,10 @@ header .btn.ghost{background-color:#24384f}
 #list .region-hd.team{background:var(--tc);background:color-mix(in srgb,var(--tc) 72%,#0b1a2a);color:#fff;border-left-color:var(--tc);border-radius:8px;margin-top:6px}
 #list .region-hd.team span{color:#fff!important}
 #list .region-hd.team ~ .user-node:not(.unassigned){margin-left:12px}
+/* aktiver Tab / aktive Auswahl überall gleich dunkel */
+.tabs button.on, .sub-tabs button.on, .tech-subtabs button.on, .sub-mini button.on, .auth-tabs button.on, .flt-chip.on, #fltBtn.on { background:#000028; color:#fff; border-color:#000028; box-shadow:inset 0 -3px 0 #00a3a3; }
+.tabs button.on { border-radius:7px 7px 0 0; }
+.dm-item.on { box-shadow:inset 4px 0 0 #000028; }
 </style>
 </head>
 <body>
@@ -643,7 +647,7 @@ function stopSessionWatch() { if (sessionWatchTimer) { clearInterval(sessionWatc
 async function forceTimeoutLogout() {
   stopSessionWatch(); clearLoginTs();
   if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; onlineSet = new Set(); try { await sb.auth.signOut(); } catch(e){} }
-  me = null; sel = null; leadTechFilter = null; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; resetFlt();
+  me = null; sel = null; leadTechFilter = null; Object.keys(tabSearch).forEach(k => tabSearch[k] = ''); resetFlt();
   if ($('#q')) $('#q').value = '';
   wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; ibsEditId = null; ibsChatId = null;
   expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); expandedUserInfo.clear();
@@ -1931,7 +1935,7 @@ function renderSide() {
   $('#tWar').textContent = 'Suche'; $('#tCus').textContent = (me && !isTechRole(me.role)) ? 'Team (' + viewTeamMembers(false).length + ')' : 'Kunden (' + techKundenCount() + ')';
   $('#tHeu').textContent = 'Buchungen (' + visibleWipEntries().length + ')'; $('#tChat').innerHTML = 'Chat' + (dmUnreadTotal() ? '<span class="pill-cnt">' + dmUnreadTotal() + '</span>' : '');
   $('#q').placeholder = tab === 'chat' ? 'Person suchen (alle Teams) …' : tab === 'team' ? 'Mitarbeiter suchen (alle Teams) …' : (tab === 'cus' && me && !isTechRole(me.role)) ? 'Alle Teams: Name, Position, Team oder freie Wartung …' : (tab === 'war' ? 'Suchen: Kunde, Mitarbeiter, Adresse, Vertrag, EQ, Asset-Nr. …' : 'Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …');
-  const q = (tabSearch[tab] || '').trim().toLowerCase(), tsBox = $('#techSubTabs');
+  const q = (tabSearch[qKey()] || '').trim().toLowerCase(), tsBox = $('#techSubTabs');
   if (tsBox) {
     const showSub = !!(tab === 'cus' && me && isTechRole(me.role) && mode === 'war');
     const showTeamSub = !!(tab === 'cus' && me && !isTechRole(me.role));
@@ -1946,7 +1950,7 @@ function renderSide() {
   const allBtn = $('#leadAllBtn');
   if (allBtn) { const isLead = !!(me && me.role === 'lead'); allBtn.hidden = !isLead; if (isLead) { allBtn.className = 'btn xs' + (leadTechFilter ? ' off' : ''); allBtn.textContent = leadTechFilter ? 'Alle ↺' : 'Alle'; } }
   const plBtn = $('#plAllBtn'); if (plBtn) { const isPL = !!(me && me.role === 'projektleiter' && !isApm()); plBtn.hidden = !isPL; plBtn.className = 'btn xs' + (plShowAll ? '' : ' off'); plBtn.textContent = plShowAll ? 'Alle sichtbar ✓' : 'Alle sichtbar'; }
-  if ($('#q').value !== (tabSearch[tab] || '')) $('#q').value = tabSearch[tab] || '';
+  if ($('#q').value !== (tabSearch[qKey()] || '')) $('#q').value = tabSearch[qKey()] || '';
   renderFilterPanel();
   if (tab === 'chat') renderChatTab(q); else if (tab === 'heu') renderHeute(q); else if (tab === 'team') renderTeamPeople(q); else if (tab === 'cus') renderCusList(q); else renderTree(q);
 }
@@ -2079,7 +2083,7 @@ $('#tabSignIn').onclick = () => setAuthTab('in'); $('#tabSignUp').onclick = () =
 const AUTH_SCREENS = ['#login', '#pending', '#setpw', '#forgot', '#resetpw'];
 function showAuthScreen(id) { AUTH_SCREENS.forEach(x => { $(x).hidden = x !== id; }); $('#app').hidden = true; }
 function enterAppWithUser(userObj) {
-  me = userObj; leadTechFilter = null; warDetailTab = 'war'; warSubTab = 'list'; ibsSubTab = 'list'; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; resetFlt(); if ($('#q')) $('#q').value = '';
+  me = userObj; leadTechFilter = null; warDetailTab = 'war'; warSubTab = 'list'; ibsSubTab = 'list'; Object.keys(tabSearch).forEach(k => tabSearch[k] = ''); resetFlt(); if ($('#q')) $('#q').value = '';
   AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge(); updateNotifBadge();
   startSessionWatch(userObj.u);
   const sInfo = getLoginTs();
@@ -2148,7 +2152,7 @@ $('#pendOut').onclick = async () => { stopSessionWatch(); clearLoginTs(); if (US
 $('#out').onclick = async () => {
   stopSessionWatch(); clearLoginTs();
   if (USE_SUPABASE && sb) { rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; onlineSet = new Set(); await sb.auth.signOut(); }
-  me = null; sel = null; leadTechFilter = null; warDetailTab = 'war'; techCusTab = 'war'; warSubTab = 'list'; ibsSubTab = 'list'; tabSearch.war = tabSearch.cus = tabSearch.heu = tabSearch.rep = ''; resetFlt(); if ($('#q')) $('#q').value = '';
+  me = null; sel = null; leadTechFilter = null; warDetailTab = 'war'; techCusTab = 'war'; warSubTab = 'list'; ibsSubTab = 'list'; Object.keys(tabSearch).forEach(k => tabSearch[k] = ''); resetFlt(); if ($('#q')) $('#q').value = '';
   wdCtx = null; editCtx = null; pendingEditPayload = null; vCtx = 0; ibsEditId = null; ibsChatId = null; expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); expandedUserInfo.clear();
   ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal','#notifmodal','#ibsmodal','#ibsbmodal','#ibschatmodal','#cusordersmodal'].forEach(s => $(s).hidden = true);
   $('#notifbtn').hidden = true; dmReset(); $('#out').title = ''; showAuthScreen('#login'); $('#lp').value = '';
@@ -2393,7 +2397,7 @@ document.addEventListener('click', e => {
   }
   else if (t === 'ibsmemtoggle') { const aid = +a.dataset.a; if (expandedIbsMembers.has(aid)) expandedIbsMembers.delete(aid); else expandedIbsMembers.add(aid); renderDetail(); if (ibsChatId === aid && !$('#ibschatmodal').hidden) renderIbsChatModalLive(); }
   else if (t === 'wardetailtab') { warDetailTab = a.dataset.t === 'stoerung' ? 'stoerung' : 'war'; if (me && isTechRole(me.role)) techCusTab = warDetailTab; refresh(); }
-  else if (t === 'techcustab') { techCusTab = a.dataset.t === 'stoerung' ? 'stoerung' : 'war'; warDetailTab = techCusTab; refresh(); }
+  else if (t === 'techcustab') { techCusTab = a.dataset.t === 'stoerung' ? 'stoerung' : 'war'; warDetailTab = techCusTab; $('#q').value = tabSearch[qKey()] || ''; refresh(); }
   else if (t === 'warsub') { warSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
   else if (t === 'ibssub') { ibsSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
   else if (t === 'utoggle') { const u = a.dataset.u; if (expandedU.has(u)) expandedU.delete(u); else expandedU.add(u); renderSide(); }
@@ -2406,7 +2410,7 @@ document.addEventListener('click', e => {
   else if (t === 'fltkind') { flt.kind = a.dataset.v; refresh(); }
   else if (t === 'fltst') { flt.st = a.dataset.v; refresh(); }
   else if (t === 'fltreset') { resetFlt(); fltOpen = true; refresh(); }
-  else if (t === 'teamviewtab') { teamViewMode = a.dataset.t === 'cust' ? 'cust' : 'people'; renderSide(); }
+  else if (t === 'teamviewtab') { teamViewMode = a.dataset.t === 'cust' ? 'cust' : 'people'; $('#q').value = tabSearch[qKey()] || ''; renderSide(); }
   else if (t === 'custexp') { const id = +a.dataset.o; if (expandedCustL.has(id)) expandedCustL.delete(id); else expandedCustL.add(id); renderSide(); }
   else if (t === 'cgtoggle') { const k = a.dataset.t; if (collapsedCG.has(k)) collapsedCG.delete(k); else collapsedCG.add(k); renderSide(); }
   else if (t === 'tlinfotoggle') { const u = a.dataset.u; if (expandedUserInfo.has(u)) expandedUserInfo.delete(u); else expandedUserInfo.add(u); renderSide(); }
@@ -2491,10 +2495,12 @@ function renderCalModal() { $('#calbody').innerHTML = me ? calHTML(me.u) : ''; }
 function renderMyProfile() { if (!me) return; const m = userMeta(me.u); $('#mpmail').textContent = me.email || '–'; $('#mpteam').textContent = me.team ? teamFull(me.team) : (REGIONS[me.region] ? REGIONS[me.region].name : '–'); $('#mpgid').textContent = m.gid || '– (wird später von der Firma vergeben)'; $('#mptel').value = m.tel || ''; }
 $('#mptelsave').onclick = () => { if (!me) return; S.userMeta = S.userMeta || {}; S.userMeta[me.u] = Object.assign({}, S.userMeta[me.u], { tel: $('#mptel').value.trim() }); save(); toast('Telefonnummer gespeichert.', true); };
 $('#calbtn').onclick = () => { renderCalModal(); renderMyProfile(); $('#calmodal').hidden = false; }; $('#calx').onclick = () => { $('#calmodal').hidden = true; };
-function switchTab(next) { tab = next; $('#q').value = tabSearch[tab] || ''; renderSide(); }
+// jede Unteransicht (Mitarbeiter/Kunden, Wartung/Störung) hat ihr eigenes Suchfeld
+function qKey() { return tab !== 'cus' || !me ? tab : 'cus:' + (isTechRole(me.role) ? techCusTab : teamViewMode); }
+function switchTab(next) { tab = next; $('#q').value = tabSearch[qKey()] || ''; renderSide(); }
 $('#tWar').onclick = () => switchTab('war'); $('#tCus').onclick = () => switchTab('cus'); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tChat').onclick = () => switchTab('chat');
 $('#modebar').onclick = e => { const b = e.target.closest('button[data-mode]'); if (!b || b.dataset.mode === mode) return; if (typeof stopPlacing === 'function') stopPlacing(); mode = b.dataset.mode; warDetailTab = 'war'; techCusTab = mode === 'war' ? 'war' : 'ibs'; ibsSubTab = 'list'; refresh(); };
-$('#q').oninput = () => { tabSearch[tab] = $('#q').value; renderSide(); };
+$('#q').oninput = () => { tabSearch[qKey()] = $('#q').value; renderSide(); };
 $('#fltBtn').onclick = () => { fltOpen = !fltOpen; renderSide(); };
 $('#filterPanel').addEventListener('change', e => { if (e.target.id === 'fltTeam') { flt.team = e.target.value; refresh(); } });
 $('#plAllBtn').onclick = () => { if (!me || me.role !== 'projektleiter') return; plShowAll = !plShowAll; refresh(); };
