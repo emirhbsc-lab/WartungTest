@@ -1352,7 +1352,7 @@ function drawMap() {
     ALLI.forEach(x => { if (itemTech(x) === me.u) mine.add(x.o); });
     (S.ibs || []).forEach(a => { if (!isIbsDoneStatus(a.status) && ibsMembers(a).includes(me.u)) mine.add(a.o); });
   }
-  markers.forEach((r, id) => { const v = !mineOnly || mine.has(id) || sel === id ? 1 : 0.25, t = r.m.getTooltip(); r.m.setOpacity(v); if (t) t.setOpacity(v === 1 ? 0.9 : v); });
+  markers.forEach((r, id) => { const v = !mineOnly || mine.has(id) || sel === id ? 1 : (baseMode === 'street' ? 0.6 : 0.25), t = r.m.getTooltip(); r.m.setOpacity(v); if (t) t.setOpacity(v === 1 ? 0.9 : v); });
   updateZoomClasses(); if (typeof drawPins === 'function') drawPins();
 }
 let selIbsId = null;
@@ -2482,8 +2482,8 @@ document.addEventListener('click', e => {
     ab.ent = ab.ent.filter(en => en.id !== eid); if (wdCtx && wdCtx.kind === 'ibs' && wdCtx.id === aid && wdCtx.eid === eid) { wdCtx = null; $('#wdetailmodal').hidden = true; }
     save(); refresh(); toast('Eintrag gelöscht.', true);
   }
-  else if (t === 'maptheme') setBase(baseMode === 'dark' ? 'light' : 'dark');
-  else if (t === 'basemap') setBase(baseMode === 'street' ? 'light' : 'street');
+  else if (t === 'maptheme') { setBase(baseMode === 'dark' ? 'light' : 'dark'); drawMap(); }
+  else if (t === 'basemap') { setBase(baseMode === 'street' ? 'light' : 'street'); drawMap(); }
   else if (t === 'zin') lmap.zoomIn(); else if (t === 'zout') lmap.zoomOut(); else if (t === 'home') home();
 });
 
