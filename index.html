@@ -330,6 +330,11 @@ button.prio::before{content:'⚠ '}
 /* Wartung/Störung: Auswahl in Hellgrün (IBS bleibt Hellblau) */
 #list .user-node.selc.selg{outline-color:#24754a;background:#dcf1e4}
 #list .user-node.selc.selg > .user-hd{background:#8fd1a8}
+/* Störung: Auswahl in hellem Korallrot */
+#list .user-node.selc.selr{outline-color:#b3261e;background:#fdebe8;box-shadow:0 4px 14px rgba(179,38,30,.3)}
+#list .user-node.selc.selr > .user-hd{background:#f4aaa0;color:#4a0d09}
+#list .user-node.selc.selr > .user-hd .uname{color:#4a0d09}
+#list .user-node.selc.selr > .user-hd .ustat{color:#7a150f!important}
 </style>
 </head>
 <body>
@@ -4272,7 +4277,7 @@ $('#cox').onclick = $('#cocancel').onclick = () => { coCtx = null; $('#cusorders
   let waiting = false;
   const mark = () => { waiting = false; document.querySelectorAll('.sub-tabs button, .tech-subtabs button').forEach(b => { const m = /^\s*Störung \((\d+)\)/.exec(b.textContent); b.classList.toggle('prio', !!m && +m[1] > 0); });
     // in der linken Liste den geöffneten Kunden markieren
-    document.querySelectorAll('#list .user-node').forEach(n => { const h = n.querySelector(':scope > [data-o]'); n.classList.toggle('selc', !!h && sel != null && +h.dataset.o === sel); n.classList.toggle('selg', mode !== 'ibs'); });
+    document.querySelectorAll('#list .user-node').forEach(n => { const h = n.querySelector(':scope > [data-o]'); n.classList.toggle('selc', !!h && sel != null && +h.dataset.o === sel); n.classList.toggle('selg', mode !== 'ibs'); n.classList.toggle('selr', mode !== 'ibs' && !!h && (h.dataset.act === 'fitemstoer' || warDetailTab === 'stoerung')); });
   };
   const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(mark); } };
   document.addEventListener('click', () => setTimeout(later, 50), true);
