@@ -377,6 +377,7 @@ header .btn.ghost{background-color:#24384f}
 <header>
 <div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div><div class="sp"></div><span class="who" id="who"></span>
 <button type="button" class="btn ghost sm" id="donebtn" title="Meine abgeschlossenen Aufträge">✓ Erledigt</button>
+<button type="button" class="btn ghost sm" id="tdbtn" hidden title="Nur Admin: Testdaten anlegen oder entfernen">🧪 Testdaten</button>
 <button type="button" class="btn ghost sm bell-btn" id="dmbtn" hidden title="Nachrichten">💬<span class="pill-cnt" id="dmcnt" hidden>0</span></button>
 <button type="button" class="btn ghost sm bell-btn" id="notifbtn" hidden title="Benachrichtigungen">🔔<span class="pill-cnt" id="notifcnt" hidden>0</span></button>
 <button class="btn sm" id="newcusbtn" hidden>+ Neuer Kunde</button>
@@ -3264,6 +3265,38 @@ function openDoneModal() {
   m.hidden = false;
 }
 $('#donebtn').onclick = openDoneModal;
+/* Testdaten (nur Admin): mit test:true markiert, lassen sich wieder vollständig entfernen */
+const TD_SYS = [['BMA', 'Brandmelderzentrale FC2040'], ['BMA', 'Brandmelderzentrale FC2080'], ['BMA', 'RAS-System'], ['EMA', 'Einbruchmeldezentrale'], ['ELA', 'Sprachalarmanlage'], ['Comfort', 'Comfort-Leittechnik'], ['BMA', 'Feuerwehr-Bedienfeld'], ['EMA', 'Zutrittskontrolle'], ['ELA', 'Elektroakustische Anlage'], ['BMA', 'Löschsteuerzentrale']];
+const TD_IBS = ['Erweiterung Brandmelder', 'Mängelbeseitigung', 'Umbau Meldergruppen', 'Neue Sprachalarmierung', 'Anbindung Zutrittskontrolle'];
+async function toggleTestData() {
+  if (!me || me.role !== 'admin') return;
+  S.items = S.items || []; S.wart = S.wart || {}; S.ibs = S.ibs || [];
+  if (S.items.some(x => x.test) || S.ibs.some(a => a.test)) {
+    if (!confirm('Alle Testdaten (Wartungen und IBS) wieder entfernen? Darauf gebuchte Stunden gehen mit verloren.')) return;
+    S.items.filter(x => x.test).forEach(x => delete S.wart[x.id]); S.items = S.items.filter(x => !x.test); S.ibs = S.ibs.filter(a => !a.test);
+  } else {
+    if (!confirm('Testdaten in der aktuellen Datenbank anlegen? (Kunden ohne Wartung/IBS, am Flughafen 10 Wartungen und 5 IBS)')) return;
+    const DAY = 86400000, now = Date.now(), DUE = [-12, -2, 4, 18, 40, 75, 120, 200];
+    let id = Math.max(S.iseq || 10000, 10000, ...S.items.map(x => x.id)), aid = Math.max(now, ...S.ibs.map(a => +a.id || 0)), n = 0;
+    OBJ.slice().forEach(o => {
+      const air = /flughafen/i.test(o.n), techs = Object.keys(USERS).filter(u => isTechRole(USERS[u].role) && !isGhost(u) && (!o.team || USERS[u].team === o.team));
+      const wc = air ? 10 : itemsOf(o).length ? 0 : 3, ic = air ? 5 : ibsOfObj(o.id).some(a => !isIbsDoneStatus(a.status)) ? 0 : 2;
+      for (let i = 0; i < wc; i++, n++) {
+        const sys = TD_SYS[(n + i) % TD_SYS.length]; id++;
+        S.items.push({ id, o: o.id, cat: sys[0], bldg: 'Gebäude ' + 'ABC'[i % 3], name: sys[1] + ' ' + (i + 1), contractNo: 'TEST-' + id, eq: 'T' + id, asset: '', email: '', tel: '', ord: '', soll: 2 + (n % 5) * 2, interval: [3, 3, 6, 12][n % 4], test: true });
+        S.wart[id] = { due: now + DUE[n % DUE.length] * DAY, ent: [], repl: [], tech: techs.length && n % 3 ? techs[n % techs.length] : '' };
+      }
+      for (let i = 0; i < ic; i++, n++) {
+        const members = techs.length && n % 4 ? [techs[n % techs.length]] : [];
+        S.ibs.push({ id: ++aid, o: o.id, nr: 'TEST-' + (aid % 100000), title: TD_IBS[(n + i) % TD_IBS.length], term: now + (3 + i * 6) * DAY, termEnd: now + (10 + i * 6) * DAY, soll: 8 + i * 4, ent: [], members, tech: members[0] || '', chat: [], by: me.u, pl: o.pl || me.u, ts: now, status: 'offen', test: true });
+      }
+    });
+    S.iseq = id;
+  }
+  await save(); syncObj(); refresh(); toast('Testdaten aktualisiert.', true);
+}
+$('#tdbtn').onclick = toggleTestData;
+setInterval(() => { $('#tdbtn').hidden = !(me && me.role === 'admin'); }, 1000);
 function openVertragModal(it) {
   const x = ALLI.find(v => v.id === it), o = x && byId(x.o); if (!x || !o) return;
   vCtx = it; $('#verr').textContent = ''; $('#vord').innerHTML = ordHTML(x); renderVinfo(x);
