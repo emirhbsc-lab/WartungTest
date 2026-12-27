@@ -406,6 +406,7 @@ button.prio::before{content:'⚠ '}
 <section id="app" hidden>
 <header>
 <div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div><div class="sp"></div><span class="who" id="who"></span>
+<button type="button" class="btn ghost sm" id="daybtn">☀ Mein Tag</button>
 <button type="button" class="btn ghost sm" id="donebtn" title="Meine abgeschlossenen Aufträge">✓ Erledigt</button>
 <button type="button" class="btn ghost sm bell-btn" id="dmbtn" hidden title="Nachrichten">💬<span class="pill-cnt" id="dmcnt" hidden>0</span></button>
 <button type="button" class="btn ghost sm bell-btn" id="notifbtn" hidden title="Benachrichtigungen">🔔<span class="pill-cnt" id="notifcnt" hidden>0</span></button>
@@ -888,17 +889,33 @@ function mergeState(R, L, snap) {
     if (sl.t === 'arr') {
       if (!isRecArr(out[k])) { out[k] = lv; return; }
       const rem = out[k], idx = new Map(rem.map((r, i) => [String(r.id), i])), del = new Set();
-      lv.forEach(r => { const id = String(r.id); if (base.get(id) !== sl.m.get(id)) { if (idx.has(id)) rem[idx.get(id)] = r; else { rem.push(r); idx.set(id, rem.length - 1); } } });
+      lv.forEach(r => { const id = String(r.id); if (base.get(id) !== sl.m.get(id)) { if (idx.has(id)) rem[idx.get(id)] = mergeRec(rem[idx.get(id)], r, base.get(id)); else { rem.push(r); idx.set(id, rem.length - 1); } } });
       base.forEach((j, id) => { if (!sl.m.has(id)) del.add(id); });
       out[k] = del.size ? rem.filter(r => !del.has(String(r.id))) : rem;
     } else {
       const ro = out[k]; if (!ro || typeof ro !== 'object' || Array.isArray(ro)) { out[k] = lv; return; }
-      Object.keys(lv).forEach(x => { if (base.get(x) !== sl.m.get(x)) ro[x] = lv[x]; });
+      Object.keys(lv).forEach(x => { if (base.get(x) !== sl.m.get(x)) ro[x] = mergeRec(ro[x], lv[x], base.get(x)); });
       base.forEach((j, x) => { if (!sl.m.has(x)) delete ro[x]; });
     }
   });
   return out;
 }
+function mergeRec(rem, loc, baseJson) {
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+  if (!baseJson || !obj(rem) || !obj(loc)) return loc;
+  const base = JSON.parse(baseJson), out = Object.assign({}, rem), j = v => JSON.stringify(v);
+  Object.keys(Object.assign({}, base, loc)).forEach(k => {
+    if (j(base[k]) === j(loc[k])) return; // lokal unverändert: Stand vom Server behalten
+    if (k === 'ent' && Array.isArray(rem.ent) && Array.isArray(loc.ent)) {
+      const b = new Map((base.ent || []).map(e => [String(e.id), j(e)])), m = new Map(rem.ent.map(e => [String(e.id), e]));
+      loc.ent.forEach(e => { if (b.get(String(e.id)) !== j(e)) m.set(String(e.id), e); });
+      b.forEach((v, id) => { if (!loc.ent.some(e => String(e.id) === id)) m.delete(id); });
+      out.ent = Array.from(m.values());
+    } else if (k in loc) out[k] = loc[k]; else delete out[k];
+  });
+  return out;
+}
+function keepBase(st) { try { localStorage.setItem(KEY + '_base', JSON.stringify(st)); } catch (e) {} return snapState(st); }
 async function syncToSupabase() {
   for (let attempt = 0; attempt < 6; attempt++) {
     const { data: row, error: e1 } = await sb.from('app_state').select('data, updated_at').eq('id', 'main').maybeSingle();
@@ -906,20 +923,22 @@ async function syncToSupabase() {
     const Lc = JSON.parse(JSON.stringify(S)), seq0 = _snapSeq, now = new Date().toISOString();
     if (!row) {
       const { error } = await sb.from('app_state').insert({ id: 'main', data: Lc, updated_at: now });
-      if (error) continue; if (_snapSeq === seq0) _syncSnap = snapState(Lc); return true;
+      if (error) continue; if (_snapSeq === seq0) _syncSnap = keepBase(Lc); return true;
     }
     const merged = mergeState(row.data, Lc, _syncSnap);
     const { data: upd, error: e2 } = await sb.from('app_state').update({ data: merged, updated_at: now }).eq('id', 'main').eq('updated_at', row.updated_at).select('id');
     if (e2) { toast('Sync-Fehler: ' + e2.message); return false; }
-    if (upd && upd.length) { if (_snapSeq === seq0) _syncSnap = snapState(Lc); return true; }
+    if (upd && upd.length) { if (_snapSeq === seq0) _syncSnap = keepBase(Lc); return true; }
   }
   toast('Sync-Konflikt: Änderungen konnten nicht gespeichert werden – bitte erneut versuchen.'); return false;
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
   if (!(USE_SUPABASE && sb && me)) return Promise.resolve();
+  try { localStorage.setItem(KEY + '_pending', '1'); } catch (e) {}
+  if (!navigator.onLine) return Promise.resolve(); // wird bei Verbindung übertragen
   _saveDirty = true;
-  if (!_saveP) _saveP = (async () => { try { while (_saveDirty) { _saveDirty = false; if (!(await syncToSupabase())) break; } } catch (e) { toast('Sync-Fehler: ' + (e && e.message || e)); } finally { _saveP = null; } })();
+  if (!_saveP) _saveP = (async () => { try { while (_saveDirty) { _saveDirty = false; if (!(await syncToSupabase())) break; if (!_saveDirty) localStorage.removeItem(KEY + '_pending'); } } catch (e) { toast('Sync-Fehler: ' + (e && e.message || e)); } finally { _saveP = null; } })();
   return _saveP;
 }
 
@@ -979,9 +998,14 @@ async function loadAppStateFromSupabase() {
   if (!USE_SUPABASE || !sb) return;
   const { data, error } = await sb.from('app_state').select('data').eq('id', 'main').maybeSingle();
   if (error) { console.error(error); return; }
+  let pending = false; try { pending = localStorage.getItem(KEY + '_pending') === '1'; } catch (e) {}
+  if (data && data.data && pending) { // offline Erfasstes mit dem Serverstand zusammenführen
+    const local = JSON.parse(localStorage.getItem(KEY) || 'null'), base = JSON.parse(localStorage.getItem(KEY + '_base') || 'null');
+    if (local && base) { S = mergeState(data.data, local, snapState(base)); _syncSnap = keepBase(data.data); applyDepsFromState(); setTimeout(() => save().then(() => toast('Offline erfasste Daten wurden übertragen.', true)), 1500); return; }
+  }
   if (data && data.data) { S = data.data; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
   else { S = seed(); await sb.from('app_state').upsert({ id: 'main', data: S, updated_at: new Date().toISOString() }); }
-  _syncSnap = snapState(S); _snapSeq++;
+  _syncSnap = keepBase(S); _snapSeq++;
   applyDepsFromState();
 }
 function updateUsersBtnBadge() {
@@ -1011,7 +1035,7 @@ function setupRealtime(uid) {
   if (!USE_SUPABASE || !sb) return;
   rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; onlineSet = new Set();
   const chState = sb.channel('rt-app-state').on('postgres_changes', { event: '*', schema: 'public', table: 'app_state', filter: 'id=eq.main' }, payload => {
-    if (payload.new && payload.new.data) { S = payload.new.data; _syncSnap = snapState(S); _snapSeq++; applyDepsFromState(); refresh(); }
+    if (payload.new && payload.new.data) { S = payload.new.data; _syncSnap = keepBase(S); _snapSeq++; applyDepsFromState(); refresh(); }
   }).subscribe();
   const chProf = sb.channel('rt-profiles').on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
     await loadProfilesFromSupabase(); if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u });
@@ -2120,6 +2144,7 @@ function enterAppWithUser(userObj) {
 function showSetPwScreen(session) { showAuthScreen('#setpw'); const meta = (session && session.user && session.user.user_metadata) || {}; $('#spfname').value = meta.first_name || ''; $('#splname').value = meta.last_name || ''; $('#sppw1').value = ''; $('#sppw2').value = ''; $('#sperr').textContent = ''; }
 async function checkSupabaseSessionAndEnter(fromPasswordLogin = false) {
   if (!USE_SUPABASE || !sb) return;
+  if (!navigator.onLine && offlineStart()) return;
   const { data: { session } } = await sb.auth.getSession();
   if (!session || !session.user) { if (!$('#forgot').hidden || !$('#resetpw').hidden) return; showAuthScreen('#login'); return; }
   if (RECOVERY_MODE) { showResetScreen(); return; }
@@ -2140,7 +2165,9 @@ async function checkSupabaseSessionAndEnter(fromPasswordLogin = false) {
   }
   await loadProfilesFromSupabase(); await loadAppStateFromSupabase(); setupRealtime(uid);
   const np = normProfile(prof), metaTeam = userMeta(uid).team, team = (metaTeam && TEAMS[metaTeam]) ? metaTeam : (np.team || '');
-  enterAppWithUser(Object.assign({}, USERS[uid] || { role:np.role, name:prof.name, email:prof.email, region:team ? teamRegion(team) : nreg(prof.region), team, spec:np.spec }, { u:uid }));
+  const who = Object.assign({}, USERS[uid] || { role:np.role, name:prof.name, email:prof.email, region:team ? teamRegion(team) : nreg(prof.region), team, spec:np.spec }, { u:uid });
+  try { localStorage.setItem(KEY + '_offline', JSON.stringify({ me: who, users: USERS })); } catch (e) {}
+  enterAppWithUser(who);
 }
 $('#spsave').onclick = async () => {
   if (!USE_SUPABASE || !sb) return;
@@ -3302,6 +3329,51 @@ function openDoneModal() {
   m.hidden = false;
 }
 $('#donebtn').onclick = openDoneModal;
+/* Offline-Start mit dem zuletzt geladenen Stand (nur innerhalb der gültigen Anmeldung) */
+function offlineStart() {
+  try {
+    const c = JSON.parse(localStorage.getItem(KEY + '_offline') || 'null'), st = JSON.parse(localStorage.getItem(KEY) || 'null'), t = c && getLoginTs();
+    if (!c || !st || !t || t.uid !== c.me.u || Date.now() - t.ts >= SESSION_MAX_MS) return false;
+    const base = JSON.parse(localStorage.getItem(KEY + '_base') || 'null');
+    USERS = c.users; S = st; _syncSnap = snapState(base || st); applyDepsFromState(); enterAppWithUser(c.me); return true;
+  } catch (e) { console.warn(e); return false; }
+}
+function netBar() {
+  let b = $('#netbar');
+  if (!b) { b = document.createElement('div'); b.id = 'netbar'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:64px;margin:auto;max-width:460px;z-index:10003;background:#7c2d12;color:#fff;border-radius:10px;padding:8px 12px;font:600 13px system-ui;text-align:center;pointer-events:none'; b.textContent = 'Offline – Stunden werden auf diesem Gerät gespeichert und später übertragen. Chat und Dateien brauchen Netz.'; document.body.appendChild(b); }
+  b.hidden = navigator.onLine;
+}
+window.addEventListener('offline', netBar);
+window.addEventListener('online', async () => { netBar(); if (!me || !sb) return; try { await loadProfilesFromSupabase(); await loadAppStateFromSupabase(); setupRealtime(me.u); syncObj(); refresh(); } catch (e) { console.warn(e); } });
+setTimeout(netBar, 0);
+/* Mein Tag: was heute und in den nächsten 7 Tagen ansteht */
+function openMyDay() {
+  if (!me) return;
+  let m = $('#daymodal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'daymodal'; m.className = 'ov'; document.body.appendChild(m);
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('.x')) m.hidden = true; else if (e.target.closest('[data-ord]')) setTimeout(() => { m.hidden = true; }, 0); });
+  }
+  const end = new Date(); end.setHours(23, 59, 59, 999); const today = end.getTime(), week = today + 7 * 86400000;
+  const row = (kind, id, o, col, tag, title, right) => `<div class="tl-item" data-ord="${kind}" data-id="${id}" data-o="${o.id}" style="cursor:pointer;padding:8px;border-left:4px solid ${col}"><span class="pr">${tag}</span><span style="flex:1;min-width:0"><b>${esc(o.n)}</b><br>${esc(title)}</span><span class="tl-d">${right}</span></div>`;
+  const sec = (title, rows) => `<div class="dm-sec" style="margin:12px 2px 4px">${title} (${rows.length})</div>${rows.join('') || '<div class="hint">Nichts.</div>'}`;
+  const mine = (S.ibs || []).filter(a => !isIbsDoneStatus(a.status) && ibsMembers(a).includes(me.u) && byId(a.o));
+  const ord = a => row(kindOf(a), a.id, byId(a.o), kindOf(a) === 'stoerung' ? '#b3261e' : '#005f6a', kindOf(a) === 'stoerung' ? 'Störung' : 'IBS', a.title || a.nr || '', a.term ? fdate(a.term) : 'ohne Termin');
+  const ibs = mine.filter(a => kindOf(a) !== 'stoerung').sort((a, b) => (a.term || 0) - (b.term || 0));
+  const wart = ALLI.filter(x => itemTech(x) === me.u && idue(x) <= week && byId(x.o)).sort((a, b) => idue(a) - idue(b));
+  const w = x => row('war', x.id, byId(x.o), WCOL[istate(x)], esc(x.cat), x.name, fdate(idue(x)));
+  m.innerHTML = `<div class="lbox" style="width:min(560px,100%)"><button type="button" class="x">×</button><div class="brand" style="font-size:16px">☀ Mein Tag – ${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' })}</div>`
+    + sec('Störungen', mine.filter(a => kindOf(a) === 'stoerung').map(ord)) + sec('IBS heute / laufend', ibs.filter(a => !a.term || a.term <= today).map(ord))
+    + sec('IBS in den nächsten 7 Tagen', ibs.filter(a => a.term > today && a.term <= week).map(ord)) + sec('Wartung überfällig', wart.filter(x => idue(x) < Date.now()).map(w)) + sec('Wartung in 7 Tagen fällig', wart.filter(x => idue(x) >= Date.now()).map(w)) + '</div>';
+  m.hidden = false;
+}
+$('#daybtn').onclick = openMyDay;
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => {
+    const files = Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"]')).map(e => e.src || e.href).concat(location.href, 'Wartungsprotokoll_Vorlage.docx');
+    if (r.active) r.active.postMessage(files);
+  }).catch(e => console.warn('Offline-Speicher nicht verfügbar', e));
+}
 function openVertragModal(it) {
   const x = ALLI.find(v => v.id === it), o = x && byId(x.o); if (!x || !o) return;
   vCtx = it; $('#verr').textContent = ''; $('#vord').innerHTML = ordHTML(x); renderVinfo(x);
