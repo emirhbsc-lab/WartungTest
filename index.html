@@ -665,7 +665,7 @@ let RECOVERY_MODE = /type=recovery/.test(location.hash + '&' + location.search);
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY = 'servicemap_wartung_v16', DAY = 86400000, SOON = 14, URG = 5, REPL_SOON = 30, ALLOWED_PAUSE = [15, 30, 45, 60];
-const SESSION_MAX_MS = 12 * 3600000, LOGIN_TS_KEY = 'sm_login_ts';
+const SESSION_MAX_MS = 6 * 3600000, LOGIN_TS_KEY = 'sm_login_ts';
 let sessionWatchTimer = null;
 function setLoginTs(uid) { try { localStorage.setItem(LOGIN_TS_KEY, JSON.stringify({ uid, ts: Date.now() })); } catch(e){} }
 function getLoginTs() { try { return JSON.parse(localStorage.getItem(LOGIN_TS_KEY) || 'null'); } catch(e){ return null; } }
@@ -680,7 +680,7 @@ async function forceTimeoutLogout() {
   expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); expandedUserInfo.clear();
   ['#wdetailmodal','#cfinishmodal','#emodal','#hmodal','#vmodal','#usersmodal','#calmodal','#notifmodal','#ibsmodal','#ibsbmodal','#ibschatmodal','#cusordersmodal'].forEach(s => $(s).hidden = true);
   if ($('#notifbtn')) $('#notifbtn').hidden = true; if (typeof dmReset === 'function') dmReset();
-  showAuthScreen('#login'); $('#lp').value = ''; $('#err').textContent = 'Ihre Sitzung ist nach 12 Stunden abgelaufen. Bitte erneut anmelden.';
+  showAuthScreen('#login'); $('#lp').value = ''; $('#err').textContent = 'Nach 6 Stunden ohne Nutzung wurden Sie abgemeldet. Bitte erneut anmelden.';
 }
 function startSessionWatch(uid) {
   stopSessionWatch();
@@ -2137,7 +2137,7 @@ function enterAppWithUser(userObj) {
   AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge(); updateNotifBadge();
   startSessionWatch(userObj.u);
   const sInfo = getLoginTs();
-  if (sInfo && $('#out')) $('#out').title = 'Automatische Abmeldung um ' + ftime(sInfo.ts + SESSION_MAX_MS) + ' Uhr';
+  if (sInfo && $('#out')) $('#out').title = 'Automatische Abmeldung nach 6 Stunden ohne Nutzung';
   $('#newcusbtn').hidden = !(isAdm() || me.role === 'projektleiter'); $('#settingsbtn').hidden = me.role === 'admin'; $('#calbtn').hidden = me.role === 'admin'; $('#syncbtn').hidden = !USE_SUPABASE; mode = (me.role === 'projektleiter' || me.role === 'inbetriebsetzer') ? 'ibs' : 'war'; techCusTab = mode === 'war' ? 'war' : 'ibs'; sel = null; dmStart();
   expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); expandedUserInfo.clear(); if (me.u) expandedU.add(me.u); requestAnimationFrame(() => { lmap.invalidateSize(); home(); refresh(); });
 }
@@ -3354,6 +3354,12 @@ const logoutClick = $('#out').onclick;
 $('#out').onclick = async e => { if (!(await beforeLogout(true))) return; await logoutClick.call($('#out'), e); wipeLocal(); };
 const timeoutLogout = forceTimeoutLogout;
 forceTimeoutLogout = async () => { await beforeLogout(false); await timeoutLogout(); wipeLocal(); };
+// 6 Stunden ab der letzten Nutzung: jede Eingabe verlängert, aber nie eine schon abgelaufene Sitzung
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, e => {
+  const t = me && getLoginTs(); if (!t || t.uid !== me.u) return;
+  const idle = Date.now() - t.ts;
+  if (idle >= SESSION_MAX_MS) { e.stopPropagation(); e.preventDefault(); forceTimeoutLogout(); } else if (idle > 60000) setLoginTs(me.u);
+}, true));
 function netBar() {
   let b = $('#netbar');
   if (!b) { b = document.createElement('div'); b.id = 'netbar'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:64px;margin:auto;max-width:460px;z-index:10003;background:#7c2d12;color:#fff;border-radius:10px;padding:8px 12px;font:600 13px system-ui;text-align:center;pointer-events:none'; b.textContent = 'Offline – Stunden werden auf diesem Gerät gespeichert und später übertragen. Chat und Dateien brauchen Netz.'; document.body.appendChild(b); }
