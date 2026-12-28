@@ -680,7 +680,7 @@ let RECOVERY_MODE = /type=recovery/.test(location.hash + '&' + location.search);
 
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const KEY = 'servicemap_wartung_v16', DAY = 86400000, SOON = 14, URG = 5, REPL_SOON = 30, ALLOWED_PAUSE = [15, 30, 45, 60];
+const KEY = 'servicemap_wartung_v17', DAY = 86400000, SOON = 14, URG = 5, REPL_SOON = 30, ALLOWED_PAUSE = [15, 30, 45, 60];
 const SESSION_MAX_MS = 6 * 3600000, LOGIN_TS_KEY = 'sm_login_ts';
 let sessionWatchTimer = null;
 function setLoginTs(uid) { try { localStorage.setItem(LOGIN_TS_KEY, JSON.stringify({ uid, ts: Date.now() })); } catch(e){} }
@@ -800,7 +800,7 @@ TEAM_KEYS.filter(k => k !== 'APM').forEach((k, i) => {
   BASE_VIRT.push([idW, 'Virtuell ' + short + ' · Wartung/Störung', st + ' ' + (10 + i) + ', ' + plz + ' ' + r.city, +(la0).toFixed(4), +(lo0).toFixed(4), 'V' + idW, 'BMA EMA', t.region, true, k]);
   BASE_VIRT.push([idI, 'Virtuell ' + short + ' · IBS', st + ' ' + (30 + i) + ', ' + plz + ' ' + r.city, +(la0 + 0.006).toFixed(4), +(lo0 + 0.008).toFixed(4), 'V' + idI, '', t.region, false, k]);
 });
-const BASE = BASE_REAL.concat(BASE_VIRT).map(([id,n,a,la,lo,eq,c,region,unassigned,team]) => ({ id, n, a, la, lo, eq, region, unassigned:!!unassigned, cs: c ? c.split(' ') : [], team: team || '', virt: !!team }));
+const BASE = [].map(([id,n,a,la,lo,eq,c,region,unassigned,team]) => ({ id, n, a, la, lo, eq, region, unassigned:!!unassigned, cs: c ? c.split(' ') : [], team: team || '', virt: !!team }));
 
 const N0_SEED = Date.now(), mkRepl = (id, name, years, next) => ({ id, name, years, installed: addYears(next, -years), next });
 function mkItem(o, seq, cat, bldg, name, soll, interval = 3, repl = []) {
@@ -941,15 +941,91 @@ async function applyRemoteState(payload) {
   if (!data) return;
   let pending = false; try { pending = localStorage.getItem(KEY + '_pending') === '1'; } catch (e) {}
   if (pending && _syncSnap) {
-    const merged = mergeState(JSON.parse(JSON.stringify(data)), JSON.parse(JSON.stringify(S)), _syncSnap);
-    _syncSnap = keepBase(data); S = merged; _snapSeq++; applyDepsFromState(); refresh(); save();
-  } else { S = data; _syncSnap = keepBase(S); _snapSeq++; applyDepsFromState(); refresh(); }
+    const merged = mergeState(JSON.parse(JSON.stringify(data)), stripEnt(S), _syncSnap);
+    _syncSnap = keepBase(data); swapState(merged); _snapSeq++; applyDepsFromState(); refresh(); save();
+  } else { _syncSnap = keepBase(data); swapState(data); _snapSeq++; applyDepsFromState(); refresh(); }
+}
+// ---- Stunden in eigener Tabelle „stunden“ ----
+const newEid = () => Date.now() * 1000 + Math.floor(Math.random() * 1000);
+const HKEY = () => KEY + '_hrs';
+let SRV = new Map(), _hrsT = null;
+try { SRV = new Map(JSON.parse(localStorage.getItem(HKEY()) || '[]')); } catch (e) {}
+const keepSrv = () => { try { localStorage.setItem(HKEY(), JSON.stringify([...SRV])); } catch (e) {} };
+const stable = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
+const same = (a, b) => !!a && !!b && a.item === b.item && a.aid === b.aid && stable(a.e) === stable(b.e);
+function localHours() {
+  const m = new Map();
+  Object.entries(S.wart || {}).forEach(([id, w]) => (w.ent || []).forEach(e => m.set(e.id, { item:+id, aid:null, e })));
+  (S.ibs || []).forEach(a => (a.ent || []).forEach(e => m.set(e.id, { item:null, aid:a.id, e })));
+  return m;
+}
+const parentExists = r => r.item != null ? !!(S.wart || {})[r.item] : (S.ibs || []).some(a => a.id === r.aid);
+function hourDiff() {
+  const loc = localHours();
+  return { up: [...loc].filter(([id, r]) => !same(r, SRV.get(id))), del: [...SRV].filter(([id, r]) => !loc.has(id) && parentExists(r)).map(x => x[0]) };
+}
+function paintHours(d) {
+  const all = new Map(SRV);
+  d.up.forEach(([id, r]) => all.set(id, r)); d.del.forEach(id => all.delete(id));
+  S.wart = S.wart || {};
+  Object.values(S.wart).forEach(w => { w.ent = []; }); (S.ibs || []).forEach(a => { a.ent = []; });
+  all.forEach(r => {
+    const p = r.item != null ? (S.wart[r.item] = S.wart[r.item] || { due:addMonths(Date.now(), 3), tech:'', ent:[] }) : (S.ibs || []).find(a => a.id === r.aid);
+    if (p) (p.ent = p.ent || []).push(JSON.parse(JSON.stringify(r.e)));
+  });
+}
+function swapState(next) { const d = hourDiff(); S = next; paintHours(d); }
+function stripEnt(st) {
+  const c = JSON.parse(JSON.stringify(st));
+  Object.values(c.wart || {}).forEach(w => delete w.ent); (c.ibs || []).forEach(a => delete a.ent);
+  return c;
+}
+async function loadHours(d) {
+  const next = new Map();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('stunden').select('id,item_id,auftrag_id,extra').order('id').range(from, from + 999);
+    if (error) { toast('Stunden laden: ' + error.message); return false; }
+    data.forEach(x => next.set(x.id, { item:x.item_id, aid:x.auftrag_id, e:x.extra }));
+    if (data.length < 1000) break;
+  }
+  const keep = d || hourDiff(); SRV = next; keepSrv(); paintHours(keep);
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  return true;
+}
+const iso = t => t ? new Date(t).toISOString() : null;
+function hourRow(r) {
+  const e = r.e, a = e.tw0 || e.d;
+  return { id:e.id, item_id:r.item, auftrag_id:r.aid, who:e.who, work_start:iso(a), work_end:iso(e.tw1 || a + (e.h || 0) * 3600000 + (e.pause || 0) * 60000),
+    travel_start:iso(e.tf0), travel_end:iso(e.tf1), pause_start:iso(e.tp0), pause_end:iso(e.tp1), pause_min:e.pause || 0,
+    hours:e.h || 0, travel_hours:e.fz || 0, note:e.note || '', status:e.status || 'done', due_at:iso(e.pd), extra:e };
+}
+async function syncHours() {
+  const d = hourDiff(); let rejected = '';
+  for (const [id, r] of d.up) {
+    const row = hourRow(r);
+    const upd = () => sb.from('stunden').update(row).eq('id', id).select('id');
+    let res = SRV.has(id) ? await upd() : await sb.from('stunden').insert(row).select('id');
+    if (res.error && res.error.code === '23505') res = await upd();
+    const c = res.error && res.error.code;
+    if (res.error && !['23P01', '42501', '23514'].includes(c)) { toast('Sync-Fehler: ' + res.error.message); return false; }
+    if (res.error || !res.data.length) rejected = c === '23P01' ? 'Zeit überschneidet sich mit einer anderen Buchung.' : 'Keine Berechtigung oder ungültige Zeit.';
+    else { SRV.set(id, JSON.parse(JSON.stringify(r))); keepSrv(); }
+  }
+  for (const id of d.del) {
+    const { data, error } = await sb.from('stunden').delete().eq('id', id).select('id');
+    if (error) { toast('Sync-Fehler: ' + error.message); return false; }
+    if (!data.length) rejected = 'Buchung konnte nicht gelöscht werden.';
+    SRV.delete(id); keepSrv();
+  }
+  if (rejected) { toast('Nicht gespeichert: ' + rejected); await loadHours({ up:[], del:[] }); refresh(); }
+  return true;
 }
 async function syncToSupabase() {
+  if (!(await syncHours())) return false;
   for (let attempt = 0; attempt < 6; attempt++) {
     const { data: row, error: e1 } = await sb.from('app_state').select('data, updated_at').eq('id', 'main').maybeSingle();
     if (e1) { toast('Sync-Fehler: ' + e1.message); return false; }
-    const Lc = JSON.parse(JSON.stringify(S)), seq0 = _snapSeq, now = new Date().toISOString();
+    const Lc = stripEnt(S), seq0 = _snapSeq, now = new Date().toISOString();
     if (!row) {
       const { error } = await sb.from('app_state').insert({ id: 'main', data: Lc, updated_at: now });
       if (error) continue; if (_snapSeq === seq0) _syncSnap = keepBase(Lc); return true;
@@ -1030,11 +1106,12 @@ async function loadAppStateFromSupabase() {
   let pending = false; try { pending = localStorage.getItem(KEY + '_pending') === '1'; } catch (e) {}
   if (data && data.data && pending) { // offline Erfasstes mit dem Serverstand zusammenführen
     const local = JSON.parse(localStorage.getItem(KEY) || 'null'), base = JSON.parse(localStorage.getItem(KEY + '_base') || 'null');
-    if (local && base) { S = mergeState(data.data, local, snapState(base)); _syncSnap = keepBase(data.data); applyDepsFromState(); setTimeout(() => save().then(() => toast('Offline erfasste Daten wurden übertragen.', true)), 1500); return; }
+    if (local && base) { S = local; const d = hourDiff(); S = mergeState(data.data, stripEnt(local), snapState(base)); _syncSnap = keepBase(data.data); await loadHours(d); applyDepsFromState(); setTimeout(() => save().then(() => toast('Offline erfasste Daten wurden übertragen.', true)), 1500); return; }
   }
   if (data && data.data) { S = data.data; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
   else { S = seed(); await sb.from('app_state').upsert({ id: 'main', data: S, updated_at: new Date().toISOString() }); }
-  _syncSnap = keepBase(S); _snapSeq++;
+  _syncSnap = keepBase(stripEnt(S)); _snapSeq++;
+  await loadHours({ up:[], del:[] });
   applyDepsFromState();
 }
 function updateUsersBtnBadge() {
@@ -1069,6 +1146,7 @@ function setupRealtime(uid) {
     refresh(); if (!$('#usersmodal').hidden) renderUsersModal();
   }).subscribe();
   rtChannels.push(chState, chProf);
+  rtChannels.push(sb.channel('rt-stunden').on('postgres_changes', { event: '*', schema: 'public', table: 'stunden' }, () => { clearTimeout(_hrsT); _hrsT = setTimeout(async () => { if (await loadHours()) refresh(); }, 800); }).subscribe());
   const myId = uid || (me && me.u);
   if (myId) {
     const chOn = sb.channel('online-users', { config: { presence: { key: String(myId) } } });
@@ -2701,7 +2779,7 @@ $('#hgo').onclick = () => {
   const ovH = overlapMsg(u, w0, w1, 0, f0, f1); if (ovH) { $('#herr').textContent = ovH; return; }
   if (!nt) { $('#herr').textContent = 'Bitte Kommentar eingeben.'; return; }
   const pMin = pi.pMin, h = Math.round(((w1 - w0 - pMin * 60000) / 3600000) * 100) / 100, fz = Math.round(((f0 ? w0-f0 : 0) + (f1 ? f1-w1 : 0)) / 3600000 * 100) / 100, isSelf = (u === me.u);
-  const newEnt = { id:(S.eseq = (S.eseq||0)+1), who:u, d:w0, h, pause:pMin, tp0:pi.tp0||0, tp1:pi.tp1||0, fz, tf0:f0, tw0:w0, tw1:w1, tf1:f1, note:nt, status:isSelf ? 'wip' : 'done' };
+  const newEnt = { id:newEid(), who:u, d:w0, h, pause:pMin, tp0:pi.tp0||0, tp1:pi.tp1||0, fz, tf0:f0, tw0:w0, tw1:w1, tf1:f1, note:nt, status:isSelf ? 'wip' : 'done' };
   if (isIbs) {
     const isSt = kindOf(ab) === 'stoerung', tag = isSt ? 'Störung' : 'IBS';
     ab.ent = ab.ent || []; ab.ent.push(newEnt);
@@ -3992,7 +4070,7 @@ $('#ibssave').onclick = async () => {
     members.forEach(u => { if (!prevMembers.has(u)) pushNotif(u, isSt ? 'new_stoerung' : 'new_ibs', o.id, null, isSt ? 'Neue Störung' : 'Neuer IBS-Auftrag', `${o.n} · ${title}${isSt ? ' · Eingang ' + fdate(stTs) + ' ' + ftime(stTs) : ' · Termin ' + fdate(term) + (termEnd ? ' – ' + fdate(termEnd) : '')}`, existing.id); });
     ibsEditId = null; save(); $('#ibsmodal').hidden = true; refresh(); toast((isSt ? 'Störung' : 'IBS-Auftrag') + ' aktualisiert.', true);
   } else {
-    S.ibs = S.ibs || []; S.ibseq = (S.ibseq || 0) + 1; const newId = S.ibseq;
+    S.ibs = S.ibs || []; const newId = newEid();
     S.ibs.push({ kind: ibsKind, prio: isSt ? $('#ibsprio').value : undefined, id: newId, o: o.id, nr, eq, eshare, title, term, termEnd, soll, ent: [], members, tech: members[0] || '', info, kommentar, file, bevoll, projekt, aussteller, chat: [], by: me.u, pl: cusPl || me.u, ts: isSt ? stTs : Date.now(), status: 'offen' });
     members.forEach(u => pushNotif(u, isSt ? 'new_stoerung' : 'new_ibs', o.id, null, isSt ? 'Neue Störung' : 'Neuer IBS-Auftrag', `${o.n} · ${title}${isSt ? ' · Eingang ' + fdate(stTs) + ' ' + ftime(stTs) : ' · Termin ' + fdate(term) + (termEnd ? ' – ' + fdate(termEnd) : '')}`, newId));
     ibsEditId = null; save(); $('#ibsmodal').hidden = true; if (isNew) { syncObj(); focus(o.id, null, isSt ? 'stoerung' : 'ibs'); } else { if (isSt) warDetailTab = 'stoerung'; refresh(); }
