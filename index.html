@@ -922,11 +922,11 @@ function mergeRec(rem, loc, baseJson) {
   const base = JSON.parse(baseJson), out = Object.assign({}, rem), j = v => JSON.stringify(v);
   Object.keys(Object.assign({}, base, loc)).forEach(k => {
     if (j(base[k]) === j(loc[k])) return; // lokal unverändert: Stand vom Server behalten
-    if (k === 'ent' && Array.isArray(rem.ent) && Array.isArray(loc.ent)) {
-      const b = new Map((base.ent || []).map(e => [String(e.id), j(e)])), m = new Map(rem.ent.map(e => [String(e.id), e]));
-      loc.ent.forEach(e => { if (b.get(String(e.id)) !== j(e)) m.set(String(e.id), e); });
-      b.forEach((v, id) => { if (!loc.ent.some(e => String(e.id) === id)) m.delete(id); });
-      out.ent = Array.from(m.values());
+    if ((k === 'ent' || k === 'chat') && Array.isArray(rem[k]) && Array.isArray(loc[k])) {
+      const b = new Map((base[k] || []).map(e => [String(e.id), j(e)])), m = new Map(rem[k].map(e => [String(e.id), e]));
+      loc[k].forEach(e => { if (b.get(String(e.id)) !== j(e)) m.set(String(e.id), e); });
+      b.forEach((v, id) => { if (!loc[k].some(e => String(e.id) === id)) m.delete(id); });
+      out[k] = Array.from(m.values());
     } else if (k in loc) out[k] = loc[k]; else delete out[k];
   });
   return out;
@@ -974,10 +974,10 @@ function paintHours(d) {
     if (p) (p.ent = p.ent || []).push(JSON.parse(JSON.stringify(r.e)));
   });
 }
-function swapState(next) { const d = hourDiff(); S = next; paintHours(d); }
+function swapState(next) { const d = hourDiff(), od = ordDiff(); S = next; paintOrders(od); paintHours(d); }
 function stripEnt(st) {
   const c = JSON.parse(JSON.stringify(st));
-  Object.values(c.wart || {}).forEach(w => delete w.ent); (c.ibs || []).forEach(a => delete a.ent);
+  Object.values(c.wart || {}).forEach(w => delete w.ent); delete c.ibs;
   return c;
 }
 async function loadHours(d) {
@@ -1020,8 +1020,72 @@ async function syncHours() {
   if (rejected) { toast('Nicht gespeichert: ' + rejected); await loadHours({ up:[], del:[] }); refresh(); }
   return true;
 }
+// ---- IBS- und Störungsaufträge in eigener Tabelle „auftraege“ ----
+let SRVO = new Map(), _ordT = null;
+try { SRVO = new Map(JSON.parse(localStorage.getItem(KEY + '_ord') || '[]')); } catch (e) {}
+const keepOrd = () => { try { localStorage.setItem(KEY + '_ord', JSON.stringify([...SRVO])); } catch (e) {} };
+const bare = a => { const c = JSON.parse(JSON.stringify(a)); delete c.ent; return c; };
+const custKnown = a => (S.obj || []).some(o => o.id === a.o);
+function ordDiff() {
+  const loc = new Map((S.ibs || []).map(a => [a.id, bare(a)]));
+  return { up: [...loc].filter(([id, a]) => !SRVO.has(id) || stable(a) !== stable(SRVO.get(id))).map(([id, a]) => [id, a, SRVO.get(id)]),
+    del: [...SRVO].filter(([id, a]) => !loc.has(id) && custKnown(a)).map(x => x[0]) };
+}
+function paintOrders(d) {
+  const all = new Map([...SRVO].map(([id, a]) => [id, bare(a)]));
+  d.up.forEach(([id, a, base]) => { if (all.has(id)) all.set(id, mergeRec(all.get(id), a, base && JSON.stringify(base))); else if (!base) all.set(id, a); });
+  d.del.forEach(id => all.delete(id));
+  S.ibs = [...all.values()];
+}
+async function loadOrders(d) {
+  const next = new Map();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('auftraege').select('id,data').order('id').range(from, from + 999);
+    if (error) { toast('Aufträge laden: ' + error.message); return false; }
+    data.forEach(x => next.set(x.id, x.data));
+    if (data.length < 1000) break;
+  }
+  const od = d || ordDiff(), hd = hourDiff(); SRVO = next; keepOrd(); paintOrders(od); paintHours(hd);
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  return true;
+}
+function putLocal(id, merged, sent) {
+  const i = (S.ibs || []).findIndex(a => a.id === id); if (i < 0) return;
+  const ent = S.ibs[i].ent || [];
+  S.ibs[i] = Object.assign(mergeRec(merged, bare(S.ibs[i]), JSON.stringify(sent)), { ent });
+}
+async function syncOrders() {
+  const d = ordDiff(); let changed = false;
+  const fail = e => { toast('Sync-Fehler: ' + e.message); return false; };
+  for (const [id, a, base] of d.up) {
+    if (!base) {
+      const { error } = await sb.from('auftraege').insert({ id, kunde_id:a.o, data:a });
+      if (!error) { SRVO.set(id, a); keepOrd(); continue; }
+      if (error.code !== '23505') return fail(error);
+    }
+    let done = false;
+    for (let n = 0; n < 6 && !done; n++) {
+      const cur = await sb.from('auftraege').select('data,version').eq('id', id).maybeSingle();
+      if (cur.error) return fail(cur.error);
+      if (!cur.data) { toast('Der Auftrag wurde inzwischen gelöscht.'); SRVO.delete(id); S.ibs = S.ibs.filter(x => x.id !== id); done = changed = true; break; }
+      const merged = mergeRec(cur.data.data, a, base && JSON.stringify(base));
+      const res = await sb.from('auftraege').update({ data:merged, kunde_id:merged.o, version:cur.data.version + 1 }).eq('id', id).eq('version', cur.data.version).select('id');
+      if (res.error) return fail(res.error);
+      if (res.data.length) { putLocal(id, merged, a); SRVO.set(id, merged); done = changed = true; }
+    }
+    if (!done) return fail({ message:'Auftrag konnte nicht gespeichert werden.' });
+    keepOrd();
+  }
+  for (const id of d.del) {
+    const { error } = await sb.from('auftraege').delete().eq('id', id);
+    if (error) return fail(error);
+    SRVO.delete(id); keepOrd();
+  }
+  if (changed) refresh();
+  return true;
+}
 async function syncToSupabase() {
-  if (!(await syncHours())) return false;
+  if (!(await syncOrders()) || !(await syncHours())) return false;
   for (let attempt = 0; attempt < 6; attempt++) {
     const { data: row, error: e1 } = await sb.from('app_state').select('data, updated_at').eq('id', 'main').maybeSingle();
     if (e1) { toast('Sync-Fehler: ' + e1.message); return false; }
@@ -1106,12 +1170,12 @@ async function loadAppStateFromSupabase() {
   let pending = false; try { pending = localStorage.getItem(KEY + '_pending') === '1'; } catch (e) {}
   if (data && data.data && pending) { // offline Erfasstes mit dem Serverstand zusammenführen
     const local = JSON.parse(localStorage.getItem(KEY) || 'null'), base = JSON.parse(localStorage.getItem(KEY + '_base') || 'null');
-    if (local && base) { S = local; const d = hourDiff(); S = mergeState(data.data, stripEnt(local), snapState(base)); _syncSnap = keepBase(data.data); await loadHours(d); applyDepsFromState(); setTimeout(() => save().then(() => toast('Offline erfasste Daten wurden übertragen.', true)), 1500); return; }
+    if (local && base) { S = local; const d = hourDiff(), od = ordDiff(); S = mergeState(data.data, stripEnt(local), snapState(base)); _syncSnap = keepBase(data.data); await loadOrders(od); await loadHours(d); applyDepsFromState(); setTimeout(() => save().then(() => toast('Offline erfasste Daten wurden übertragen.', true)), 1500); return; }
   }
   if (data && data.data) { S = data.data; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
   else { S = seed(); await sb.from('app_state').upsert({ id: 'main', data: S, updated_at: new Date().toISOString() }); }
   _syncSnap = keepBase(stripEnt(S)); _snapSeq++;
-  await loadHours({ up:[], del:[] });
+  await loadOrders({ up:[], del:[] }); await loadHours({ up:[], del:[] });
   applyDepsFromState();
 }
 function updateUsersBtnBadge() {
@@ -1146,6 +1210,7 @@ function setupRealtime(uid) {
     refresh(); if (!$('#usersmodal').hidden) renderUsersModal();
   }).subscribe();
   rtChannels.push(chState, chProf);
+  rtChannels.push(sb.channel('rt-auftraege').on('postgres_changes', { event: '*', schema: 'public', table: 'auftraege' }, () => { clearTimeout(_ordT); _ordT = setTimeout(async () => { if (await loadOrders()) refresh(); }, 800); }).subscribe());
   rtChannels.push(sb.channel('rt-stunden').on('postgres_changes', { event: '*', schema: 'public', table: 'stunden' }, () => { clearTimeout(_hrsT); _hrsT = setTimeout(async () => { if (await loadHours()) refresh(); }, 800); }).subscribe());
   const myId = uid || (me && me.u);
   if (myId) {
@@ -2185,7 +2250,7 @@ function renderDetail() {
   const subTabsBar = mode === 'war'
     ? `<div class="sub-tabs" style="margin:0 0 8px"><button type="button" class="${isWarTab ? 'on' : ''}" data-act="wardetailtab" data-t="war">Wartung (${warCnt})</button><button type="button" class="${isStoerTab ? 'on' : ''}" data-act="wardetailtab" data-t="stoerung">Störung (${stoerCnt})</button></div>`
     : '';
-  const canEditCus = me && (isWarTab ? (me.role === 'admin' || (me.role === 'lead' && canEditCusObj(o))) : (isIbsManager(me) && canEditCusObj(o)));
+  const canEditCus = me && (isWarTab ? (me.role === 'admin' || ((me.role === 'lead' || me.role === 'projektleiter') && canEditCusObj(o))) : (isIbsManager(me) && canEditCusObj(o)));
   const canMoveCus = canMoveCusObj(o), moved = o.la0 != null && (o.la0 !== o.la || o.lo0 !== o.lo);
   const moveBtn = canMoveCus ? `<button class="btn ghost sm" data-act="pinset" data-k="cus" data-id="${o.id}" title="Kunden-Marker in der Nähe der Adresse verschieben">📍 Kunden-Position</button>${moved ? `<button class="btn ghost sm" data-act="cusreset" data-o="${o.id}" title="Zurück auf die Adresse">↩ Adresse</button>` : ''}` : '';
   const adminBar = (canEditCus || canMoveCus) ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap">${canEditCus ? `<button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button>` : ''}${moveBtn}${isWarTab && me.role === 'admin' ? `<button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button>` : ''}</div>` : '';
