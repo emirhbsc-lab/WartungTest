@@ -212,6 +212,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .addr-row{display:flex;gap:6px;align-items:stretch}.addr-row input{flex:1}.addr-row .btn{white-space:nowrap}
 .ci-wrap{display:flex;flex-direction:column;gap:8px;margin-top:8px}.ci-card{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:var(--soft);position:relative}
 .ci-card label{margin:5px 0 2px;font-size:12px}.ci-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ci-head{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font-weight:700;font-size:13px;padding:2px 28px 2px 0;cursor:pointer}.ci-card.closed>:not(.ci-head):not(.ci-rm){display:none}
 .ci-rm{position:absolute;right:8px;top:5px;border:0;background:none;color:var(--mut);font-size:17px;line-height:1}.ci-rm:hover{color:var(--red)}
 .ci-ist{font-size:12px;color:var(--mut);margin-top:4px}.add-bar{display:flex;gap:5px;flex-wrap:wrap}
 .comp-sec{margin-top:8px;padding-top:7px;border-top:1px dashed var(--line)}.comp-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}
@@ -2274,7 +2275,7 @@ function renderDetail() {
   const canMoveCus = canMoveCusObj(o), moved = o.la0 != null && (o.la0 !== o.la || o.lo0 !== o.lo);
   const moveBtn = canMoveCus ? `<button class="btn ghost sm" data-act="pinset" data-k="cus" data-id="${o.id}" title="Kunden-Marker in der Nähe der Adresse verschieben">📍 Kunden-Position</button>${moved ? `<button class="btn ghost sm" data-act="cusreset" data-o="${o.id}" title="Zurück auf die Adresse">↩ Adresse</button>` : ''}` : '';
   const adminBar = (canEditCus || canMoveCus) ? `<div style="display:flex;gap:5px;margin-bottom:7px;flex-wrap:wrap">${canEditCus ? `<button class="btn ghost sm" data-act="editcus" data-o="${o.id}">Optionen / Bearbeiten</button>` : ''}${moveBtn}${isWarTab && me.role === 'admin' ? `<button class="btn sm" data-act="addwar" data-o="${o.id}">+ Wartung</button>` : ''}</div>` : '';
-  const teamBar = canChangeCusTeam(o) ? `<div class="tech-inline" style="margin:0 0 6px"><span>Team zuweisen:</span><select data-act="setcusteam" data-o="${o.id}">${teamOptionsHTML(o.team || '', me.role === 'admin' || !o.team)}</select></div>` : '';
+  const teamBar = ''; // Team nur noch unter Optionen / Bearbeiten
   const assignAllBar = (isWarTab && me && (me.role === 'admin' || (me.role === 'lead' && canEditCusObj(o))) && itemsOf(o).length) ? `<div class="tech-inline" style="margin:0 0 7px"><span>Ganzen Kunden (Wartung):</span><select data-act="setcustech" data-o="${o.id}"><option value="__pick__" selected>— Techniker wählen —</option><option value="">Nicht zugewiesen</option>${techList().map(u => `<option value="${u}">${esc(USERS[u].name)}${esc(absSuffix(u))} (${esc(techTeamBadge(u))})</option>`).join('')}</select></div>
 <div class="tech-inline" style="margin:-3px 0 7px"><button type="button" class="btn ghost sm cattech-plus" data-act="cattech" data-o="${o.id}" title="Techniker je Branche (BMA, EMA …) zuweisen">+</button><span style="font-size:12px;color:var(--mut)">${catTechSummary(o)}</span></div>` : '';
   const unassCol = (me && !isTechRole(me.role)) ? UNASS_COL : '#64748b', teamTag = o.team ? ` · <span style="color:${teamColor(o.team)};font-weight:700">${esc(teamName(o.team))}</span>` : '';
@@ -4343,8 +4344,28 @@ function addCItemRow(opts = {}) {
   selCat.onchange = () => { if (/^(Brandmelderzentrale|Einbruchmeldezentrale|Elektroakustische Anlage|Comfort-Leittechnik)\s+\d+$/.test(inpName.value.trim())) { const n2 = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s !== selCat && s.value === selCat.value).length + 1; inpName.value = (ZN[selCat.value] || selCat.value) + ' ' + n2; } };
   card.querySelector('.ci-iv').onchange = e => { if (!iid) card.querySelector('.ci-due').value = fmtDateInput(addMonths(Date.now(), parseInt(e.target.value, 10) || 3)); };
   card.querySelector('.ci-rm').onclick = () => { if (iid && istHours > 0 && !confirm('Auf diesem Vertrag sind bereits Stunden gebucht. Trotzdem entfernen?')) return; card.remove(); };
+  const head = document.createElement('button'); head.type = 'button'; head.className = 'ci-head'; card.prepend(head);
+  const title = () => { head.textContent = (card.classList.contains('closed') ? '▶ ' : '▼ ') + [selCat.value, inpName.value.trim(), card.querySelector('.ci-bldg').value.trim()].filter(Boolean).join(' · '); };
+  card.classList.toggle('closed', !!iid); title();
+  head.onclick = () => { card.classList.toggle('closed'); title(); };
+  card.addEventListener('input', title); card.addEventListener('change', title);
   $('#citems').appendChild(card); return card;
 }
+// Suchfeld über der Anlagenliste (Name, Gebäude, Nummern, Kategorie)
+const ciSearch = Object.assign(document.createElement('input'), { type:'search', className:'search-input', placeholder:'Anlage suchen: Name, Gebäude, Equipment-Nr. …', autocomplete:'off' });
+$('#citems').before(ciSearch);
+const ciFilter = () => { const words = ciSearch.value.toLowerCase().split(/\s+/).filter(Boolean);
+  $('#citems').querySelectorAll('.ci-card').forEach(card => {
+    const text = ['.ci-cat', '.ci-name', '.ci-bldg', '.ci-eq', '.ci-asset', '.ci-cno'].map(q => card.querySelector(q).value).join(' ').toLowerCase();
+    card.style.display = words.every(w => text.includes(w)) ? '' : 'none';
+  }); };
+ciSearch.oninput = ciFilter;
+// Enter im Suchfeld darf nichts speichern
+ciSearch.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
+// Neu hinzugefügte Anlage oder neu geöffnetes Fenster: Suche zurücksetzen
+new MutationObserver(() => { ciSearch.value = ''; ciFilter(); }).observe($('#citems'), { childList:true });
+// Bei einer Fehlermeldung alle Anlagen aufklappen, damit das betroffene Feld sichtbar ist
+new MutationObserver(() => { if ($('#cerr').textContent) { ciSearch.value = ''; ciFilter(); } if ($('#cerr').textContent) $('#citems').querySelectorAll('.ci-card.closed .ci-head').forEach(h => h.click()); }).observe($('#cerr'), { childList:true, characterData:true, subtree:true });
 function setCoordsForRegion(regKey) { const r = REGIONS[regKey]; if (!r) return; $('#cla').value = (r.center[0] + (Math.random()-0.5)*0.04).toFixed(4); $('#clo').value = (r.center[1] + (Math.random()-0.5)*0.04).toFixed(4); }
 function openCustomerModal(oid = null, jumpAddBma = false) {
   if (!me || (!isAdm() && !(me.role === 'lead' && oid && canEditCusObj(byId(oid))) && !(me.role === 'projektleiter' && !oid))) return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid || !isAdm(); cFailed = ''; cGeoAddr = oid && byId(oid) ? (byId(oid).a || '').trim() : '';
