@@ -932,6 +932,19 @@ function mergeRec(rem, loc, baseJson) {
   return out;
 }
 function keepBase(st) { try { localStorage.setItem(KEY + '_base', JSON.stringify(st)); } catch (e) {} return snapState(st); }
+// Änderung eines anderen Benutzers übernehmen, ohne eigene noch nicht gespeicherte Eingaben zu verlieren
+async function applyRemoteState(payload) {
+  let data = payload && payload.new && payload.new.data;
+  if (!data) { // über 1 MB liefert Realtime den Inhalt nicht mit: selbst nachladen
+    const r = await sb.from('app_state').select('data').eq('id', 'main').maybeSingle(); data = r.data && r.data.data;
+  }
+  if (!data) return;
+  let pending = false; try { pending = localStorage.getItem(KEY + '_pending') === '1'; } catch (e) {}
+  if (pending && _syncSnap) {
+    const merged = mergeState(JSON.parse(JSON.stringify(data)), JSON.parse(JSON.stringify(S)), _syncSnap);
+    _syncSnap = keepBase(data); S = merged; _snapSeq++; applyDepsFromState(); refresh(); save();
+  } else { S = data; _syncSnap = keepBase(S); _snapSeq++; applyDepsFromState(); refresh(); }
+}
 async function syncToSupabase() {
   for (let attempt = 0; attempt < 6; attempt++) {
     const { data: row, error: e1 } = await sb.from('app_state').select('data, updated_at').eq('id', 'main').maybeSingle();
@@ -1050,9 +1063,7 @@ function renderNotifModal() {
 function setupRealtime(uid) {
   if (!USE_SUPABASE || !sb) return;
   rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; onlineSet = new Set();
-  const chState = sb.channel('rt-app-state').on('postgres_changes', { event: '*', schema: 'public', table: 'app_state', filter: 'id=eq.main' }, payload => {
-    if (payload.new && payload.new.data) { S = payload.new.data; _syncSnap = keepBase(S); _snapSeq++; applyDepsFromState(); refresh(); }
-  }).subscribe();
+  const chState = sb.channel('rt-app-state').on('postgres_changes', { event: '*', schema: 'public', table: 'app_state', filter: 'id=eq.main' }, applyRemoteState).subscribe();
   const chProf = sb.channel('rt-profiles').on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
     await loadProfilesFromSupabase(); if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u });
     refresh(); if (!$('#usersmodal').hidden) renderUsersModal();
