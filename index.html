@@ -974,10 +974,10 @@ function paintHours(d) {
     if (p) (p.ent = p.ent || []).push(JSON.parse(JSON.stringify(r.e)));
   });
 }
-function swapState(next) { const d = hourDiff(), od = ordDiff(); S = next; paintOrders(od); paintHours(d); }
+function swapState(next) { const d = hourDiff(), od = dataDiff(); S = next; paintData(od); paintHours(d); }
 function stripEnt(st) {
   const c = JSON.parse(JSON.stringify(st));
-  Object.values(c.wart || {}).forEach(w => delete w.ent); delete c.ibs;
+  Object.values(c.wart || {}).forEach(w => delete w.ent); delete c.ibs; delete c.obj; delete c.items; delete c.wart;
   return c;
 }
 async function loadHours(d) {
@@ -1020,72 +1020,92 @@ async function syncHours() {
   if (rejected) { toast('Nicht gespeichert: ' + rejected); await loadHours({ up:[], del:[] }); refresh(); }
   return true;
 }
-// ---- IBS- und Störungsaufträge in eigener Tabelle „auftraege“ ----
-let SRVO = new Map(), _ordT = null;
-try { SRVO = new Map(JSON.parse(localStorage.getItem(KEY + '_ord') || '[]')); } catch (e) {}
-const keepOrd = () => { try { localStorage.setItem(KEY + '_ord', JSON.stringify([...SRVO])); } catch (e) {} };
+// ---- Kunden, Anlagen, Wartungen und Aufträge in eigenen Tabellen ----
 const bare = a => { const c = JSON.parse(JSON.stringify(a)); delete c.ent; return c; };
-const custKnown = a => (S.obj || []).some(o => o.id === a.o);
-function ordDiff() {
-  const loc = new Map((S.ibs || []).map(a => [a.id, bare(a)]));
-  return { up: [...loc].filter(([id, a]) => !SRVO.has(id) || stable(a) !== stable(SRVO.get(id))).map(([id, a]) => [id, a, SRVO.get(id)]),
-    del: [...SRVO].filter(([id, a]) => !loc.has(id) && custKnown(a)).map(x => x[0]) };
+const arrColl = (table, key, extra, guard) => ({ table, extra, guard: guard || (() => true),
+  get: () => new Map((S[key] || []).map(a => [a.id, bare(a)])), set: m => { S[key] = [...m.values()]; } });
+// Reihenfolge = Schreibreihenfolge (eine neue Anlage darf nie vor ihrer Wartung sichtbar sein)
+const COLLS = [
+  { table:'wartungen', extra: () => ({}), guard: () => true,
+    get: () => new Map(Object.entries(S.wart || {}).map(([id, w]) => [+id, bare(w)])), set: m => { S.wart = Object.fromEntries(m); } },
+  arrColl('anlagen', 'items', a => ({ kunde_id:a.o })),
+  arrColl('kunden', 'obj', () => ({})),
+  arrColl('auftraege', 'ibs', a => ({ kunde_id:a.o }), a => (S.obj || []).some(o => o.id === a.o))
+];
+let SRVD = {}, _datT = null;
+try { SRVD = Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(KEY + '_data') || '{}')).map(([t, v]) => [t, new Map(v)])); } catch (e) {}
+COLLS.forEach(c => { SRVD[c.table] = SRVD[c.table] || new Map(); });
+const keepData = () => { try { localStorage.setItem(KEY + '_data', JSON.stringify(Object.fromEntries(Object.entries(SRVD).map(([t, m]) => [t, [...m]])))); } catch (e) {} };
+function dataDiff() {
+  return COLLS.map(c => { const loc = c.get(), srv = SRVD[c.table];
+    return { up: [...loc].filter(([id, a]) => !srv.has(id) || stable(a) !== stable(srv.get(id))).map(([id, a]) => [id, a, srv.get(id)]),
+      del: [...srv].filter(([id, a]) => !loc.has(id) && c.guard(a)).map(x => x[0]) }; });
 }
-function paintOrders(d) {
-  const all = new Map([...SRVO].map(([id, a]) => [id, bare(a)]));
-  d.up.forEach(([id, a, base]) => { if (all.has(id)) all.set(id, mergeRec(all.get(id), a, base && JSON.stringify(base))); else if (!base) all.set(id, a); });
-  d.del.forEach(id => all.delete(id));
-  S.ibs = [...all.values()];
+function paintData(d) {
+  COLLS.forEach((c, i) => {
+    const all = new Map([...SRVD[c.table]].map(([id, a]) => [id, bare(a)]));
+    // ohne Basis gewinnt immer der Server (z. B. automatisch angelegte Wartung)
+    ((d[i] || {}).up || []).forEach(([id, a, base]) => { if (all.has(id)) { if (base) all.set(id, mergeRec(all.get(id), a, JSON.stringify(base))); } else if (!base) all.set(id, a); });
+    ((d[i] || {}).del || []).forEach(id => all.delete(id));
+    c.set(all);
+  });
 }
-async function loadOrders(d) {
-  const next = new Map();
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await sb.from('auftraege').select('id,data').order('id').range(from, from + 999);
-    if (error) { toast('Aufträge laden: ' + error.message); return false; }
-    data.forEach(x => next.set(x.id, x.data));
-    if (data.length < 1000) break;
+async function loadData(d) {
+  const next = {};
+  for (const c of [...COLLS].reverse()) {
+    const m = next[c.table] = new Map();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from(c.table).select('id,data').order('id').range(from, from + 999);
+      if (error) { toast('Daten laden: ' + error.message); return false; }
+      data.forEach(x => m.set(x.id, x.data));
+      if (data.length < 1000) break;
+    }
   }
-  const od = d || ordDiff(), hd = hourDiff(); SRVO = next; keepOrd(); paintOrders(od); paintHours(hd);
+  const dd = d || dataDiff(), hd = hourDiff(); SRVD = next; keepData(); paintData(dd); paintHours(hd);
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   return true;
 }
-function putLocal(id, merged, sent) {
-  const i = (S.ibs || []).findIndex(a => a.id === id); if (i < 0) return;
-  const ent = S.ibs[i].ent || [];
-  S.ibs[i] = Object.assign(mergeRec(merged, bare(S.ibs[i]), JSON.stringify(sent)), { ent });
-}
-async function syncOrders() {
-  const d = ordDiff(); let changed = false;
+async function syncData() {
+  const diff = dataDiff(); let changed = false;
   const fail = e => { toast('Sync-Fehler: ' + e.message); return false; };
-  for (const [id, a, base] of d.up) {
-    if (!base) {
-      const { error } = await sb.from('auftraege').insert({ id, kunde_id:a.o, data:a });
-      if (!error) { SRVO.set(id, a); keepOrd(); continue; }
-      if (error.code !== '23505') return fail(error);
+  const putLocal = (c, id, rec) => { const hd = hourDiff(), m = c.get(); if (rec) m.set(id, rec); else m.delete(id); c.set(m); paintHours(hd); changed = true; };
+  for (let i = 0; i < COLLS.length; i++) {
+    const c = COLLS[i], srv = SRVD[c.table];
+    for (const [id, a, base] of diff[i].up) {
+      if (!base) {
+        const { error } = await sb.from(c.table).insert(Object.assign({ id, data:a }, c.extra(a)));
+        if (!error) { srv.set(id, a); continue; }
+        if (error.code !== '23505') return fail(error);
+      }
+      let done = false;
+      for (let n = 0; n < 6 && !done; n++) {
+        const cur = await sb.from(c.table).select('data,version').eq('id', id).maybeSingle();
+        if (cur.error) return fail(cur.error);
+        if (!cur.data) { srv.delete(id); putLocal(c, id, null); toast('Der Datensatz wurde inzwischen gelöscht.'); done = true; break; }
+        if (!base) { srv.set(id, cur.data.data); putLocal(c, id, cur.data.data); done = true; break; }
+        const merged = mergeRec(cur.data.data, a, JSON.stringify(base));
+        const res = await sb.from(c.table).update(Object.assign({ data:merged, version:cur.data.version + 1 }, c.extra(merged))).eq('id', id).eq('version', cur.data.version).select('id');
+        if (res.error) return fail(res.error);
+        if (res.data.length) {
+          const now = c.get().get(id);
+          if (now) { const rec = mergeRec(merged, now, JSON.stringify(a)); if (stable(rec) !== stable(now)) putLocal(c, id, rec); }
+          srv.set(id, merged); done = true;
+        }
+      }
+      if (!done) return fail({ message:'Datensatz konnte nicht gespeichert werden.' });
     }
-    let done = false;
-    for (let n = 0; n < 6 && !done; n++) {
-      const cur = await sb.from('auftraege').select('data,version').eq('id', id).maybeSingle();
-      if (cur.error) return fail(cur.error);
-      if (!cur.data) { toast('Der Auftrag wurde inzwischen gelöscht.'); SRVO.delete(id); S.ibs = S.ibs.filter(x => x.id !== id); done = changed = true; break; }
-      const merged = mergeRec(cur.data.data, a, base && JSON.stringify(base));
-      const res = await sb.from('auftraege').update({ data:merged, kunde_id:merged.o, version:cur.data.version + 1 }).eq('id', id).eq('version', cur.data.version).select('id');
-      if (res.error) return fail(res.error);
-      if (res.data.length) { putLocal(id, merged, a); SRVO.set(id, merged); done = changed = true; }
+    for (const id of diff[i].del) {
+      const { error } = await sb.from(c.table).delete().eq('id', id);
+      if (error) return fail(error);
+      srv.delete(id);
     }
-    if (!done) return fail({ message:'Auftrag konnte nicht gespeichert werden.' });
-    keepOrd();
-  }
-  for (const id of d.del) {
-    const { error } = await sb.from('auftraege').delete().eq('id', id);
-    if (error) return fail(error);
-    SRVO.delete(id); keepOrd();
+    keepData();
   }
   if (changed) refresh();
   return true;
 }
 async function syncToSupabase() {
-  if (!(await syncOrders()) || !(await syncHours())) return false;
+  if (!(await syncData()) || !(await syncHours())) return false;
   for (let attempt = 0; attempt < 6; attempt++) {
     const { data: row, error: e1 } = await sb.from('app_state').select('data, updated_at').eq('id', 'main').maybeSingle();
     if (e1) { toast('Sync-Fehler: ' + e1.message); return false; }
@@ -1170,12 +1190,12 @@ async function loadAppStateFromSupabase() {
   let pending = false; try { pending = localStorage.getItem(KEY + '_pending') === '1'; } catch (e) {}
   if (data && data.data && pending) { // offline Erfasstes mit dem Serverstand zusammenführen
     const local = JSON.parse(localStorage.getItem(KEY) || 'null'), base = JSON.parse(localStorage.getItem(KEY + '_base') || 'null');
-    if (local && base) { S = local; const d = hourDiff(), od = ordDiff(); S = mergeState(data.data, stripEnt(local), snapState(base)); _syncSnap = keepBase(data.data); await loadOrders(od); await loadHours(d); applyDepsFromState(); setTimeout(() => save().then(() => toast('Offline erfasste Daten wurden übertragen.', true)), 1500); return; }
+    if (local && base) { S = local; const d = hourDiff(), od = dataDiff(); S = mergeState(data.data, stripEnt(local), snapState(base)); _syncSnap = keepBase(data.data); await loadData(od); await loadHours(d); applyDepsFromState(); setTimeout(() => save().then(() => toast('Offline erfasste Daten wurden übertragen.', true)), 1500); return; }
   }
   if (data && data.data) { S = data.data; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
   else { S = seed(); await sb.from('app_state').upsert({ id: 'main', data: S, updated_at: new Date().toISOString() }); }
   _syncSnap = keepBase(stripEnt(S)); _snapSeq++;
-  await loadOrders({ up:[], del:[] }); await loadHours({ up:[], del:[] });
+  await loadData([]); await loadHours({ up:[], del:[] });
   applyDepsFromState();
 }
 function updateUsersBtnBadge() {
@@ -1210,7 +1230,7 @@ function setupRealtime(uid) {
     refresh(); if (!$('#usersmodal').hidden) renderUsersModal();
   }).subscribe();
   rtChannels.push(chState, chProf);
-  rtChannels.push(sb.channel('rt-auftraege').on('postgres_changes', { event: '*', schema: 'public', table: 'auftraege' }, () => { clearTimeout(_ordT); _ordT = setTimeout(async () => { if (await loadOrders()) refresh(); }, 800); }).subscribe());
+  COLLS.forEach(c => rtChannels.push(sb.channel('rt-' + c.table).on('postgres_changes', { event: '*', schema: 'public', table: c.table }, () => { clearTimeout(_datT); _datT = setTimeout(async () => { if (await loadData()) refresh(); }, 800); }).subscribe()));
   rtChannels.push(sb.channel('rt-stunden').on('postgres_changes', { event: '*', schema: 'public', table: 'stunden' }, () => { clearTimeout(_hrsT); _hrsT = setTimeout(async () => { if (await loadHours()) refresh(); }, 800); }).subscribe());
   const myId = uid || (me && me.u);
   if (myId) {
