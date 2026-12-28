@@ -1309,8 +1309,8 @@ function snapshotCustomerAccess(oid) {
 }
 function pushNotif(to, kind, oid, itemId, title, sub, ibsId = null) {
   if (!to || !USERS[to] || (me && to === me.u)) return;
-  S.notifs = S.notifs || []; S.nseq = (S.nseq || 0) + 1;
-  S.notifs.unshift({ id: S.nseq, to, kind, oid, itemId: itemId || null, ibsId: ibsId || null, title, sub, ts: Date.now(), read: false });
+  S.notifs = S.notifs || []; 
+  S.notifs.unshift({ id: newEid(), to, kind, oid, itemId: itemId || null, ibsId: ibsId || null, title, sub, ts: Date.now(), read: false });
   if (S.notifs.length > 200) S.notifs.length = 200;
 }
 function markIbsChatNotifsRead(aid) {
@@ -1328,8 +1328,8 @@ function upsertIbsChatNotif(to, o, a, txt) {
     else { existing.read = false; existing.cnt = 1; existing.ts = Date.now(); existing.sub = `${o.n} · ${a.title} · ${isPrivateMail(me.email) ? roleAlias(me.role) : me.name}: ${txt.slice(0, 55)}`; }
     S.notifs = [existing].concat(S.notifs.filter(n => n !== existing));
   } else {
-    S.nseq = (S.nseq || 0) + 1;
-    S.notifs.unshift({ id: S.nseq, to, kind: 'ibs_chat', oid: o.id, itemId: null, ibsId: a.id, title: chatTitle, sub: `${o.n} · ${a.title} · ${isPrivateMail(me.email) ? roleAlias(me.role) : me.name}: ${txt.slice(0, 55)}`, ts: Date.now(), read: false, cnt: 1 });
+    
+    S.notifs.unshift({ id: newEid(), to, kind: 'ibs_chat', oid: o.id, itemId: null, ibsId: a.id, title: chatTitle, sub: `${o.n} · ${a.title} · ${isPrivateMail(me.email) ? roleAlias(me.role) : me.name}: ${txt.slice(0, 55)}`, ts: Date.now(), read: false, cnt: 1 });
     if (S.notifs.length > 200) S.notifs.length = 200;
   }
 }
@@ -3749,7 +3749,7 @@ $('#ibschatinput').addEventListener('keydown', e => {
 function sendIbsChatMsg() {
   const inp = $('#ibschatinput'), txt = inp.value.trim(); if (!txt || !me || !ibsChatId) return;
   const a = (S.ibs || []).find(v => v.id === ibsChatId), o = a && byId(a.o); if (!a || !o) return;
-  a.chat = a.chat || []; S.ibcseq = (S.ibcseq || 0) + 1; a.chat.push({ id: S.ibcseq, who: me.u, ts: Date.now(), text: txt });
+  a.chat = a.chat || []; a.chat.push({ id: newEid(), who: me.u, ts: Date.now(), text: txt });
   const recipients = new Set(), low = txt.toLowerCase(), pickedLabels = new Set();
   activeChatMentions.forEach(m => { if (m.uid && m.uid !== me.u && low.includes(m.label.toLowerCase())) { recipients.add(m.uid); pickedLabels.add(m.label.toLowerCase()); } });
   const regex = /@([A-Za-zÄÖÜäöüß0-9_.-]+(?:\s+[A-Za-zÄÖÜäöüß0-9_.-]+)?)/g; let match;
@@ -4053,7 +4053,7 @@ $('#ibssave').onclick = async () => {
     const la = parseFloat($('#nkla').value), lo = parseFloat($('#nklo').value);
     if (!Number.isFinite(la) || !Number.isFinite(lo)) { er.textContent = 'Bitte gültige Koordinaten eingeben.'; return; }
     const team = $('#nkteam').value || '';
-    S.obj = S.obj || []; S.oseq = Math.max(1000 + (S.oseq || 0), ...S.obj.map(v => v.id)) - 1000 + 1; const nid = 1000 + S.oseq;
+    S.obj = S.obj || []; const nid = newEid();
     const nkc = cusContact('nk'); S.obj.push({ id:nid, n:nkName, a:nkAddr, la, lo, eq:'', vnr:nkc.vnr, tel:nkc.tel, email:nkc.email, kontakt:nkc.kontakt, region: team ? teamRegion(team) : $('#nkreg').value, team, unassigned:true, cs:[], pl: me.u });
     syncObj(); o = byId(nid); ibsCtx = nid;
     emitCustomerNotifs(nid, { prevTeam:'', prevLeads:new Set(), prevTechItems:new Map() });
@@ -4342,12 +4342,12 @@ $('#csave').onclick = async () => {
     parsedItems.forEach(p => {
       const fields = { cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, ord:p.ord, soll:p.soll, interval:p.interval, repl:p.repl };
       if (p.iid) { const sIdx = S.items.findIndex(x => x.id === p.iid); if (sIdx >= 0) S.items[sIdx] = Object.assign({}, S.items[sIdx], fields); else S.itemEdits[p.iid] = fields; const w = S.wart[p.iid] = S.wart[p.iid] || { due:p.due, ent:[] }, oldDue = w.due; if (oldDue !== p.due) { (w.ent || []).forEach(e => { if (e.pd === oldDue) e.pd = p.due; }); w.due = p.due; } if (w.soll != null) w.soll = p.soll; w.repl = p.repl; if (p.tech) w.tech = p.tech; else delete w.tech; }
-      else { const nid = ++S.iseq; S.items.push(Object.assign({ id:nid, o:targetOid }, fields)); S.wart[nid] = { due:p.due, ent:[], repl:p.repl, tech:p.tech || '' }; }
+      else { const nid = newEid(); S.items.push(Object.assign({ id:nid, o:targetOid }, fields)); S.wart[nid] = { due:p.due, ent:[], repl:p.repl, tech:p.tech || '' }; }
     });
   } else {
-    S.oseq = Math.max(1000 + (S.oseq || 0), ...S.obj.map(o => o.id)) - 1000 + 1; targetOid = 1000 + S.oseq;
+    targetOid = newEid();
     const cc2 = cusContact('c'); S.obj.push({ id:targetOid, n, a, la, lo, eq:firstEq, vnr:cc2.vnr, tel:cc2.tel, email:cc2.email, kontakt:cc2.kontakt, region, team, unassigned:!anyExplicitTech, cs, pl: me.u });
-    parsedItems.forEach(p => { const nid = ++S.iseq; S.items.push({ id:nid, o:targetOid, cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, ord:p.ord, soll:p.soll, interval:p.interval, repl:p.repl }); S.wart[nid] = { due:p.due, ent:[], repl:p.repl, tech:p.tech || '' }; });
+    parsedItems.forEach(p => { const nid = newEid(); S.items.push({ id:nid, o:targetOid, cat:p.cat, bldg:p.bldg, name:p.name, contractNo:p.contractNo, eq:p.eq, asset:p.asset, email:p.email, tel:p.tel, ord:p.ord, soll:p.soll, interval:p.interval, repl:p.repl }); S.wart[nid] = { due:p.due, ent:[], repl:p.repl, tech:p.tech || '' }; });
   }
   emitCustomerNotifs(targetOid, snap);
   save(); syncObj(); $('#cmodal').hidden = true; focus(targetOid, null, 'war'); toast((editCustId ? 'Änderungen gespeichert: „' : 'Kunde angelegt: „') + n + '“ (' + parsedItems.length + ' Verträge).', true);
