@@ -335,6 +335,21 @@ button.prio::before{content:'⚠ '}
 #list .user-node.selc.selr > .user-hd{background:#f4aaa0;color:#4a0d09}
 #list .user-node.selc.selr > .user-hd .uname{color:#4a0d09}
 #list .user-node.selc.selr > .user-hd .ustat{color:#7a150f!important}
+#menubtn{display:none}
+@media (max-width:700px){
+  header{gap:6px;padding:6px 8px;row-gap:6px}
+  #menubtn{display:inline-block;min-width:44px;font-size:18px;margin-left:auto}
+  header:not(.m-open) #donebtn, header:not(.m-open) #settingsbtn, header:not(.m-open) #calbtn, header:not(.m-open) #syncbtn, header:not(.m-open) #out, header:not(.m-open) #usersbtn, header:not(.m-open) #newcusbtn{display:none}
+  header.m-open .who{display:block;width:100%;order:9}
+  header .btn{min-height:36px}
+  header .slogo{zoom:.72}
+  header .slogo span{display:none}
+  header #daybtn{padding-left:8px;padding-right:8px}
+  header > .sp{display:none}
+  #detail{position:fixed;inset:0;left:0;top:0;width:100%;max-height:100%;border:0;border-radius:0;z-index:19;box-sizing:border-box;padding:12px 10px 40px}
+  #detail .x, #detail [data-act="close"]{min-width:40px;min-height:40px}
+  body.placing #detail{display:none}
+}
 </style>
 </head>
 <body>
@@ -407,6 +422,7 @@ button.prio::before{content:'⚠ '}
 <header>
 <div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div><div class="sp"></div><span class="who" id="who"></span>
 <button type="button" class="btn ghost sm" id="daybtn">☀ Mein Tag</button>
+<button type="button" class="btn ghost sm" id="menubtn" aria-label="Menü" aria-expanded="false">☰</button>
 <button type="button" class="btn ghost sm" id="donebtn" title="Meine abgeschlossenen Aufträge">✓ Erledigt</button>
 <button type="button" class="btn ghost sm bell-btn" id="dmbtn" hidden title="Nachrichten">💬<span class="pill-cnt" id="dmcnt" hidden>0</span></button>
 <button type="button" class="btn ghost sm bell-btn" id="notifbtn" hidden title="Benachrichtigungen">🔔<span class="pill-cnt" id="notifcnt" hidden>0</span></button>
@@ -1451,9 +1467,9 @@ function pinTarget(k, id) {
   const x = ALLI.find(v => v.id === id), o = x && byId(x.o); if (!o) return null;
   return { rec: (S.wart[x.id] = S.wart[x.id] || { due: addMonths(Date.now(), iiv(x)), ent: [] }), o, label: x.cat + ' · ' + x.name };
 }
-function stopPlacing() { placing = null; if (placeRing) { lmap.removeLayer(placeRing); placeRing = null; } if (placeGhost) { lmap.removeLayer(placeGhost); placeGhost = null; } if (placeLine) { lmap.removeLayer(placeLine); placeLine = null; } $('#placebar').hidden = true; document.body.classList.remove('placing'); lmap.getContainer().classList.remove('placing'); drawPins(); }
+function stopPlacing() { document.body.classList.remove('placing'); placing = null; if (placeRing) { lmap.removeLayer(placeRing); placeRing = null; } if (placeGhost) { lmap.removeLayer(placeGhost); placeGhost = null; } if (placeLine) { lmap.removeLayer(placeLine); placeLine = null; } $('#placebar').hidden = true; document.body.classList.remove('placing'); lmap.getContainer().classList.remove('placing'); drawPins(); }
 function startPlacing(k, id) {
-  const t = pinTarget(k, id); if (!t) return; if (k === 'cus' && !canMoveCusObj(t.o)) return; stopPlacing(); placing = { k, id, o: t.o, rec: t.rec };
+  const t = pinTarget(k, id); if (!t) return; if (k === 'cus' && !canMoveCusObj(t.o)) return; stopPlacing(); document.body.classList.add('placing'); placing = { k, id, o: t.o, rec: t.rec };
   if (k === 'cus') { placeRing = L.circle([t.o.la0 != null ? t.o.la0 : t.o.la, t.o.lo0 != null ? t.o.lo0 : t.o.lo], { radius: MOVE_MAX_M, color: PIN_COL, weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(lmap); }
   $('#placetxt').textContent = 'Position festlegen: ' + t.label + ' – auf die Karte klicken' + (k === 'cus' ? ' (max. ' + (MOVE_MAX_M / 1000) + ' km von der Adresse)' : ''); $('#placebar').hidden = false; document.body.classList.add('placing'); lmap.getContainer().classList.add('placing');
   lmap.setView([t.o.la, t.o.lo], k === 'cus' ? 15 : Math.max(lmap.getZoom(), 17)); drawPins();
@@ -3360,6 +3376,10 @@ forceTimeoutLogout = async () => { await beforeLogout(false); await timeoutLogou
   const idle = Date.now() - t.ts;
   if (idle >= SESSION_MAX_MS) { e.stopPropagation(); e.preventDefault(); forceTimeoutLogout(); } else if (idle > 60000) setLoginTs(me.u);
 }, true));
+// Handy: seltene Knöpfe der Kopfzeile im Menü ☰
+const setMenu = open => { document.querySelector('header').classList.toggle('m-open', open); $('#menubtn').setAttribute('aria-expanded', String(open)); };
+$('#menubtn').onclick = () => setMenu(!document.querySelector('header').classList.contains('m-open'));
+document.querySelector('header').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id !== 'menubtn') setMenu(false); });
 function netBar() {
   let b = $('#netbar');
   if (!b) { b = document.createElement('div'); b.id = 'netbar'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:64px;margin:auto;max-width:460px;z-index:10003;background:#7c2d12;color:#fff;border-radius:10px;padding:8px 12px;font:600 13px system-ui;text-align:center;pointer-events:none'; b.textContent = 'Offline – Stunden werden auf diesem Gerät gespeichert und später übertragen. Chat und Dateien brauchen Netz.'; document.body.appendChild(b); }
