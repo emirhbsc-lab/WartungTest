@@ -1838,7 +1838,8 @@ function viewTeamMembers(includeAllTeams = false) {
 }
 function memberMatches(u, q) {
   if (!q) return true; const usr = USERS[u], m = userMeta(u);
-  return [usr.name, usr.email, m.gid, m.tel, userPositionLabel(u), memberTeamBadge(u), techSpecLabel(u), teamFull(usr.team)].filter(Boolean).join(' ').toLowerCase().includes(q);
+  const mail = q.includes('@') ? usr.email : String(usr.email || '').split('@')[0];
+  return [usr.name, mail, m.gid, m.tel, userPositionLabel(u), memberTeamBadge(u), techSpecLabel(u), teamFull(usr.team)].filter(Boolean).join(' ').toLowerCase().includes(q);
 }
 function techContactHTML(u) {
   const usr = USERS[u], m = userMeta(u), row = (l, v) => `<div class="kv"><span>${l}:</span> ${v}</div>`, dash = '<span style="color:var(--mut)">–</span>';
