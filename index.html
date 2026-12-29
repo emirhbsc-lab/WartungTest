@@ -1684,35 +1684,40 @@ function markerState(o) {
   return { mode: 'full', color: WCOL[wst] || WCOL.normal, blink: wst === 'over' ? 'blink' : wst === 'urg' ? 'blink-slow' : '' };
 }
 function iconFor(o) {
-  const { mode: mkMode, color, blink } = markerState(o);
+  const { mode: mkMode, color, blink } = tabState(o);
   const cls = 'dot' + (mkMode === 'dim' ? ' dim' : mkMode === 'faded' ? ' faded' : '') + (sel === o.id ? ' sel' : '') + (blink ? ' ' + blink : '');
   return L.divIcon({ className:'', iconSize:[18,18], iconAnchor:[9,9], html:`<div class="${cls}" style="--c:${color}"></div>` });
 }
 const markers = new Map(), lblText = o => o.n.replace('Siemens AG, ', 'Siemens ');
-// Karte zeigt nur Kunden des gewählten Bereichs (IBS bzw. Wartung/Störung)
-function onMapTab(o) {
-  if (sel === o.id) return true;
-  const open = kind => ibsOfObj(o.id).some(a => kindOf(a) === kind && !isIbsDoneStatus(a.status) && !ibnHidden(a));
-  if (mode !== 'war') return open('ibs');
-  const its = itemsOf(o);
-  return open('stoerung') || (its.length > 0 && (!seesAllIbs() || isDeputyCustomer(o) || its.some(x => itemTech(x) === me.u)));
+// Karte: alle Kunden. Ohne Einträge im Tab grau, fremde 35 %, eigene voll
+function tabInfo(o) {
+  const war = mode === 'war', its = war ? itemsOf(o) : [];
+  const ords = ibsOfObj(o.id).filter(a => kindOf(a) === (war ? 'stoerung' : 'ibs') && !isIbsDoneStatus(a.status));
+  const has = its.length > 0 || ords.length > 0;
+  const mine = !me || me.role === 'admin' || (isTechRole(me.role)
+    ? (war && (isDeputyCustomer(o) || its.some(x => itemTech(x) === me.u))) || ords.some(a => ibsMembers(a).includes(me.u) || isDeputyIbs(a) || (a.ent || []).some(e => e.who === me.u))
+    : myTeams().includes(o.team));
+  return { has, mine, its, ords };
+}
+function tabState(o) {
+  const t = tabInfo(o);
+  if (!t.has) return { mode: 'full', color: '#9ca3af', blink: '' };
+  const st = markerState(o);
+  if (t.mine && st.mode !== 'dim') return { mode: 'full', color: st.color, blink: st.blink };
+  const color = t.ords.length ? ibsStatusForList(t.ords).color : (WCOL[worstState(t.its.map(istate)) || 'normal'] || WCOL.normal);
+  return { mode: 'full', color, blink: '' };
 }
 function drawMap() {
   const seen = new Set(); _actCache = null;
   const mapFlt = !!(me && !isTechRole(me.role) && fltActive());
   OBJ.forEach(o => {
-    if ((mapFlt && !custPassesFilter(o)) || !onMapTab(o)) return;
-    seen.add(o.id); const st = markerState(o), sig = [st.mode, st.color, st.blink, sel === o.id, o.la, o.lo, o.n].join('|'); let r = markers.get(o.id);
+    if (mapFlt && !custPassesFilter(o)) return;
+    seen.add(o.id); const st = tabState(o), sig = [st.mode, st.color, st.blink, sel === o.id, o.la, o.lo, o.n].join('|'); let r = markers.get(o.id);
     if (!r) { const m = L.marker([o.la, o.lo], { icon: iconFor(o), keyboard:false }).on('click', () => focus(o.id)).bindTooltip(esc(lblText(o)), { permanent:true, interactive:true, direction:'right', offset:[10,0], className:'lbl' }).addTo(layer); r = { m, sig:'' }; markers.set(o.id, r); }
     if (r.sig !== sig) { r.m.setIcon(iconFor(o)); r.m.setLatLng([o.la, o.lo]); r.m.setTooltipContent(esc(lblText(o))); r.m.setZIndexOffset(sel === o.id ? 1000 : st.mode === 'full' ? 500 : st.mode === 'faded' ? 200 : 0); r.sig = sig; }
   });
   markers.forEach((r, id) => { if (!seen.has(id)) { layer.removeLayer(r.m); markers.delete(id); } });
-  const mineOnly = !!(me && isTechLike(me)), mine = new Set();
-  if (mineOnly) {
-    ALLI.forEach(x => { if (itemTech(x) === me.u) mine.add(x.o); });
-    (S.ibs || []).forEach(a => { if (!isIbsDoneStatus(a.status) && ibsMembers(a).includes(me.u)) mine.add(a.o); });
-  }
-  markers.forEach((r, id) => { const v = !mineOnly || mine.has(id) || sel === id ? 1 : (baseMode === 'street' ? 0.6 : 0.25), t = r.m.getTooltip(); r.m.setOpacity(v); if (t) t.setOpacity(v === 1 ? 0.9 : v); });
+  markers.forEach((r, id) => { const o = byId(id), i = o && tabInfo(o), v = !i || !i.has || i.mine || sel === id ? 1 : 0.35, t = r.m.getTooltip(); r.m.setOpacity(v); if (t) t.setOpacity(v === 1 ? 0.9 : v); });
   updateZoomClasses(); if (typeof drawPins === 'function') drawPins();
 }
 // Mobitel: dodir na točku ili ime kupca otvara ga izravno, i kad preglednik/Leaflet ne prijavi klik
