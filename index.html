@@ -3993,7 +3993,7 @@ function currentMentionCandidates() {
   if (!ibsChatId) return []; const a = (S.ibs || []).find(v => v.id === ibsChatId); if (!a) return [];
   const inp = $('#ibschatinput'), pos = inp.selectionStart != null ? inp.selectionStart : inp.value.length, before = inp.value.slice(0, pos), m = /(?:^|\s)@([^\s@]*)$/.exec(before);
   if (!m) return null;
-  const q = m[1].toLowerCase(), pool = ibsAllParticipants(a).filter(u => !isGhost(u) && (!me || u !== me.u)).sort(compareUsersByTeamAndTitle);
+  const q = m[1].toLowerCase(), part = ibsAllParticipants(a), pool = Array.from(new Set(part.slice().sort(compareUsersByTeamAndTitle).concat(ibsAllSelectableUsers()))).filter(u => !isGhost(u) && (!me || u !== me.u));
   return { query: m[1], start: pos - m[1].length - 1, end: pos, list: pool.filter(u => !q || tnm(u).toLowerCase().includes(q) || userPositionLabel(u).toLowerCase().includes(q)) };
 }
 function hideMentionMenu() { const el = $('#ibschatmention'); if (el) { el.hidden = true; el.innerHTML = ''; } mentionSelIdx = 0; }
@@ -4032,7 +4032,7 @@ function sendIbsChatMsg() {
   const regex = /@([A-Za-zÄÖÜäöüß0-9_.-]+(?:\s+[A-Za-zÄÖÜäöüß0-9_.-]+)?)/g; let match;
   while ((match = regex.exec(txt)) !== null) {
     const token = match[1].trim().toLowerCase(); if (!token || pickedLabels.has('@' + token)) continue;
-    const pool = ibsAllParticipants(a).filter(u => u !== me.u), exactFull = pool.filter(u => tnm(u).toLowerCase() === token);
+    const pool = ibsAllParticipants(a).filter(u => u !== me.u), exactFull = ibsAllSelectableUsers().filter(u => u !== me.u && tnm(u).toLowerCase() === token);
     (exactFull.length ? exactFull : pool.filter(u => tnm(u).toLowerCase().split(/\s+/)[0] === token)).forEach(u => recipients.add(u));
   }
   recipients.forEach(to => upsertIbsChatNotif(to, o, a, txt));
