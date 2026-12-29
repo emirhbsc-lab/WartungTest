@@ -1329,7 +1329,7 @@ function renderNotifModal() {
 }
 function setupRealtime(uid) {
   if (!USE_SUPABASE || !sb) return;
-  rtChannels.forEach(c => sb.removeChannel(c)); rtChannels = []; onlineSet = new Set();
+  const keep = DM.chs || []; rtChannels.filter(c => !keep.includes(c)).forEach(c => sb.removeChannel(c)); rtChannels = keep.slice(); onlineSet = new Set(); // Chat-Kanäle bleiben nach Netzausfall bestehen
   const chState = sb.channel('rt-app-state').on('postgres_changes', { event: '*', schema: 'public', table: 'app_state', filter: 'id=eq.main' }, applyRemoteState).subscribe();
   const chProf = sb.channel('rt-profiles').on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
     await loadProfilesFromSupabase(); if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u });
@@ -1506,7 +1506,7 @@ function pushNotif(to, kind, oid, itemId, title, sub, ibsId = null) {
   if (!to || !USERS[to] || (me && to === me.u)) return;
   S.notifs = S.notifs || []; 
   S.notifs.unshift({ id: newEid(), to, kind, oid, itemId: itemId || null, ibsId: ibsId || null, title, sub, ts: Date.now(), read: false });
-  if (S.notifs.length > 200) S.notifs.length = 200;
+  if (S.notifs.length > 600) S.notifs.length = 600;
 }
 function markIbsChatNotifsRead(aid) {
   if (!me || !aid || !S.notifs) return false; let changed = false;
@@ -1525,7 +1525,7 @@ function upsertIbsChatNotif(to, o, a, txt) {
   } else {
     
     S.notifs.unshift({ id: newEid(), to, kind: 'ibs_chat', oid: o.id, itemId: null, ibsId: a.id, title: chatTitle, sub: `${o.n} · ${a.title} · ${isPrivateMail(me.email) ? roleAlias(me.role) : me.name}: ${txt.slice(0, 55)}`, ts: Date.now(), read: false, cnt: 1 });
-    if (S.notifs.length > 200) S.notifs.length = 200;
+    if (S.notifs.length > 600) S.notifs.length = 600;
   }
 }
 function emitCustomerNotifs(oid, snap) {
