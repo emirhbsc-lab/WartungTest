@@ -1001,7 +1001,7 @@ function paintHours(d) {
 function swapState(next) { const d = hourDiff(), od = dataDiff(); S = next; paintData(od); paintHours(d); }
 function stripEnt(st) {
   const c = JSON.parse(JSON.stringify(st));
-  Object.values(c.wart || {}).forEach(w => delete w.ent); delete c.ibs; delete c.obj; delete c.items; delete c.wart;
+  Object.values(c.wart || {}).forEach(w => delete w.ent); delete c.ibs; delete c.obj; delete c.items; delete c.wart; delete c.notifs;
   return c;
 }
 async function loadHours(d) {
@@ -1054,7 +1054,8 @@ const COLLS = [
     get: () => new Map(Object.entries(S.wart || {}).map(([id, w]) => [+id, bare(w)])), set: m => { S.wart = Object.fromEntries(m); } },
   arrColl('anlagen', 'items', a => ({ kunde_id:a.o })),
   arrColl('kunden', 'obj', () => ({})),
-  arrColl('auftraege', 'ibs', a => ({ kunde_id:a.o }), a => (S.obj || []).some(o => o.id === a.o))
+  arrColl('auftraege', 'ibs', a => ({ kunde_id:a.o }), a => (S.obj || []).some(o => o.id === a.o)),
+  arrColl('notifications', 'notifs', () => ({}))
 ];
 let SRVD = {}, _datT = null;
 try { SRVD = Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(KEY + '_data') || '{}')).map(([t, v]) => [t, new Map(v)])); } catch (e) {}
@@ -1105,7 +1106,7 @@ async function syncData() {
       for (let n = 0; n < 6 && !done; n++) {
         const cur = await sb.from(c.table).select('data,version').eq('id', id).maybeSingle();
         if (cur.error) return fail(cur.error);
-        if (!cur.data) { srv.delete(id); putLocal(c, id, null); toast('Der Datensatz wurde inzwischen gelöscht.'); done = true; break; }
+        if (!cur.data) { srv.delete(id); putLocal(c, id, null); if (c.table !== 'notifications') toast('Der Datensatz wurde inzwischen gelöscht.'); done = true; break; }
         if (!base) { srv.set(id, cur.data.data); putLocal(c, id, cur.data.data); done = true; break; }
         const merged = mergeRec(cur.data.data, a, JSON.stringify(base));
         const res = await sb.from(c.table).update(Object.assign({ data:merged, version:cur.data.version + 1 }, c.extra(merged))).eq('id', id).eq('version', cur.data.version).select('id');
@@ -1144,7 +1145,7 @@ async function flushChanges() {
   const got = [];
   try {
     // gleiche Lesereihenfolge wie loadData, Stunden zuletzt
-    for (const t of ['auftraege', 'kunden', 'anlagen', 'wartungen', 'stunden']) {
+    for (const t of ['auftraege', 'kunden', 'anlagen', 'wartungen', 'notifications', 'stunden']) {
       const ids = [...(take.get(t) || [])];
       for (let i = 0; i < ids.length; i += 100) {
         const part = ids.slice(i, i + 100);
@@ -1336,7 +1337,7 @@ function setupRealtime(uid) {
     refresh(); if (!$('#usersmodal').hidden) renderUsersModal();
   }).subscribe();
   rtChannels.push(chState, chProf);
-  ['auftraege', 'kunden', 'anlagen', 'wartungen', 'stunden'].forEach(t => rtChannels.push(sb.channel('rt-' + t).on('postgres_changes', { event: '*', schema: 'public', table: t }, p => queueChange(t, p)).subscribe()));
+  ['auftraege', 'kunden', 'anlagen', 'wartungen', 'notifications', 'stunden'].forEach(t => rtChannels.push(sb.channel('rt-' + t).on('postgres_changes', { event: '*', schema: 'public', table: t }, p => queueChange(t, p)).subscribe()));
   const myId = uid || (me && me.u);
   if (myId) {
     const chOn = sb.channel('online-users', { config: { presence: { key: String(myId) } } });
@@ -1502,11 +1503,13 @@ function snapshotCustomerAccess(oid) {
   if (o) itemsOf(o).forEach(x => { const t = itemTech(x); if (!t) return; if (!prevTechItems.has(t)) prevTechItems.set(t, new Set()); prevTechItems.get(t).add(x.id); });
   return { prevTeam, prevLeads, prevTechItems };
 }
+// höchstens 50 Meldungen je Empfänger, die neuesten bleiben
+function trimNotifs() { const n = {}; S.notifs = S.notifs.slice().sort((a, b) => b.ts - a.ts).filter(x => (n[x.to] = (n[x.to] || 0) + 1) <= 50); }
 function pushNotif(to, kind, oid, itemId, title, sub, ibsId = null) {
   if (!to || !USERS[to] || (me && to === me.u)) return;
   S.notifs = S.notifs || []; 
   S.notifs.unshift({ id: newEid(), to, kind, oid, itemId: itemId || null, ibsId: ibsId || null, title, sub, ts: Date.now(), read: false });
-  if (S.notifs.length > 600) S.notifs.length = 600;
+  trimNotifs();
 }
 function markIbsChatNotifsRead(aid) {
   if (!me || !aid || !S.notifs) return false; let changed = false;
@@ -1525,7 +1528,7 @@ function upsertIbsChatNotif(to, o, a, txt) {
   } else {
     
     S.notifs.unshift({ id: newEid(), to, kind: 'ibs_chat', oid: o.id, itemId: null, ibsId: a.id, title: chatTitle, sub: `${o.n} · ${a.title} · ${isPrivateMail(me.email) ? roleAlias(me.role) : me.name}: ${txt.slice(0, 55)}`, ts: Date.now(), read: false, cnt: 1 });
-    if (S.notifs.length > 600) S.notifs.length = 600;
+    trimNotifs();
   }
 }
 function emitCustomerNotifs(oid, snap) {
