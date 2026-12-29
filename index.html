@@ -652,7 +652,7 @@ button.prio::before{content:'⚠ '}
 <div class="two" hidden><div><label for="cla">Breitengrad (Lat)</label><input id="cla" type="number" step="0.0001"></div><div><label for="clo">Längengrad (Lon)</label><input id="clo" type="number" step="0.0001"></div></div>
 <div class="three"><div><label for="ctel">Telefon (optional)</label><input id="ctel" type="tel" placeholder="+49 40 …"></div><div><label for="cmail">E-Mail (optional)</label><input id="cmail" type="email" placeholder="kunde@firma.de"></div><div><label for="ceq">Wartungsvertrag-Nr. (Hauptvertrag)</label><input id="ceq" placeholder="z. B. 0000697575"></div></div>
 <label for="ckon">Ansprechpartner (optional)</label><input id="ckon" placeholder="Name des Ansprechpartners">
-<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label style="margin:0;font-weight:700;color:var(--ink)">Wartungsverträge / Anlagen *</label><div class="add-bar"><button type="button" class="btn ghost sm" data-addcat="BMA">+ BMA</button><button type="button" class="btn ghost sm" data-addcat="EMA">+ EMA</button><button type="button" class="btn ghost sm" data-addcat="ELA">+ ELA</button><button type="button" class="btn ghost sm" data-addcat="Comfort">+ Comfort</button></div></div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label style="margin:0;font-weight:700;color:var(--ink)">Wartungsverträge / Anlagen *</label><div class="add-bar"><button type="button" class="btn ghost sm" data-addcat="BMA">+ BMA</button><button type="button" class="btn ghost sm" data-addcat="EMA">+ EMA</button><button type="button" class="btn ghost sm" data-addcat="ELA">+ ELA</button><button type="button" class="btn ghost sm" data-addcat="Comfort">+ Comfort</button><button type="button" class="btn ghost sm" id="caddown" title="Andere Wartung hinzufügen" aria-label="Andere Wartung hinzufügen">+</button></div></div>
 <div class="ci-wrap" id="citems"></div><div class="err" id="cerr"></div>
 <div class="btns"><button class="btn danger" id="cdel" hidden style="margin-right:auto">Kunde löschen</button><button class="btn ghost" id="ccancel">Abbrechen</button><button class="btn ok" id="csave">Speichern</button></div>
 </div></div>
@@ -1417,7 +1417,7 @@ function replState(c) { if (!c || !c.next) return 'ok'; const days = (c.next - D
 function hasUrgentRepl(x) { return irepls(x).some(c => replState(c) !== 'ok'); }
 
 function techShortSpec(u) { const usr = USERS[u]; if (!usr || !isTechRole(usr.role)) return ''; const sp = Array.isArray(usr.spec) ? usr.spec.filter(s => CAT_ORDER.includes(s)) : []; const base = usr.role === 'inbetriebsetzer' ? 'Inbetriebsetzer' : 'Servicetechniker'; return sp.length ? sp.join('/') : base; }
-function techCoversCat(u, cat) { const usr = USERS[u]; if (!usr) return true; const sp = Array.isArray(usr.spec) ? usr.spec.filter(c => CAT_ORDER.includes(c)) : []; return !sp.length || sp.includes(cat); }
+function techCoversCat(u, cat) { const usr = USERS[u]; if (!usr) return true; const sp = Array.isArray(usr.spec) ? usr.spec.filter(c => CAT_ORDER.includes(c)) : []; return !sp.length || !CAT_ORDER.includes(cat) || sp.includes(cat); }
 function techSpecLabel(u) { const usr = USERS[u]; if (!usr || !isTechRole(usr.role)) return ''; const sp = Array.isArray(usr.spec) ? usr.spec.filter(s => CAT_ORDER.includes(s)) : []; const base = usr.role === 'inbetriebsetzer' ? 'Inbetriebsetzer' : 'Servicetechniker'; return !sp.length ? base : (base + ' · ' + sp.join('/')); }
 function userPositionLabel(u) {
   if (USERS[u] && USERS[u].hidden) return '';
@@ -1564,12 +1564,12 @@ const plLimited = () => !!me && ((me.role === 'projektleiter' && !plShowAll && !
 function inMyScopeUser(u) { if (!me || !USERS[u]) return true; if (u === me.u || isApm()) return true; const mt = myTeams(); return mt.length ? mt.includes(USERS[u].team) : myRegions().indexOf(USERS[u].region) >= 0; }
 function catTechState(o, cat) { const its = itemsOf(o).filter(x => x.cat === cat), techs = Array.from(new Set(its.map(x => itemTech(x) || ''))); return { n: its.length, cur: techs.length === 1 ? techs[0] : '__mixed__' }; }
 function catTechSummary(o) {
-  const cats = CAT_ORDER.filter(c => itemsOf(o).some(x => x.cat === c));
+  const cats = warCatsOf(o);
   return cats.map(c => { const st = catTechState(o, c); return '<b>' + esc(c) + '</b>: ' + (st.cur === '__mixed__' ? 'gemischt' : st.cur ? esc(tnm(st.cur)) : 'offen'); }).join(' · ');
 }
 function openCatTechModal(oid) {
   const o = byId(oid); if (!o || !me || (me.role !== 'admin' && !(me.role === 'lead' && canEditCusObj(o)))) return;
-  const cats = CAT_ORDER.filter(c => itemsOf(o).some(x => x.cat === c)); if (!cats.length) return;
+  const cats = warCatsOf(o); if (!cats.length) return;
   $('#ctcust').textContent = o.n + ' · ' + o.a; $('#ctmodal').dataset.o = oid;
   $('#ctrows').innerHTML = cats.map(c => { const st = catTechState(o, c), cands = techList().filter(u => techCoversCat(u, c)), cur = st.cur;
     return `<div class="ct-row"><div class="ct-cat"><b>${esc(c)}</b><span>${st.n} Wartung${st.n === 1 ? '' : 'en'}</span></div><select class="ct-sel" data-cat="${esc(c)}">${cur === '__mixed__' ? '<option value="__keep__" selected>— gemischt (unverändert) —</option>' : ''}<option value=""${cur === '' ? ' selected' : ''}>Nicht zugewiesen</option>${cands.map(u => `<option value="${u}"${cur === u ? ' selected' : ''}>${esc(USERS[u].name)}${esc(absSuffix(u))} (${esc(techTeamBadge(u))})</option>`).join('')}${cur && cur !== '__mixed__' && !cands.includes(cur) ? `<option value="${esc(cur)}" selected>${esc(tnm(cur))}</option>` : ''}</select></div>`; }).join('');
@@ -2793,8 +2793,8 @@ document.addEventListener('click', e => {
   else if (t === 'fitemobj') focus(+a.dataset.o);
   else if (t === 'fitemibs') focus(+a.dataset.o, null, 'ibs');
   else if (t === 'fitemstoer') focus(+a.dataset.o, null, 'stoerung');
-  else if (t === 'editcus') { if (mode === 'war' && (!a.closest('#detail') || warDetailTab !== 'stoerung')) openCustomerModal(+a.dataset.o, false); else openCustomerOrdersModal(+a.dataset.o, mode === 'ibs' ? 'ibs' : 'stoerung'); }
-  else if (t === 'addwar') openCustomerModal(+a.dataset.o, true);
+  else if (t === 'editcus') { if (mode === 'war' && (!a.closest('#detail') || warDetailTab !== 'stoerung')) openCustomerModal(+a.dataset.o); else openCustomerOrdersModal(+a.dataset.o, mode === 'ibs' ? 'ibs' : 'stoerung'); }
+  else if (t === 'addwar') { const oid = +a.dataset.o; pickWarCat(c => openCustomerModal(oid, c)); }
   else if (t === 'close') { sel = null; refresh(); }
   else if (t === 'mode') { mode = a.dataset.m; refresh(); }
   else if (t === 'ibsnew') { openIbsModal(+a.dataset.o, null, a.dataset.k || curKind()); }
@@ -4045,7 +4045,7 @@ $$('[data-nk]').forEach(btn => { btn.onclick = () => {
     $('#nkn').value = v.n; $('#nka').value = v.a; $('#nkteam').value = v.team; $('#nkreg').value = v.reg;
   } else {
     const v = { n:$('#nkn').value, a:$('#nka').value, team:$('#nkteam').value, reg:$('#nkreg').value, c:cusContact('nk') };
-    $('#ibsmodal').hidden = true; openCustomerModal(null, false);
+    $('#ibsmodal').hidden = true; openCustomerModal();
     $('#ctel').value = v.c.tel; $('#cmail').value = v.c.email; $('#ceq').value = v.c.vnr; $('#ckon').value = v.c.kontakt;
     $('#cn').value = v.n; $('#ca').value = v.a; $('#cteam').value = v.team; $('#creg').value = v.reg;
   }
@@ -4566,17 +4566,37 @@ function addCompRow(card, c = {}, focusNew = false) {
   row.innerHTML = `<input class="cp-name" value="${esc(c.name != null ? c.name : '')}" placeholder="Komponente (z. B. Rauchmelder)"><input class="cp-inst" type="date" value="${esc(fmtDateInput(c.installed != null ? c.installed : (c.next ? addYears(c.next, -yrs) : Date.now())))}" title="Installationsdatum"><input class="cp-next" type="date" value="${esc(c.next ? fmtDateInput(c.next) : '')}" title="Nächster Tausch (optional)"><button type="button" class="comp-del" title="Entfernen">×</button>`;
   row.querySelector('.comp-del').onclick = () => { row.remove(); syncCompHeaders(card); }; listEl.appendChild(row); syncCompHeaders(card); if (focusNew) row.querySelector('.cp-name').focus();
 }
+// Wartungsarten: Standard + eigene (aus vorhandenen Verträgen)
+function allWarCats(extra) {
+  const list = CAT_ORDER.slice();
+  (S.obj || []).flatMap(o => itemsOf(o).map(x => x.cat)).concat(Array.from($$('#citems .ci-cat')).map(e => e.value), extra || []).forEach(c => { if (c && !list.some(x => x.toLowerCase() === c.toLowerCase())) list.push(c); });
+  return list;
+}
+function warCatsOf(o) { const c = itemsOf(o).map(x => x.cat); return allWarCats().filter(k => c.includes(k)); }
+// Auswahlfenster: welche Wartung soll hinzugefügt werden?
+function pickWarCat(done) {
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 3000;
+  ov.innerHTML = `<div class="lbox cbox" style="width:min(420px,100%)"><div class="brand" style="font-size:17px">Welche Wartung hinzufügen?</div>
+<div class="add-bar" style="margin-top:12px">${allWarCats().map(c => `<button type="button" class="btn ghost" data-c="${esc(c)}">${esc(c)}${ZN[c] ? ` <span style="font-weight:400;color:var(--mut)">${esc(ZN[c])}</span>` : ''}</button>`).join('')}</div>
+<label style="margin-top:14px;display:block">Andere Wartung</label><div style="display:flex;gap:6px"><input type="text" maxlength="30" placeholder="z. B. Videoanlage" style="flex:1;min-width:0"><button type="button" class="btn ok" data-own>+ Hinzufügen</button></div>
+<div class="btns"><button type="button" class="btn ghost" data-x>Abbrechen</button></div></div>`;
+  const inp = ov.querySelector('input'), pick = c => { ov.remove(); done(c); };
+  const own = () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } pick(allWarCats().find(c => c.toLowerCase() === v.toLowerCase()) || v); };
+  ov.onclick = e => { const b = e.target.closest('button'); if (e.target === ov || (b && b.hasAttribute('data-x'))) ov.remove(); else if (b && b.dataset.c) pick(b.dataset.c); else if (b && b.hasAttribute('data-own')) own(); };
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); own(); } };
+  document.body.appendChild(ov);
+}
 function addCItemRow(opts = {}) {
   const cat = opts.cat || 'BMA', cnt = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s.value === cat).length + 1;
   const iv = opts.interval != null ? Number(opts.interval) : 3, iid = opts.id ? String(opts.id) : '', istHours = opts.ist != null ? opts.ist : 0, selTech = (opts.tech && USERS[opts.tech]) ? opts.tech : '';
   const techOpts = `<option value=""${!selTech ? ' selected' : ''}>Nicht zugewiesen</option>` + techList().map(u => `<option value="${u}"${selTech === u ? ' selected' : ''}>${esc(USERS[u].name)}${esc(absSuffix(u))} (${esc(techTeamBadge(u))})</option>`).join('');
   const card = document.createElement('div'); card.className = 'ci-card'; if (iid) card.dataset.iid = iid;
-  card.innerHTML = `<button type="button" class="ci-rm" title="Entfernen">×</button><div class="ci-grid"><div><label>Kategorie *</label><select class="ci-cat"><option value="BMA"${cat==='BMA'?' selected':''}>BMA</option><option value="EMA"${cat==='EMA'?' selected':''}>EMA</option><option value="ELA"${cat==='ELA'?' selected':''}>ELA</option><option value="Comfort"${cat==='Comfort'?' selected':''}>Comfort</option></select></div><div><label>Gebäude</label><input class="ci-bldg" value="${esc(opts.bldg != null ? opts.bldg : 'Gebäude A')}"></div></div><div class="ci-grid"><div><label>Anlagenname / Bezeichnung *</label><input class="ci-name" value="${esc(opts.name != null ? opts.name : `${ZN[cat] || cat} ${cnt}`)}"></div><div><label>Wartungsvertrag-Nr. (optional)</label><input class="ci-cno" value="${esc(opts.contractNo != null ? opts.contractNo : '')}"></div></div><div class="ci-grid"><div><label>Equipment-Nr. (optional)</label><input class="ci-eq" value="${esc(opts.eq != null ? opts.eq : '')}" placeholder="optional"></div><div><label>Asset-Nr. (optional)</label><input class="ci-asset" value="${esc(opts.asset != null ? opts.asset : '')}"></div></div><div class="ci-grid"><div><label>E-Mail (Vertrag)</label><input class="ci-email" type="email" value="${esc(opts.email || '')}"></div><div><label>Telefon (Vertrag)</label><input class="ci-tel" type="tel" value="${esc(opts.tel || '')}"></div></div><details class="ci-ord"${Object.keys(opts.ord || {}).length ? ' open' : ''}><summary>Auftragsdaten (nur Admin, für Techniker schreibgeschützt)</summary><div class="ci-grid">${ORD_FIELDS.map(([k, l]) => `<div><label>${l}</label><input class="co-${k}" value="${esc((opts.ord || {})[k] || '')}"></div>`).join('')}</div></details><div class="ci-grid"><div><label>Soll (h) *</label><input class="ci-soll" type="number" min="0.5" max="500" step="0.5" value="${esc(opts.soll != null ? opts.soll : 12)}"></div><div><label>Techniker (fest)</label><select class="ci-tech">${techOpts}</select></div></div><div class="ci-grid"><div><label>Prüfintervall *</label><select class="ci-iv"><option value="3"${iv===3?' selected':''}>3 Monate</option><option value="6"${iv===6?' selected':''}>6 Monate</option><option value="9"${iv===9?' selected':''}>9 Monate</option><option value="12"${iv===12?' selected':''}>Jährlich (12 Monate)</option></select></div><div><label>Fällig am *</label><input class="ci-due" type="date" value="${esc(fmtDateInput(opts.due || addMonths(Date.now(), iv)))}"></div></div><div class="comp-sec"><div class="comp-sec-hd"><span>Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list"></div></div>${iid ? `<div class="ci-ist">Bestehender Vertrag · Bereits gebucht: <b>${fh(istHours)}</b></div>` : ''}`;
+  card.innerHTML = `<button type="button" class="ci-rm" title="Entfernen">×</button><div class="ci-grid"><div><label>Kategorie *</label><select class="ci-cat">${allWarCats(cat).map(c => `<option value="${esc(c)}"${cat === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div><div><label>Gebäude</label><input class="ci-bldg" value="${esc(opts.bldg != null ? opts.bldg : 'Gebäude A')}"></div></div><div class="ci-grid"><div><label>Anlagenname / Bezeichnung *</label><input class="ci-name" value="${esc(opts.name != null ? opts.name : `${ZN[cat] || cat} ${cnt}`)}"></div><div><label>Wartungsvertrag-Nr. (optional)</label><input class="ci-cno" value="${esc(opts.contractNo != null ? opts.contractNo : '')}"></div></div><div class="ci-grid"><div><label>Equipment-Nr. (optional)</label><input class="ci-eq" value="${esc(opts.eq != null ? opts.eq : '')}" placeholder="optional"></div><div><label>Asset-Nr. (optional)</label><input class="ci-asset" value="${esc(opts.asset != null ? opts.asset : '')}"></div></div><div class="ci-grid"><div><label>E-Mail (Vertrag)</label><input class="ci-email" type="email" value="${esc(opts.email || '')}"></div><div><label>Telefon (Vertrag)</label><input class="ci-tel" type="tel" value="${esc(opts.tel || '')}"></div></div><details class="ci-ord"${Object.keys(opts.ord || {}).length ? ' open' : ''}><summary>Auftragsdaten (nur Admin, für Techniker schreibgeschützt)</summary><div class="ci-grid">${ORD_FIELDS.map(([k, l]) => `<div><label>${l}</label><input class="co-${k}" value="${esc((opts.ord || {})[k] || '')}"></div>`).join('')}</div></details><div class="ci-grid"><div><label>Soll (h) *</label><input class="ci-soll" type="number" min="0.5" max="500" step="0.5" value="${esc(opts.soll != null ? opts.soll : 12)}"></div><div><label>Techniker (fest)</label><select class="ci-tech">${techOpts}</select></div></div><div class="ci-grid"><div><label>Prüfintervall *</label><select class="ci-iv"><option value="3"${iv===3?' selected':''}>3 Monate</option><option value="6"${iv===6?' selected':''}>6 Monate</option><option value="9"${iv===9?' selected':''}>9 Monate</option><option value="12"${iv===12?' selected':''}>Jährlich (12 Monate)</option></select></div><div><label>Fällig am *</label><input class="ci-due" type="date" value="${esc(fmtDateInput(opts.due || addMonths(Date.now(), iv)))}"></div></div><div class="comp-sec"><div class="comp-sec-hd"><span>Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list"></div></div>${iid ? `<div class="ci-ist">Bestehender Vertrag · Bereits gebucht: <b>${fh(istHours)}</b></div>` : ''}`;
   (opts.repl || []).forEach(c => addCompRow(card, c, false)); syncCompHeaders(card); card.querySelector('.comp-plus').onclick = () => addCompRow(card, { name:'', installed:Date.now(), next:'' }, true);
   const selCat = card.querySelector('.ci-cat'), inpName = card.querySelector('.ci-name');
   selCat.onchange = () => { if (/^(Brandmelderzentrale|Einbruchmeldezentrale|Elektroakustische Anlage|Comfort-Leittechnik)\s+\d+$/.test(inpName.value.trim())) { const n2 = Array.from($('#citems').querySelectorAll('.ci-cat')).filter(s => s !== selCat && s.value === selCat.value).length + 1; inpName.value = (ZN[selCat.value] || selCat.value) + ' ' + n2; } };
   card.querySelector('.ci-iv').onchange = e => { if (!iid) card.querySelector('.ci-due').value = fmtDateInput(addMonths(Date.now(), parseInt(e.target.value, 10) || 3)); };
-  card.querySelector('.ci-rm').onclick = () => { if (iid && istHours > 0 && !confirm('Auf diesem Vertrag sind bereits Stunden gebucht. Trotzdem entfernen?')) return; card.remove(); };
+  card.querySelector('.ci-rm').onclick = () => { if (iid && !confirm('Wartung „' + selCat.value + ' · ' + inpName.value + '“ wirklich entfernen?' + (istHours > 0 ? '\n\nAuf diesem Vertrag sind bereits Stunden gebucht!' : '') + '\n\nDie Löschung wird beim Speichern übernommen.')) return; card.remove(); };
   const head = document.createElement('button'); head.type = 'button'; head.className = 'ci-head'; card.prepend(head);
   const title = () => { head.textContent = (card.classList.contains('closed') ? '▶ ' : '▼ ') + [selCat.value, inpName.value.trim(), card.querySelector('.ci-bldg').value.trim()].filter(Boolean).join(' · '); };
   card.classList.toggle('closed', !!iid); title();
@@ -4600,7 +4620,7 @@ new MutationObserver(() => { ciSearch.value = ''; ciFilter(); }).observe($('#cit
 // Bei einer Fehlermeldung alle Anlagen aufklappen, damit das betroffene Feld sichtbar ist
 new MutationObserver(() => { if ($('#cerr').textContent) { ciSearch.value = ''; ciFilter(); } if ($('#cerr').textContent) $('#citems').querySelectorAll('.ci-card.closed .ci-head').forEach(h => h.click()); }).observe($('#cerr'), { childList:true, characterData:true, subtree:true });
 function setCoordsForRegion(regKey) { const r = REGIONS[regKey]; if (!r) return; $('#cla').value = (r.center[0] + (Math.random()-0.5)*0.04).toFixed(4); $('#clo').value = (r.center[1] + (Math.random()-0.5)*0.04).toFixed(4); }
-function openCustomerModal(oid = null, jumpAddBma = false) {
+function openCustomerModal(oid = null, addCat = '') {
   if (!me || (!isAdm() && !(me.role === 'lead' && oid && canEditCusObj(byId(oid))) && !(me.role === 'projektleiter' && !oid))) return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid || !isAdm(); cFailed = ''; cGeoAddr = oid && byId(oid) ? (byId(oid).a || '').trim() : '';
   const nkBox = $('#cmodal .nk-tabs');
   if (!oid && mode === 'war' && canIbsCreate()) { nkBox.hidden = false; nkBox.querySelector('[data-nk="ibs"]').textContent = 'Mit Störung (ohne Wartung)'; }
@@ -4612,14 +4632,15 @@ function openCustomerModal(oid = null, jumpAddBma = false) {
     $('#ctitle').textContent = 'Kunde bearbeiten & Wartungsverträge verwalten'; $('#cn').value = o.n || ''; $('#cteam').value = o.team || ''; $('#creg').value = nreg(o.region); $('#ca').value = o.a || ''; $('#cla').value = Number(o.la).toFixed(4); $('#clo').value = Number(o.lo).toFixed(4); setCusContact('c', o);
     const existing = itemsOf(o);
     if (existing.length) existing.forEach(x => addCItemRow({ id:x.id, cat:x.cat, bldg:x.bldg, name:x.name, contractNo:x.contractNo||'', eq:x.eq||'', asset:x.asset||'', email:x.email||'', tel:x.tel||'', ord:x.ord||{}, soll:isoll(x), interval:iiv(x), due:idue(x), ist:iist(x), tech:wOf(x).tech||'', repl:irepls(x) }));
-    else if (!jumpAddBma && !(S.ibs || []).some(a => a.o === oid)) addCItemRow({ cat:'BMA' });
-    if (jumpAddBma) { const nc = addCItemRow({ cat:'BMA' }); $('#cmodal').hidden = false; requestAnimationFrame(() => nc.scrollIntoView({ behavior:'smooth', block:'center' })); return; }
+    else if (!addCat && !(S.ibs || []).some(a => a.o === oid)) addCItemRow({ cat:'BMA' });
+    if (addCat) { const nc = addCItemRow({ cat:addCat }); $('#cmodal').hidden = false; requestAnimationFrame(() => nc.scrollIntoView({ behavior:'smooth', block:'center' })); return; }
   } else { $('#ctitle').textContent = 'Neuer Kunde mit Wartungsvertrag'; $('#cteam').value = ''; $('#creg').value = 'HH'; $('#cn').value = ''; $('#ca').value = ''; setCusContact('c', null); setCoordsForRegion('HH'); addCItemRow({ cat:'BMA' }); }
   $('#cmodal').hidden = false;
 }
-$('#newcusbtn').onclick = () => { if (mode === 'war') openCustomerModal(null, false); else openIbsModal(null, null, 'ibs'); };
+$('#newcusbtn').onclick = () => { if (mode === 'war') openCustomerModal(); else openIbsModal(null, null, 'ibs'); };
 $('#cteam').onchange = e => { if (e.target.value && TEAMS[e.target.value]) { $('#creg').value = teamRegion(e.target.value); if (!editCustId) setCoordsForRegion($('#creg').value); } };
 $('#creg').onchange = e => { if (!editCustId) setCoordsForRegion(e.target.value); };
+$('#caddown').onclick = () => pickWarCat(c => { $('#cerr').textContent = ''; addCItemRow({ cat:c }).scrollIntoView({ behavior:'smooth', block:'nearest' }); });
 $$('[data-addcat]').forEach(btn => { btn.onclick = () => { $('#cerr').textContent = ''; addCItemRow({ cat:btn.dataset.addcat }).scrollIntoView({ behavior:'smooth', block:'nearest' }); }; });
 $('#cgeo').onclick = async () => {
   const addr = $('#ca').value.trim(), er = $('#cerr'); if (!addr) { er.textContent = 'Bitte zuerst eine Adresse eingeben.'; return; }
