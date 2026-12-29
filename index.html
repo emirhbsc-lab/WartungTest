@@ -1937,7 +1937,7 @@ function renderTeamCustomers(q) {
     if (!open) return h;
     return h + grp.map(({ o, ppl, info }) => {
       const isOpen = expandedCustL.has(o.id) || (!!q && list.length <= 3);
-      const fade = (!q && plLimited() && !(isCustomerInPlScope(o) || isDeputyCustomer(o))) ? ';opacity:.45' : '';
+      const fade = (!q && plLimited() && !(isCustomerInPlScope(o) || isDeputyCustomer(o))) ? ';opacity:.68' : '';
       const chip = (n, t, c) => n ? `<span style="background:${c};color:#fff;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;white-space:nowrap">${n} ${t}</span>` : '';
       const body = isOpen ? `<div style="padding:0 10px 6px;font-size:12px;color:var(--mut)">${esc(o.a)}</div>${info.rows}<div style="padding:6px 10px;font-size:12px;color:var(--mut);border-top:1px solid var(--line)">👥 ${ppl.size ? Array.from(ppl.keys()).map(u => nameHTML(u) + ` (${esc(teamName(USERS[u].team) || 'ohne Team')})`).join(', ') : 'niemand zugewiesen'}</div>${whyVisible(o)}` : '';
       return `<div class="user-node" style="margin-bottom:4px${fade}"><div class="user-hd" data-act="custexp" data-o="${o.id}" style="border-left-color:${isTeam ? col : RC(o.region)}"><span class="caret">${isOpen ? '▼' : '▶'}</span><span class="uname">${esc(o.n)}</span>${chip(info.over, 'überf.', '#c62828')}${chip(info.stoer, 'Stör.', '#b45309')}${chip(info.ibs, 'IBS', '#00666d')}<button type="button" class="btn ghost xs" data-act="fitemobj" data-o="${o.id}" title="Auf Karte zeigen">📍</button></div>${body}</div>`;
@@ -2003,7 +2003,7 @@ function renderTeamTree(q) {
   let html = orderedKeys.map(tKey => {
     const grp = groups.get(tKey), hdLabel = tKey === '__none__' ? 'Ohne Team' : teamFull(tKey), hdCol = tKey === '__none__' ? '#64748b' : teamColor(tKey), fadedGrp = !q && plLimited() && tKey !== '__none__' && !myT.has(tKey);
     const grpOpen = !!q || (orderedKeys.length === 1 ? collapsedTG.has(tKey) : expandedTG.has(tKey));
-    let gh = `<div class="region-hd team" data-act="tgtoggle" data-t="${esc(tKey)}" style="--tc:${hdCol}${fadedGrp ? ';opacity:.45' : ''}"><span class="caret">${grpOpen ? '▼' : '▶'}</span><span>${esc(hdLabel)}</span><span style="margin-left:auto;color:var(--mut);font-weight:600">${grp.length}</span></div>`;
+    let gh = `<div class="region-hd team" data-act="tgtoggle" data-t="${esc(tKey)}" style="--tc:${hdCol}${fadedGrp ? ';opacity:.68' : ''}"><span class="caret">${grpOpen ? '▼' : '▶'}</span><span>${esc(hdLabel)}</span><span style="margin-left:auto;color:var(--mut);font-weight:600">${grp.length}</span></div>`;
     if (!grpOpen) return gh;
     gh += grp.map(u => {
       const usr = USERS[u], ibsList = mode === 'war' ? memberIbsList(u, 'stoerung') : memberIbsList(u, 'ibs'), cs = mode === 'war' ? techCustomers(u) : [], open = expandedTL.has(u) || (!!q && members.length <= 3), infoOpen = expandedUserInfo.has(u);
@@ -2016,7 +2016,7 @@ function renderTeamTree(q) {
       const infoBtn = `<button type="button" class="btn ghost xs info-btn" data-act="tlinfotoggle" data-u="${u}" title="Mitarbeiterdaten anzeigen">${infoOpen ? '▲' : 'ℹ'}</button>` + ((dmOn() && u !== me.u) ? `<button type="button" class="btn ghost xs dm-open-btn" data-act="dmopen" data-u="${u}" title="Private Nachricht an ${esc(USERS[u].name)}">💬</button>` : '');
       const mine = memberWork(u), tip = `${mine.wart} Wartung · ${mine.stoer} Störung · ${mine.ibs} IBS`;
       const col = hasWart ? WCOL[st] : (ibsColObj ? ibsColObj.color : 'var(--mut)');
-      let h = `<div class="user-node${isSelTech ? ' mine' : ''}" style="margin-bottom:4px${(!q && plLimited() && !inMyScopeUser(u)) ? ';opacity:.35' : ''}"><div class="user-hd" data-act="tltoggle" data-u="${u}" style="border-left-color:${borderCol}"><span class="caret">${open ? '▼' : '▶'}</span><span class="uname" title="${esc(userPositionLabel(u) + ' · ' + (teamName(USERS[u].team) || 'ohne Team'))}" style="flex:1;min-width:0;white-space:normal;overflow:visible">${nameHTML(u, usr.name)}</span>${onlineDot(u)}${infoBtn}${mine.cus.size ? `<span class="ustat" title="${tip}" style="color:${col};font-weight:700;white-space:nowrap">${mine.cus.size} Kunden</span>` : ''}</div>`;
+      let h = `<div class="user-node${isSelTech ? ' mine' : ''}" style="margin-bottom:4px${(!q && plLimited() && !inMyScopeUser(u)) ? ';opacity:.65' : ''}"><div class="user-hd" data-act="tltoggle" data-u="${u}" style="border-left-color:${borderCol}"><span class="caret">${open ? '▼' : '▶'}</span><span class="uname" title="${esc(userPositionLabel(u) + ' · ' + (teamName(USERS[u].team) || 'ohne Team'))}" style="flex:1;min-width:0;white-space:normal;overflow:visible">${nameHTML(u, usr.name)}</span>${onlineDot(u)}${infoBtn}${mine.cus.size ? `<span class="ustat" title="${tip}" style="color:${col};font-weight:700;white-space:nowrap">${mine.cus.size} Kunden</span>` : ''}</div>`;
       if (infoOpen) h += techContactHTML(u);
       if (open) {
         let bodyHtml = '';
@@ -5016,7 +5016,7 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
 <script>
 // Störung übernehmen + fremde Einträge abblenden (35 %)
 (() => {
-  const st = document.createElement('style'); st.textContent = '#list .fremd{opacity:.35;filter:grayscale(1)}'; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = '#list .fremd{opacity:.65;filter:grayscale(1)}'; document.head.appendChild(st);
   const team = o => !!o && myTeams().includes(o.team);
   const mineOrd = a => !me || me.role === 'admin' || (isTechRole(me.role) ? (ibsMembers(a).includes(me.u) || isDeputyIbs(a) || (a.ent || []).some(e => e.who === me.u)) : team(byId(a.o)));
   const mineCus = o => !me || me.role === 'admin' || (isTechRole(me.role) ? (isDeputyCustomer(o) || itemsOf(o).some(x => itemTech(x) === me.u)) : team(o));
