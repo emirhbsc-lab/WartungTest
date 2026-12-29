@@ -1691,21 +1691,25 @@ function iconFor(o) {
 const markers = new Map(), lblText = o => o.n.replace('Siemens AG, ', 'Siemens ');
 // Karte: alle Kunden. Ohne Einträge im Tab grau, fremde 35 %, eigene voll
 function tabInfo(o) {
-  const war = mode === 'war', its = war ? itemsOf(o) : [];
-  const ords = ibsOfObj(o.id).filter(a => kindOf(a) === (war ? 'stoerung' : 'ibs') && !isIbsDoneStatus(a.status));
+  const war = mode === 'war';
+  // gewählter Unterreiter: 'war' oder 'stoerung' (null = beides)
+  const sub = !war || !me ? null : isTechRole(me.role) ? (techCusTab === 'stoerung' ? 'stoerung' : 'war') : tab === 'kun' ? kunSub : null;
+  const its = war && sub !== 'stoerung' ? itemsOf(o) : [];
+  const ords = sub === 'war' ? [] : ibsOfObj(o.id).filter(a => kindOf(a) === (war ? 'stoerung' : 'ibs') && !isIbsDoneStatus(a.status));
   const has = its.length > 0 || ords.length > 0;
   const mine = !me || me.role === 'admin' || (isTechRole(me.role)
-    ? (war && (isDeputyCustomer(o) || its.some(x => itemTech(x) === me.u))) || ords.some(a => ibsMembers(a).includes(me.u) || isDeputyIbs(a) || (a.ent || []).some(e => e.who === me.u))
+    ? (war && sub !== 'stoerung' && (isDeputyCustomer(o) || its.some(x => itemTech(x) === me.u))) || ords.some(a => ibsMembers(a).includes(me.u) || isDeputyIbs(a) || (a.ent || []).some(e => e.who === me.u))
     : myTeams().includes(o.team));
-  return { has, mine, its, ords };
+  return { has, mine, its, ords, sub };
 }
 function tabState(o) {
   const t = tabInfo(o);
   if (!t.has) return { mode: 'full', color: '#9ca3af', blink: '' };
   const st = markerState(o);
-  if (t.mine && st.mode !== 'dim') return { mode: 'full', color: st.color, blink: st.blink };
+  if (!t.sub && t.mine && st.mode !== 'dim') return { mode: 'full', color: st.color, blink: st.blink };
   const color = t.ords.length ? ibsStatusForList(t.ords).color : (WCOL[worstState(t.its.map(istate)) || 'normal'] || WCOL.normal);
-  return { mode: 'full', color, blink: '' };
+  const blink = t.sub && t.mine ? (t.ords.length ? ibsStatusForList(t.ords).blink : ({ over:'blink', urg:'blink-slow' })[worstState(t.its.map(istate))] || '') : '';
+  return { mode: 'full', color, blink };
 }
 function drawMap() {
   const seen = new Set(); _actCache = null;
@@ -2901,7 +2905,7 @@ $('#calbtn').onclick = () => { renderCalModal(); renderMyProfile(); $('#calmodal
 function qKey() { return tab !== 'cus' || !me ? tab : 'cus:' + (isTechRole(me.role) ? techCusTab : teamViewMode); }
 function switchTab(next) { tab = next; $('#q').value = tabSearch[qKey()] || ''; renderSide(); }
 $('#tWar').onclick = () => switchTab('war'); $('#tCus').onclick = () => switchTab('cus'); $('#tKun').onclick = () => switchTab('kun');
-$('#techSubTabs').addEventListener('click', e => { const b = e.target.closest('[data-act="kunsub"]'); if (b) { kunSub = b.dataset.t; renderSide(); } }); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tChat').onclick = () => switchTab('chat');
+$('#techSubTabs').addEventListener('click', e => { const b = e.target.closest('[data-act="kunsub"]'); if (b) { kunSub = b.dataset.t; refresh(); } }); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tChat').onclick = () => switchTab('chat');
 $('#modebar').onclick = e => { const b = e.target.closest('button[data-mode]'); if (!b || b.dataset.mode === mode) return; if (typeof stopPlacing === 'function') stopPlacing(); mode = b.dataset.mode; warDetailTab = 'war'; techCusTab = mode === 'war' ? 'war' : 'ibs'; ibsSubTab = 'list'; refresh(); };
 $('#q').oninput = () => { tabSearch[qKey()] = $('#q').value; renderSide(); };
 $('#fltBtn').onclick = () => { fltOpen = !fltOpen; renderSide(); };
