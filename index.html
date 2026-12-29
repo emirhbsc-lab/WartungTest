@@ -4867,4 +4867,60 @@ stFlagsInit = ent => {
   mark();
 })();
 </script>
+<script>
+// Mitarbeiter-Auswahl: zuerst das Team des Kunden, alle anderen über die Suche
+(() => {
+  const isUserSel = el => el && el.tagName === 'SELECT' && !el.disabled && !el.multiple && Array.from(el.options).some(o => USERS[o.value]);
+  const teamOf = el => {
+    const box = el.closest('.ov'), id = box && box.id;
+    if (id === 'cmodal') return $('#cteam').value;
+    if (id === 'ibsmodal' && !$('#ibsnewcus').hidden) return $('#nkteam').value;
+    let oid = el.dataset.o || (id === 'ibsmodal' ? ibsCtx : id === 'ctmodal' ? box.dataset.o : null);
+    const c = id === 'hmodal' ? hCtx : id === 'emodal' ? (editCtx || wdCtx) : null;
+    if (c) { const r = c.kind === 'ibs' ? ibsById(c.id) : ALLI.find(v => v.id === c.id); if (r) oid = r.o; }
+    const o = byId(+(oid || sel)); return o ? o.team : '';
+  };
+  function open(el) {
+    if ($('#userpick')) return;
+    const team = teamOf(el), opts = Array.from(el.options);
+    const inTeam = o => { const u = USERS[o.value]; return !!(team && u && (u.team === team || (u.teams || []).includes(team))); };
+    const hasTeam = opts.some(inTeam);
+    const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'userpick'; ov.style.zIndex = 4000;
+    ov.innerHTML = `<div class="lbox cbox" style="width:min(520px,100%)"><div class="brand" style="font-size:16px">Mitarbeiter wählen</div>
+<input type="search" class="search-input" placeholder="Alle Mitarbeiter suchen: Name, Position, Team …" autocomplete="off" style="width:100%;margin:10px 0 6px">
+<div data-list style="max-height:50vh;overflow:auto"></div><div class="btns"><button type="button" class="btn ghost" data-x>Abbrechen</button></div></div>`;
+    const inp = ov.querySelector('input'), list = ov.querySelector('[data-list]');
+    const row = o => `<button type="button" data-i="${o.index}"${o.disabled ? ' disabled' : ''} style="display:block;width:100%;text-align:left;padding:9px 8px;border:0;border-bottom:1px solid var(--line);background:${o.selected ? 'var(--soft)' : 'none'};color:var(--ink);font:inherit;font-weight:${o.selected ? 700 : 400};cursor:pointer">${esc(o.textContent)}</button>`;
+    const head = t => `<div style="font-size:12px;font-weight:700;color:var(--mut);margin:8px 8px 2px">${esc(t)}</div>`;
+    const draw = () => {
+      const words = inp.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const hit = o => words.every(w => o.textContent.toLowerCase().includes(w));
+      const fixed = opts.filter(o => !USERS[o.value] && hit(o)), users = opts.filter(o => USERS[o.value] && hit(o));
+      const mine = users.filter(inTeam), rest = users.filter(o => !inTeam(o) && (words.length || !hasTeam || o.selected));
+      list.innerHTML = fixed.map(row).join('') + (mine.length ? head('Team des Kunden') + mine.map(row).join('') : '') + (rest.length ? (hasTeam ? head('Andere Mitarbeiter') : '') + rest.map(row).join('') : '') || head('Keine Treffer');
+    };
+    const close = () => ov.remove();
+    ov.onclick = e => {
+      e.stopPropagation();
+      const b = e.target.closest('button');
+      if (e.target === ov || (b && b.hasAttribute('data-x'))) return close();
+      if (!b) return;
+      const i = +b.dataset.i; close();
+      if (el.selectedIndex !== i) { el.selectedIndex = i; el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true })); }
+    };
+    ov.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    inp.oninput = draw;
+    // Auswahlfeld im Fenster lassen, damit Änderungs-Ereignisse normal ankommen
+    document.body.appendChild(ov); draw();
+    if (matchMedia('(pointer:fine)').matches) inp.focus();
+  }
+  const grab = e => { const el = e.target.closest && e.target.closest('select'); if (!isUserSel(el)) return; e.preventDefault(); open(el); };
+  document.addEventListener('mousedown', e => { if (e.button === 0) grab(e); }, true);
+  document.addEventListener('keydown', e => { if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) grab(e); }, true);
+  // Mobil: nur antippen öffnet, Wischen scrollt weiter
+  let y = 0, x = 0;
+  document.addEventListener('touchstart', e => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { capture:true, passive:true });
+  document.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (Math.hypot(t.clientX - x, t.clientY - y) < 10) grab(e); }, { capture:true, passive:false });
+})();
+</script>
 </body></html>
