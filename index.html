@@ -1,8 +1,10 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interne App für IBS, Wartung und Störungen.">
+<meta name="robots" content="noindex, nofollow">
 <title>SIEMENS IBS und Wartung</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -361,6 +363,8 @@ button.prio::before{content:'⚠ '}
   #detail .x, #detail [data-act="close"]{min-width:40px;min-height:40px}
   body.placing #detail{display:none}
 }
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 </style>
 </head>
 <body>
@@ -373,18 +377,18 @@ button.prio::before{content:'⚠ '}
   <label for="lp">Passwort</label><input id="lp" type="password" autocomplete="current-password">
   <div style="text-align:right;margin-top:6px"><button type="button" class="linkbtn" id="forgotLink">Passwort vergessen?</button></div>
   <div class="err" id="err"></div>
-  <button class="btn" id="lgo" style="width:100%">Anmelden</button>
+  <button type="button" class="btn" id="lgo" style="width:100%">Anmelden</button>
   <div class="hint">Führungskräfte erhalten ihre Einladung direkt per E-Mail. Servicetechniker und Inbetriebsetzer können sich über <b>Registrieren</b> anmelden.</div>
 </div>
 <div id="signupPane" hidden>
-  <div class="two"><div><label for="rfname">Vorname *</label><input id="rfname" autocomplete="given-name" placeholder="z. B. Lukas"></div><div><label for="rlname">Nachname *</label><input id="rlname" autocomplete="family-name" placeholder="z. B. Meyer"></div></div>
+  <div class="two"><div><label for="rfname">Vorname *</label><input type="text" id="rfname" autocomplete="given-name" placeholder="z. B. Lukas"></div><div><label for="rlname">Nachname *</label><input type="text" id="rlname" autocomplete="family-name" placeholder="z. B. Meyer"></div></div>
   <label for="remail">E-Mail *</label><input id="remail" type="email" autocomplete="email" placeholder="name@firma.de">
   <label for="rpw">Passwort (mind. 6 Zeichen) *</label><input id="rpw" type="password" autocomplete="new-password">
   <label>Fachbereich (BMA, EMA, ELA, Comfort)</label>
   <div class="spec-grid"><label class="spec-chk"><input type="checkbox" class="rspec" value="BMA" checked> BMA</label><label class="spec-chk"><input type="checkbox" class="rspec" value="EMA"> EMA</label><label class="spec-chk"><input type="checkbox" class="rspec" value="ELA"> ELA</label><label class="spec-chk"><input type="checkbox" class="rspec" value="Comfort"> Comfort</label></div>
   <label for="rreg">Team *</label><select id="rreg"></select>
   <div class="err" id="rerr"></div><div class="okmsg" id="rok"></div>
-  <button class="btn ok" id="rgo" style="width:100%">Registrieren</button>
+  <button type="button" class="btn ok" id="rgo" style="width:100%">Registrieren</button>
   <div class="hint">Nach der Registrierung prüft der <b>Admin</b> Ihr Konto und schaltet Sie frei.</div>
 </div>
 </div></section>
@@ -414,7 +418,7 @@ button.prio::before{content:'⚠ '}
 <div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div>
 <h3 style="margin:12px 0 4px;font-size:15px">Einladung annehmen</h3>
 <p>Bitte geben Sie Ihren Vor- und Nachnamen ein und legen Sie Ihr Passwort fest.</p>
-<div class="two"><div><label for="spfname">Vorname *</label><input id="spfname" autocomplete="given-name" placeholder="z. B. Stefan"></div><div><label for="splname">Nachname *</label><input id="splname" autocomplete="family-name" placeholder="z. B. Hoffmann"></div></div>
+<div class="two"><div><label for="spfname">Vorname *</label><input type="text" id="spfname" autocomplete="given-name" placeholder="z. B. Stefan"></div><div><label for="splname">Nachname *</label><input type="text" id="splname" autocomplete="family-name" placeholder="z. B. Hoffmann"></div></div>
 <label for="sppw1">Neues Passwort (mind. 6 Zeichen) *</label><input id="sppw1" type="password" autocomplete="new-password">
 <label for="sppw2">Passwort bestätigen *</label><input id="sppw2" type="password" autocomplete="new-password">
 <div class="err" id="sperr"></div>
@@ -437,20 +441,20 @@ button.prio::before{content:'⚠ '}
 <button type="button" class="btn ghost sm" id="donebtn" title="Meine abgeschlossenen Aufträge">✓ Erledigt</button>
 <button type="button" class="btn ghost sm bell-btn" id="dmbtn" hidden title="Nachrichten">💬<span class="pill-cnt" id="dmcnt" hidden>0</span></button>
 <button type="button" class="btn ghost sm bell-btn" id="notifbtn" hidden title="Benachrichtigungen">🔔<span class="pill-cnt" id="notifcnt" hidden>0</span></button>
-<button class="btn sm" id="newcusbtn" hidden>+ Neuer Kunde</button>
-<button class="btn ghost sm" id="usersbtn" hidden>Benutzer</button>
-<button class="btn ghost sm" id="calbtn" title="Mein Profil &amp; Kalender" hidden>⚙</button>
-<button class="btn ghost sm" id="settingsbtn" hidden>Einstellungen</button>
-<button class="btn ghost sm" id="syncbtn" hidden title="Daten neu laden">↻ Sync</button>
+<button type="button" class="btn sm" id="newcusbtn" hidden>+ Neuer Kunde</button>
+<button type="button" class="btn ghost sm" id="usersbtn" hidden>Benutzer</button>
+<button type="button" class="btn ghost sm" id="calbtn" title="Mein Profil &amp; Kalender" hidden>⚙</button>
+<button type="button" class="btn ghost sm" id="settingsbtn" hidden>Einstellungen</button>
+<button type="button" class="btn ghost sm" id="syncbtn" hidden title="Daten neu laden">↻ Sync</button>
 
-<button class="btn ghost sm" id="out">Abmelden</button>
+<button type="button" class="btn ghost sm" id="out">Abmelden</button>
 </header>
-<div class="main">
+<main class="main"><h1 class="sr-only">IBS und Wartung</h1>
 <aside id="side">
-<div class="modebar" id="modebar"><button data-mode="war">Wartung/Störung</button><button data-mode="ibs">IBS</button></div>
-<div class="tabs"><button id="tWar">Suche</button><button id="tKun" hidden>Kunden</button><button id="tCus" class="on">Team</button><button id="tTeam" hidden>Team</button><button id="tHeu">Buchungen</button><button id="tChat">Chat</button></div>
+<div class="modebar" id="modebar"><button type="button" data-mode="war">Wartung/Störung</button><button type="button" data-mode="ibs">IBS</button></div>
+<nav class="tabs" aria-label="Bereiche"><button type="button" id="tWar">Suche</button><button type="button" id="tKun" hidden>Kunden</button><button type="button" id="tCus" class="on">Team</button><button type="button" id="tTeam" hidden>Team</button><button type="button" id="tHeu">Buchungen</button><button type="button" id="tChat">Chat</button></nav>
 <div id="techSubTabs" class="tech-subtabs" hidden></div>
-<div id="searchbox"><input id="q" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"><button type="button" id="fltBtn" class="btn xs" hidden title="Kunden filtern (Art, Status, Team)">⏷ Filter</button><button type="button" id="leadAllBtn" class="btn xs" hidden title="Alle Teammitglieder auf der Karte anzeigen">Alle</button><button type="button" id="plAllBtn" class="btn xs" hidden title="Alle Teams voll sichtbar (sonst 30 %)">Alle sichtbar</button></div>
+<div id="searchbox"><input id="q" aria-label="Suchen" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"><button type="button" id="fltBtn" class="btn xs" hidden title="Kunden filtern (Art, Status, Team)">⏷ Filter</button><button type="button" id="leadAllBtn" class="btn xs" hidden title="Alle Teammitglieder auf der Karte anzeigen">Alle</button><button type="button" id="plAllBtn" class="btn xs" hidden title="Alle Teams voll sichtbar (sonst 30 %)">Alle sichtbar</button></div>
 <div id="filterPanel" hidden></div>
 <div id="list"></div>
 </aside>
@@ -459,25 +463,25 @@ button.prio::before{content:'⚠ '}
 <button type="button" id="mapthemebtn" data-act="maptheme" class="map-theme-btn" title="Karte: Dunkel / Hell wechseln">☾ Dunkel</button>
 <div id="detail" hidden></div>
 <div id="legendWrap"><button id="legendBtn" type="button" title="Legende (Farben der Karte)" aria-label="Legende">ⓘ</button><div id="legend"></div></div>
-<div id="placebar" class="placebar" hidden><span id="placetxt"></span><button class="btn sm" id="placecancel">Abbrechen (Esc)</button></div>
-<div id="ctl"><button data-act="zin">+</button><button data-act="zout">−</button><button data-act="home">⌂</button><button data-act="basemap" title="Kartenstil wechseln (Standard / Straße)">◧</button></div>
+<div id="placebar" class="placebar" hidden><span id="placetxt"></span><button type="button" class="btn sm" id="placecancel">Abbrechen (Esc)</button></div>
+<div id="ctl"><button type="button" data-act="zin">+</button><button type="button" data-act="zout">−</button><button type="button" data-act="home">⌂</button><button type="button" data-act="basemap" title="Kartenstil wechseln (Standard / Straße)">◧</button></div>
 </div>
-</div>
+</main>
 </section>
 <div id="notifmodal" class="ov" hidden><div class="lbox" style="width:min(480px,100%)">
-<button class="x" id="notifx">×</button>
+<button type="button" class="x" id="notifx">×</button>
 <div class="brand" style="font-size:16px">Benachrichtigungen</div>
 <div style="display:flex;gap:6px;margin:8px 0 10px;flex-wrap:wrap"><button type="button" class="btn ghost xs" id="notifreadall">Alle als gelesen markieren</button><button type="button" class="btn danger xs" id="notifclear">Alle löschen</button></div>
 <div id="notifbody"></div>
 </div></div>
 
-<div id="calmodal" class="ov" hidden><div class="lbox" style="width:min(460px,100%)"><button class="x" id="calx">×</button><div class="brand" style="font-size:16px">Mein Profil &amp; Kalender</div><div class="cust-info" style="margin:8px 0 10px"><div class="kv"><span>E-Mail:</span> <b id="mpmail"></b></div><div class="kv"><span>Team:</span> <b id="mpteam"></b></div><div class="kv"><span>GID:</span> <b id="mpgid"></b></div><div class="mp-row"><span style="color:var(--mut)">Telefon:</span><input id="mptel" type="tel" placeholder="+49 …"><button class="btn ghost xs" id="mptelsave">Speichern</button></div></div><div id="calbody" style="margin-top:8px"></div></div></div>
+<div id="calmodal" class="ov" hidden><div class="lbox" style="width:min(460px,100%)"><button type="button" class="x" id="calx">×</button><div class="brand" style="font-size:16px">Mein Profil &amp; Kalender</div><div class="cust-info" style="margin:8px 0 10px"><div class="kv"><span>E-Mail:</span> <b id="mpmail"></b></div><div class="kv"><span>Team:</span> <b id="mpteam"></b></div><div class="kv"><span>GID:</span> <b id="mpgid"></b></div><div class="mp-row"><span style="color:var(--mut)">Telefon:</span><input id="mptel" aria-label="Telefonnummer" type="tel" placeholder="+49 …"><button type="button" class="btn ghost xs" id="mptelsave">Speichern</button></div></div><div id="calbody" style="margin-top:8px"></div></div></div>
 
 <div id="usersmodal" class="ov" hidden><div class="lbox ubox">
-<button class="x" id="uxclose">×</button>
+<button type="button" class="x" id="uxclose">×</button>
 <div class="brand" style="font-size:16px">Benutzer &amp; Freigaben (Admin)</div>
 <div class="hint" style="border:0;margin:4px 0 8px;padding:0">Registrierte Benutzer freigeben und Rolle (<b>Admin</b>, <b>Führungskraft</b>, <b>Projektleiter</b>, <b>Bauleiter</b>, <b>Inbetriebsetzer</b>, <b>Servicetechniker</b>), Fachbereich (<b>BMA</b>, <b>EMA</b>, <b>ELA</b>, <b>Comfort</b>) sowie das <b>Team</b> verwalten.</div>
-<input type="search" id="usersSearch" class="search-input" placeholder="Benutzer suchen: Name, GID-Nummer oder E-Mail …" autocomplete="off">
+<input type="search" id="usersSearch" aria-label="Benutzer suchen" class="search-input" placeholder="Benutzer suchen: Name, GID-Nummer oder E-Mail …" autocomplete="off">
 <div id="usersBody"></div>
 <div class="btns"><button type="button" class="btn ghost" id="uclose">Schließen</button></div>
 </div></div>
@@ -490,11 +494,11 @@ button.prio::before{content:'⚠ '}
 <div class="three"><div><label for="hpause">Pause (15/30/45/60)</label><select id="hpause"><option value="0">Keine Pause</option><option value="15">15 Min.</option><option value="30">30 Min.</option><option value="45">45 Min.</option><option value="60">1 Std. (60 Min.)</option></select></div><div><label for="hp0">Pause von</label><input type="time" id="hp0"></div><div><label for="hp1">Pause bis</label><input type="time" id="hp1"></div></div>
 <div class="hint" id="hsum" style="border:0;margin:5px 0 0;padding:0"></div><div class="warn-box" id="hwarn" hidden></div>
 <label for="hnote">Kommentar *</label><textarea id="hnote" rows="2"></textarea><div class="err" id="herr"></div>
-<div class="btns"><button class="btn ghost" id="hcancel">Abbrechen</button><button class="btn ok" id="hgo">Stunden buchen</button></div>
+<div class="btns"><button type="button" class="btn ghost" id="hcancel">Abbrechen</button><button type="button" class="btn ok" id="hgo">Stunden buchen</button></div>
 </div></div>
 
 <div id="emodal" class="ov" hidden><div class="lbox ebox">
-<button class="x" id="exclose">×</button><div class="brand" id="etitle" style="font-size:16px">Wartung bearbeiten</div><div class="hint" id="einfo" style="border:0;margin:4px 0 6px;padding:0"></div>
+<button type="button" class="x" id="exclose">×</button><div class="brand" id="etitle" style="font-size:16px">Wartung bearbeiten</div><div class="hint" id="einfo" style="border:0;margin:4px 0 6px;padding:0"></div>
 <label for="ewho">Mitarbeiter</label><select id="ewho"></select>
 <div class="two"><div><label for="ef0">Fahrtbeginn</label><input type="datetime-local" id="ef0"></div><div><label for="ew0">Arbeitsbeginn *</label><input type="datetime-local" id="ew0"></div></div>
 <div class="two"><div><label for="ew1">Arbeitsende *</label><input type="datetime-local" id="ew1"></div><div><label for="ef1">Fahrtende</label><input type="datetime-local" id="ef1"></div></div>
@@ -504,7 +508,7 @@ button.prio::before{content:'⚠ '}
 <div id="estflags" hidden>
 <div class="rep-sec-t" style="margin-top:10px">Kundenbestätigung</div>
 <label class="tgl"><input type="checkbox" id="ecsig"><span class="sl"></span><span>Kunde Unterschrift</span></label>
-<div id="ecsigBox" hidden><label for="ecsigName">Name des Unterzeichners (Druckschrift) *</label><input id="ecsigName" autocomplete="off" placeholder="Vor- und Nachname"><div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px"><label style="margin:0">Unterschrift *</label><button type="button" class="btn ghost xs" id="ecsigClr">Löschen</button></div><canvas id="ecsigPad"></canvas></div>
+<div id="ecsigBox" hidden><label for="ecsigName">Name des Unterzeichners (Druckschrift) *</label><input type="text" id="ecsigName" autocomplete="off" placeholder="Vor- und Nachname"><div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px"><label style="margin:0">Unterschrift *</label><button type="button" class="btn ghost xs" id="ecsigClr">Löschen</button></div><canvas id="ecsigPad"></canvas></div>
 <div id="ecAltBox"><label class="tgl"><input type="checkbox" id="ecnotonsite"><span class="sl"></span><span>Kunde nicht vor Ort</span></label><label class="tgl"><input type="checkbox" id="ecother"><span class="sl"></span><span>Anderer Grund</span></label><div id="ecotherBox" hidden><label for="ecotherTxt">Begründung (Anderer Grund) *</label><textarea id="ecotherTxt" rows="2" placeholder="Warum keine Unterschrift möglich ist …"></textarea></div></div>
 <div class="rep-sec-t" style="margin-top:12px">Störung abschließen</div>
 <label class="tgl"><input type="checkbox" id="etechsolved"><span class="sl"></span><span>Technisch gelöst</span></label><label class="tgl"><input type="checkbox" id="estdone"><span class="sl"></span><span>Störung erledigt</span></label><label class="tgl"><input type="checkbox" id="efzsz"><span class="sl"></span><span>Fahrzeit auf Stundenzettel anrechnen</span></label>
@@ -513,7 +517,7 @@ button.prio::before{content:'⚠ '}
 <div class="comp-sec" id="ecompsec"><div class="comp-sec-hd"><span>Komponenten-Tausch (bei diesem Einsatz getauscht)</span><button type="button" class="btn ghost comp-plus" id="eaddcomp" title="Weitere getauschte Komponente hinzufügen">+</button></div><div id="ecExisting"></div><div class="comp-col-hd" id="ecManHd" hidden><span>Neue Komponente</span><span>Getauscht am</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list" id="ecManual"></div></div>
 <div class="err" id="eerr"></div>
 <div id="estzBox" hidden><label class="tgl"><input type="checkbox" id="estz"><span class="sl"></span><span>Stundenzettel erstellen (optional)</span></label><div id="etsigWrap" hidden><label class="tgl"><input type="checkbox" id="etsigon"><span class="sl"></span><span>Techniker Unterschrift</span></label><div id="etsigBox" hidden><div style="display:flex;justify-content:flex-end;margin:4px 0"><button type="button" class="btn ghost xs" id="etsigClr">Löschen</button></div><canvas id="etsigPad" style="width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:var(--field);touch-action:none;display:block;cursor:crosshair"></canvas></div></div></div>
-<div class="btns"><button class="btn ghost" id="ecancel">Abbrechen</button><button class="btn" id="esave">Speichern</button><button class="btn ok" id="esavefinish" hidden>✓ Speichern &amp; Abschließen</button></div>
+<div class="btns"><button type="button" class="btn ghost" id="ecancel">Abbrechen</button><button type="button" class="btn" id="esave">Speichern</button><button type="button" class="btn ok" id="esavefinish" hidden>✓ Speichern &amp; Abschließen</button></div>
 </div></div>
 
 <div id="cfinishmodal" class="ov" style="z-index:30" hidden><div class="lbox" style="width:min(410px,100%)">
@@ -525,31 +529,31 @@ button.prio::before{content:'⚠ '}
 <div id="wpmodal" class="ov" hidden style="z-index:35"><div class="lbox wpbox">
 <div class="brand" style="font-size:17px">Wartungsprotokoll erstellen</div><div class="hint" id="wpinfo" style="border:0;margin:4px 0 0;padding:0"></div>
 <div class="wp-hd" style="border-top:0;padding-top:0"><b>Kopfdaten (aus Kunde &amp; Wartungsvertrag)</b></div>
-<div class="two"><div><label for="wpKunde">Kunde</label><input id="wpKunde"></div><div><label for="wpStandort">Standort</label><input id="wpStandort"></div></div>
-<label for="wpAnlage">Anlage (EQ-Nr. – Bezeichnung)</label><input id="wpAnlage">
-<label for="wpArt">Anlagenart (Untertitel des Protokolls)</label><input id="wpArt">
-<div class="two"><div><label for="wpVertrag">Vertragsnummer (Hauptvertrag)</label><input id="wpVertrag"></div><div><label for="wpQuartal">Wartungsquartal</label><input id="wpQuartal"></div></div>
+<div class="two"><div><label for="wpKunde">Kunde</label><input type="text" id="wpKunde"></div><div><label for="wpStandort">Standort</label><input type="text" id="wpStandort"></div></div>
+<label for="wpAnlage">Anlage (EQ-Nr. – Bezeichnung)</label><input type="text" id="wpAnlage">
+<label for="wpArt">Anlagenart (Untertitel des Protokolls)</label><input type="text" id="wpArt">
+<div class="two"><div><label for="wpVertrag">Vertragsnummer (Hauptvertrag)</label><input type="text" id="wpVertrag"></div><div><label for="wpQuartal">Wartungsquartal</label><input type="text" id="wpQuartal"></div></div>
 <div class="two"><div><label for="wpVon">Wartung von</label><input type="date" id="wpVon"></div><div><label for="wpBis">Wartung bis</label><input type="date" id="wpBis"></div></div>
-<div class="two"><div><label for="wpTech">Arbeit ausgeführt von</label><input id="wpTech"></div><div><label for="wpAnsp">Ansprechpartner Kunde</label><input id="wpAnsp"></div></div>
+<div class="two"><div><label for="wpTech">Arbeit ausgeführt von</label><input type="text" id="wpTech"></div><div><label for="wpAnsp">Ansprechpartner Kunde</label><input type="text" id="wpAnsp"></div></div>
 <label>Quartal(e) der Wartung (mehrere wählbar, z. B. bei Nachholung)</label><div id="wpQs" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:8px"></div>
 <label for="wpXlsx">Wartungsbericht (Excel .xlsx) – je gewähltem Quartal eine Anlage mit den geprüften Meldern</label><input type="file" id="wpXlsx" accept=".xlsx">
 <div class="wp-hd"><b>3. Ergebnis zu Abweichungen</b><button type="button" class="btn xs" data-wpadd="abw" title="Abweichung hinzufügen">+</button></div><div id="wpAbw"></div>
 <div class="wp-hd"><b>5. Maßnahmenverfolgung</b><button type="button" class="btn xs" data-wpadd="mass" title="Maßnahme hinzufügen">+</button></div><div id="wpMass"></div>
 <div class="wp-hd"><b>6. Zusätzlich erbrachte, nicht vertraglich gedeckte Leistungen</b><button type="button" class="btn xs" data-wpadd="leist" title="Leistung hinzufügen">+</button></div><div id="wpLeist"></div>
 <div class="wp-hd"><b>7. Bestätigung (Auftragnehmer)</b></div>
-<div class="three"><div><label for="wpOrt">Ort / Region</label><input id="wpOrt"></div><div><label for="wpDat">Datum</label><input type="date" id="wpDat"></div><div><label for="wpName">Name</label><input id="wpName"></div></div>
-<datalist id="wpVerantw"><option value="Siemens"><option value="Kunde"><option value="Siemens / Kunde"></datalist><datalist id="wpStatusL"><option value="offen"><option value="in Bearbeitung"><option value="erledigt"></datalist>
+<div class="three"><div><label for="wpOrt">Ort / Region</label><input type="text" id="wpOrt"></div><div><label for="wpDat">Datum</label><input type="date" id="wpDat"></div><div><label for="wpName">Name</label><input type="text" id="wpName"></div></div>
+<datalist id="wpVerantw"><option value="Siemens"></option><option value="Kunde"></option><option value="Siemens / Kunde"></option></datalist><datalist id="wpStatusL"><option value="offen"></option><option value="in Bearbeitung"></option><option value="erledigt"></option></datalist>
 <label>Unterschrift Techniker</label>
 <canvas id="wpSigT" width="600" height="160" style="width:100%;border:1px dashed #888;border-radius:8px;background:#fff;touch-action:none"></canvas>
 <button type="button" class="btn ghost sm" id="wpSigTClear">Unterschrift löschen</button>
-<label for="wpSigName">Unterschrift Kunde (optional) – Name</label><input id="wpSigName">
+<label for="wpSigName">Unterschrift Kunde (optional) – Name</label><input type="text" id="wpSigName">
 <canvas id="wpSig" width="600" height="160" style="width:100%;border:1px dashed #888;border-radius:8px;background:#fff;touch-action:none"></canvas>
 <button type="button" class="btn ghost sm" id="wpSigClear">Unterschrift löschen</button>
 <div class="hint">Beide Unterschriften: PDF wird im Quartalsordner gespeichert. Nur Techniker: PDF zum Versenden an den Kunden. Ohne Unterschrift: Word.</div>
-<div class="err" id="wperr"></div><div class="btns"><button class="btn ghost" id="wpcancel">Abbrechen</button><button class="btn ok" id="wpcreate">📄 Word-Datei erstellen</button></div>
+<div class="err" id="wperr"></div><div class="btns"><button type="button" class="btn ghost" id="wpcancel">Abbrechen</button><button type="button" class="btn ok" id="wpcreate">📄 Word-Datei erstellen</button></div>
 </div></div>
 <div id="vmodal" class="ov" hidden><div class="lbox vbox">
-<button class="x" id="vxclose">×</button><div class="brand" style="font-size:16px">Wartungsvertrag &amp; Komponenten</div>
+<button type="button" class="x" id="vxclose">×</button><div class="brand" style="font-size:16px">Wartungsvertrag &amp; Komponenten</div>
 <div id="vinfo" class="rep-sec" style="margin-top:8px"></div><div id="vord"></div>
 <div class="rep-sec" style="margin-top:10px"><div class="rep-sec-t">Wartung durchgeführt &amp; nächster Termin</div>
 <div class="two"><div><label for="viv">Prüfintervall</label><select id="viv"><option value="3">3 Monate</option><option value="6">6 Monate</option><option value="9">9 Monate</option><option value="12">Jährlich (12 Monate)</option></select></div><div><label for="vq">Quartal</label><select id="vq"><option value="1">I. Quartal (Jan–Mär)</option><option value="2">II. Quartal (Apr–Jun)</option><option value="3">III. Quartal (Jul–Sep)</option><option value="4">IV. Quartal (Okt–Dez)</option></select></div></div>
@@ -558,30 +562,30 @@ button.prio::before{content:'⚠ '}
 <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"><label for="vprotfile">Ausgefülltes Wartungsprotokoll hochladen (PDF, Word, Bild)</label><input type="file" id="vprotfile" accept=".pdf,.doc,.docx,image/*"><div class="hint" style="border:0;margin:3px 0 0;padding:0">Mit dem Hochladen wird die Wartung als erledigt abgeschlossen und der nächste Termin gesetzt (nach Bestätigung).</div><div id="vprotlist" style="margin-top:6px"></div></div>
 <div class="hint" style="border:0;margin:4px 0 0;padding:0">Soll/Ist-Stunden bleiben erhalten (gelten für das ganze Vertragsjahr). Das Prüfintervall wird mit „Änderungen speichern“ übernommen.</div></div>
 <div class="comp-sec" style="margin-top:10px"><div class="comp-sec-hd"><span id="vcomptitle" role="button" tabindex="0" title="Liste ein-/ausblenden" style="cursor:pointer">▼ Komponenten-Tausch</span><button type="button" class="btn ghost comp-plus" id="vaddcomp" title="Komponente hinzufügen">+</button></div><div class="comp-col-hd vm-hd" id="vmHd" hidden><span>Komponente</span><span>Installationsdatum</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list" id="vcomplist"></div><div id="vempty" class="empty" style="padding:10px" hidden>Noch keine Komponenten hinterlegt. Über „+“ hinzufügen.</div></div>
-<div class="err" id="verr"></div><div class="btns"><button class="btn ghost" id="vcancel">Schließen</button><button class="btn ok" id="vsave">Änderungen speichern</button></div>
+<div class="err" id="verr"></div><div class="btns"><button type="button" class="btn ghost" id="vcancel">Schließen</button><button type="button" class="btn ok" id="vsave">Änderungen speichern</button></div>
 </div></div>
-<div id="ibsbmodal" class="ov" hidden><div class="lbox" style="width:min(420px,100%)"><button class="x" id="ibsbx">×</button><div class="brand" style="font-size:16px">Zur Abnahme senden</div>
+<div id="ibsbmodal" class="ov" hidden><div class="lbox" style="width:min(420px,100%)"><button type="button" class="x" id="ibsbx">×</button><div class="brand" style="font-size:16px">Zur Abnahme senden</div>
 <label for="ibsbd" style="margin-top:8px">Abnahme-Termin *</label><input type="date" id="ibsbd"><label for="ibsbt">Mitarbeiter</label><select id="ibsbt"></select>
-<div class="err" id="ibsbe"></div><div class="btns"><button class="btn ghost" id="ibsbcancel">Abbrechen</button><button class="btn ok" id="ibsbsave">Senden</button></div></div></div>
+<div class="err" id="ibsbe"></div><div class="btns"><button type="button" class="btn ghost" id="ibsbcancel">Abbrechen</button><button type="button" class="btn ok" id="ibsbsave">Senden</button></div></div></div>
 
-<div id="dmmodal" class="ov" hidden><div class="lbox dm-box"><button class="x" id="dmx" title="Schließen">×</button><div class="dm-grid" id="dmgrid">
-<div class="dm-left"><div class="brand" style="font-size:16px;margin:0 0 8px">Nachrichten</div><input id="dmsearch" placeholder="Person suchen (alle Teams) …" autocomplete="off"><div id="dmlist"></div></div>
+<div id="dmmodal" class="ov" hidden><div class="lbox dm-box"><button type="button" class="x" id="dmx" title="Schließen">×</button><div class="dm-grid" id="dmgrid">
+<div class="dm-left"><div class="brand" style="font-size:16px;margin:0 0 8px">Nachrichten</div><input type="text" id="dmsearch" aria-label="Person suchen" placeholder="Person suchen (alle Teams) …" autocomplete="off"><div id="dmlist"></div></div>
 <div class="dm-right"><div class="dm-hd" id="dmhd"><button type="button" class="btn ghost xs dm-back" id="dmback">‹ Zurück</button><span id="dmwho"></span></div><div id="dmmsgs" class="dm-msgs"><div class="dm-empty">Wählen Sie links eine Person, um eine private Nachricht zu schreiben.</div></div>
-<div class="dm-comp" id="dmcomp" hidden><textarea id="dmtext" rows="2" maxlength="4000" placeholder="Nachricht schreiben … (Enter = senden, Shift+Enter = neue Zeile)"></textarea><button type="button" class="btn ok" id="dmsend">Senden</button></div></div>
+<div class="dm-comp" id="dmcomp" hidden><textarea id="dmtext" aria-label="Nachricht" rows="2" maxlength="4000" placeholder="Nachricht schreiben … (Enter = senden, Shift+Enter = neue Zeile)"></textarea><button type="button" class="btn ok" id="dmsend">Senden</button></div></div>
 </div></div></div>
-<div id="ctmodal" class="ov" hidden><div class="lbox" style="width:min(560px,100%)"><button class="x" id="ctx">×</button><div class="brand" style="font-size:16px">Techniker je Branche</div><p class="sub" id="ctcust"></p>
+<div id="ctmodal" class="ov" hidden><div class="lbox" style="width:min(560px,100%)"><button type="button" class="x" id="ctx">×</button><div class="brand" style="font-size:16px">Techniker je Branche</div><p class="sub" id="ctcust"></p>
 <div id="ctrows"></div><div class="hint" style="border:0;margin:8px 0 0;padding:0">Die Zuweisung gilt für alle Wartungen dieser Branche beim Kunden. Einzelne Wartungen können weiterhin separat geändert werden.</div>
-<div class="btns"><button class="btn ghost" id="ctcancel">Abbrechen</button><button class="btn ok" id="ctsave">Speichern</button></div></div></div>
+<div class="btns"><button type="button" class="btn ghost" id="ctcancel">Abbrechen</button><button type="button" class="btn ok" id="ctsave">Speichern</button></div></div></div>
 <div id="ibsmodal" class="ov" hidden><div class="lbox" style="width:min(820px,100%)">
-<button class="x" id="ibsx">×</button><div class="brand" id="ibsmtitle" style="font-size:16px">Neuer IBS-Auftrag</div><div id="ibscust" class="hint" style="border:0;padding:0;margin:4px 0 8px"></div>
+<button type="button" class="x" id="ibsx">×</button><div class="brand" id="ibsmtitle" style="font-size:16px">Neuer IBS-Auftrag</div><div id="ibscust" class="hint" style="border:0;padding:0;margin:4px 0 8px"></div>
 <button type="button" class="btn sm" id="ibsdocsbtn" data-docs="" style="margin-bottom:8px" hidden>📁 Dateien</button>
 <div class="sub-tabs nk-tabs" hidden><button type="button" data-nk="war">Mit Wartungsvertrag</button><button type="button" data-nk="ibs" class="on">IBS-Auftrag (ohne Wartung)</button></div>
 <div id="ibsnewcus" hidden>
-<div class="three"><div><label for="nkn">Kunde / Objektname *</label><input id="nkn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="nkteam">Team (optional)</label><select id="nkteam"></select></div><div><label for="nkreg">Region *</label><select id="nkreg"></select></div></div>
-<label for="nka">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="nka" placeholder="z. B. Musterstraße 10, 20095 Hamburg"><button type="button" class="btn ghost sm" id="nkgeo">Auf Karte suchen</button></div>
+<div class="three"><div><label for="nkn">Kunde / Objektname *</label><input type="text" id="nkn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="nkteam">Team (optional)</label><select id="nkteam"></select></div><div><label for="nkreg">Region *</label><select id="nkreg"></select></div></div>
+<label for="nka">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input type="text" id="nka" placeholder="z. B. Musterstraße 10, 20095 Hamburg"><button type="button" class="btn ghost sm" id="nkgeo">Auf Karte suchen</button></div>
 <div class="two" hidden><div><label for="nkla">Breitengrad (Lat)</label><input id="nkla" type="number" step="0.0001"></div><div><label for="nklo">Längengrad (Lon)</label><input id="nklo" type="number" step="0.0001"></div></div>
-<div class="three"><div><label for="nktel">Telefon (optional)</label><input id="nktel" type="tel" placeholder="+49 40 …"></div><div><label for="nkmail">E-Mail (optional)</label><input id="nkmail" type="email" placeholder="kunde@firma.de"></div><div><label for="nkeq">Wartungsvertrag-Nr. (Hauptvertrag)</label><input id="nkeq" placeholder="z. B. 0000697575"></div></div>
-<label for="nkkon">Ansprechpartner (optional)</label><input id="nkkon" placeholder="Name des Ansprechpartners">
+<div class="three"><div><label for="nktel">Telefon (optional)</label><input id="nktel" type="tel" placeholder="+49 40 …"></div><div><label for="nkmail">E-Mail (optional)</label><input id="nkmail" type="email" placeholder="kunde@firma.de"></div><div><label for="nkeq">Wartungsvertrag-Nr. (Hauptvertrag)</label><input type="text" id="nkeq" placeholder="z. B. 0000697575"></div></div>
+<label for="nkkon">Ansprechpartner (optional)</label><input type="text" id="nkkon" placeholder="Name des Ansprechpartners">
 </div>
 <div class="two" id="ibsnrsrow"><div><label for="ibsnr">Auftrags-Nr.</label><input type="text" id="ibsnr"></div><div><label for="ibssoll">Soll-Stunden (h)</label><input type="number" id="ibssoll" min="0" max="1000" step="0.5" placeholder="optional"></div></div>
 <div id="ibssttimewrap" hidden><label for="ibssttime">Störung eingegangen am (Datum &amp; Uhrzeit) *</label><input type="datetime-local" id="ibssttime"></div>
@@ -595,16 +599,16 @@ button.prio::before{content:'⚠ '}
 <label for="ibsinfo">Infos zum Auftrag</label><textarea id="ibsinfo" class="ibs-fixed-ta" placeholder="Ansprechpartner, Zugang, Umfang, Besonderheiten …"></textarea>
 <div id="ibskomwrap"><label for="ibskom">Kommentar (Techniker / Team)</label><textarea id="ibskom" class="ibs-fixed-ta" placeholder="Fortschritt, Rückmeldung, Hinweise vom Einsatz …"></textarea></div>
 <div id="ibsfilewrap"><label for="ibsfile">Bauauftrag (PDF/Bild, max. 3 MB)</label><input type="file" id="ibsfile" accept=".pdf,image/*"></div><div id="ibsfilecur" style="margin-top:4px;font-size:12px" hidden></div>
-<div class="err" id="ibserr"></div><div class="btns"><button class="btn ghost" id="ibscancel">Abbrechen</button><button class="btn ok" id="ibssave">Auftrag anlegen &amp; Mitarbeiter informieren</button></div>
+<div class="err" id="ibserr"></div><div class="btns"><button type="button" class="btn ghost" id="ibscancel">Abbrechen</button><button type="button" class="btn ok" id="ibssave">Auftrag anlegen &amp; Mitarbeiter informieren</button></div>
 </div></div>
 
 <div id="szmodal" class="ov" style="z-index:38" hidden><div class="lbox" style="width:min(780px,100%);max-height:92vh;display:flex;flex-direction:column">
-<button class="x" id="szx">×</button><div class="brand" style="font-size:16px;padding-right:24px">📝 Stundenzettel erstellen</div>
+<button type="button" class="x" id="szx">×</button><div class="brand" style="font-size:16px;padding-right:24px">📝 Stundenzettel erstellen</div>
 <div id="szsub" class="hint" style="border:0;padding:0;margin:4px 0 8px"></div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><label style="margin:0;font-weight:700;color:var(--ink)">Buchungen aus der Historie auswählen</label><button type="button" class="btn ghost xs" id="szall">Alle / keine</button></div>
 <div id="szlist" class="ibs-chat-box" style="min-height:130px;max-height:52vh;overflow-y:auto;gap:4px;padding:6px"></div>
 <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><label style="margin:0 0 4px;font-weight:700;color:var(--ink)">Weiteren Mitarbeiter hinzufügen</label>
-<div style="display:flex;gap:6px"><select id="szextrasel" style="flex:1"></select><button type="button" class="btn sm" id="szextraadd">+ Hinzufügen</button></div>
+<div style="display:flex;gap:6px"><select id="szextrasel" aria-label="Mitarbeiter hinzufügen" style="flex:1"></select><button type="button" class="btn sm" id="szextraadd">+ Hinzufügen</button></div>
 <div id="szextrachips" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px"></div>
 <div class="hint" style="border:0;padding:0;margin:4px 0 0">Der Mitarbeiter wird für die gewählten Tage mit denselben Zeiten und Stunden eingetragen. Tage, an denen er nicht dabei war, einfach abwählen.</div></div>
 <div id="sztotal" style="margin-top:8px;font-weight:700"></div>
@@ -613,20 +617,20 @@ button.prio::before{content:'⚠ '}
 </div></div>
 
 <div id="ibschatmodal" class="ov" style="z-index:25" hidden><div class="lbox" style="width:min(540px,100%);display:flex;flex-direction:column;max-height:86vh">
-<button class="x" id="ibschatx">×</button>
+<button type="button" class="x" id="ibschatx">×</button>
 <div class="brand" id="ibschattitle" style="font-size:16px;padding-right:24px">💬 Chat</div>
 <div id="ibschatsub" class="hint" style="border:0;padding:0;margin:3px 0 6px"></div>
 <div id="ibschatbadges" class="ibs-pos-chips" style="margin-bottom:8px"></div>
 <div id="ibschatmsgs" class="ibs-chat-box" style="flex:1;min-height:230px;max-height:48vh"></div>
 <div class="ibs-chat-wrap">
   <div id="ibschatmention" class="ibs-mention-menu" hidden></div>
-  <div class="ibs-chat-inp"><input type="text" id="ibschatinput" placeholder="Nachricht schreiben … (@Name für Benachrichtigung)" autocomplete="off"><button type="button" class="btn sm" id="ibschatsend">Senden</button></div>
+  <div class="ibs-chat-inp"><input type="text" id="ibschatinput" aria-label="Chat-Nachricht" placeholder="Nachricht schreiben … (@Name für Benachrichtigung)" autocomplete="off"><button type="button" class="btn sm" id="ibschatsend">Senden</button></div>
 </div>
 <div class="btns" style="margin-top:10px"><button type="button" class="btn ghost sm" id="ibschatclose">Schließen</button></div>
 </div></div>
 
-<div id="aktemodal" class="ov" hidden><div class="lbox" style="width:min(800px,100%)"><button class="x" id="aktex">×</button><div id="aktebody"></div></div></div>
-<div id="wdetailmodal" class="ov" hidden><div class="lbox wdbox"><button class="x" id="wdclose">×</button><div id="wdbody"></div></div></div>
+<div id="aktemodal" class="ov" hidden><div class="lbox" style="width:min(800px,100%)"><button type="button" class="x" id="aktex">×</button><div id="aktebody"></div></div></div>
+<div id="wdetailmodal" class="ov" hidden><div class="lbox wdbox"><button type="button" class="x" id="wdclose">×</button><div id="wdbody"></div></div></div>
 
 <div id="depmodal" class="ov" hidden><div class="lbox settings-box">
 <div class="brand" style="font-size:16px;margin-bottom:6px">Einstellungen</div><div class="hint" id="depinfo" style="border:0;margin:0 0 6px;padding:0"></div>
@@ -650,25 +654,25 @@ button.prio::before{content:'⚠ '}
 <div id="cmodal" class="ov" hidden><div class="lbox cbox" style="width:min(820px,100%)">
 <div class="brand" id="ctitle" style="font-size:16px">Neuer Kunde mit Wartung</div><div class="hint" id="csub" style="border:0;margin:4px 0 6px;padding:0">Kunde anlegen und Wartungsverträge inkl. Prüfintervall &amp; Komponenten-Tausch hinzufügen.</div>
 <div class="sub-tabs nk-tabs" hidden><button type="button" data-nk="war" class="on">Mit Wartungsvertrag</button><button type="button" data-nk="ibs">IBS-Auftrag (ohne Wartung)</button></div>
-<div class="three"><div><label for="cn">Kunde / Objektname *</label><input id="cn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="cteam">Team (optional)</label><select id="cteam"></select></div><div><label for="creg">Region *</label><select id="creg"></select></div></div>
-<label for="ca">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="ca" placeholder="z. B. Musterstraße 10, 20095 Hamburg"><button type="button" class="btn ghost sm" id="cgeo">Auf Karte suchen</button></div>
+<div class="three"><div><label for="cn">Kunde / Objektname *</label><input type="text" id="cn" placeholder="z. B. Musterfirma GmbH"></div><div><label for="cteam">Team (optional)</label><select id="cteam"></select></div><div><label for="creg">Region *</label><select id="creg"></select></div></div>
+<label for="ca">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input type="text" id="ca" placeholder="z. B. Musterstraße 10, 20095 Hamburg"><button type="button" class="btn ghost sm" id="cgeo">Auf Karte suchen</button></div>
 <div class="two" hidden><div><label for="cla">Breitengrad (Lat)</label><input id="cla" type="number" step="0.0001"></div><div><label for="clo">Längengrad (Lon)</label><input id="clo" type="number" step="0.0001"></div></div>
-<div class="three"><div><label for="ctel">Telefon (optional)</label><input id="ctel" type="tel" placeholder="+49 40 …"></div><div><label for="cmail">E-Mail (optional)</label><input id="cmail" type="email" placeholder="kunde@firma.de"></div><div><label for="ceq">Wartungsvertrag-Nr. (Hauptvertrag)</label><input id="ceq" placeholder="z. B. 0000697575"></div></div>
-<label for="ckon">Ansprechpartner (optional)</label><input id="ckon" placeholder="Name des Ansprechpartners">
+<div class="three"><div><label for="ctel">Telefon (optional)</label><input id="ctel" type="tel" placeholder="+49 40 …"></div><div><label for="cmail">E-Mail (optional)</label><input id="cmail" type="email" placeholder="kunde@firma.de"></div><div><label for="ceq">Wartungsvertrag-Nr. (Hauptvertrag)</label><input type="text" id="ceq" placeholder="z. B. 0000697575"></div></div>
+<label for="ckon">Ansprechpartner (optional)</label><input type="text" id="ckon" placeholder="Name des Ansprechpartners">
 <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label style="margin:0;font-weight:700;color:var(--ink)">Wartungsverträge / Anlagen *</label><div class="add-bar"><button type="button" class="btn ghost sm" data-addcat="BMA">+ BMA</button><button type="button" class="btn ghost sm" data-addcat="EMA">+ EMA</button><button type="button" class="btn ghost sm" data-addcat="ELA">+ ELA</button><button type="button" class="btn ghost sm" data-addcat="Comfort">+ Comfort</button><button type="button" class="btn ghost sm" id="caddown" title="Andere Wartung hinzufügen" aria-label="Andere Wartung hinzufügen">+</button></div></div>
 <div class="ci-wrap" id="citems"></div><div class="err" id="cerr"></div>
-<div class="btns"><button class="btn danger" id="cdel" hidden style="margin-right:auto">Kunde löschen</button><button class="btn ghost" id="ccancel">Abbrechen</button><button class="btn ok" id="csave">Speichern</button></div>
+<div class="btns"><button type="button" class="btn danger" id="cdel" hidden style="margin-right:auto">Kunde löschen</button><button type="button" class="btn ghost" id="ccancel">Abbrechen</button><button type="button" class="btn ok" id="csave">Speichern</button></div>
 </div></div>
 
 <div id="cusordersmodal" class="ov" hidden><div class="lbox cbox" style="width:min(820px,100%)">
-<button class="x" id="cox">×</button>
+<button type="button" class="x" id="cox">×</button>
 <div class="brand" id="cotitle" style="font-size:16px">Kunde bearbeiten</div>
 <div class="hint" id="cosub" style="border:0;margin:4px 0 8px;padding:0"></div>
-<div class="three"><div><label for="con">Kunde / Objektname *</label><input id="con"></div><div><label for="coteam">Team (optional)</label><select id="coteam"></select></div><div><label for="coreg">Region *</label><select id="coreg"></select></div></div>
-<label for="coa">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input id="coa"><button type="button" class="btn ghost sm" id="cogeo">Auf Karte suchen</button></div>
+<div class="three"><div><label for="con">Kunde / Objektname *</label><input type="text" id="con"></div><div><label for="coteam">Team (optional)</label><select id="coteam"></select></div><div><label for="coreg">Region *</label><select id="coreg"></select></div></div>
+<label for="coa">Adresse (Straße, PLZ, Ort) *</label><div class="addr-row"><input type="text" id="coa"><button type="button" class="btn ghost sm" id="cogeo">Auf Karte suchen</button></div>
 <div class="two" hidden><div><label for="cola">Breitengrad (Lat)</label><input id="cola" type="number" step="0.0001"></div><div><label for="colo">Längengrad (Lon)</label><input id="colo" type="number" step="0.0001"></div></div>
-<div class="three"><div><label for="cotel">Telefon (optional)</label><input id="cotel" type="tel" placeholder="+49 40 …"></div><div><label for="comail">E-Mail (optional)</label><input id="comail" type="email" placeholder="kunde@firma.de"></div><div><label for="coeq">Wartungsvertrag-Nr. (Hauptvertrag)</label><input id="coeq" placeholder="z. B. 0000697575"></div></div>
-<label for="cokon">Ansprechpartner (optional)</label><input id="cokon" placeholder="Name des Ansprechpartners">
+<div class="three"><div><label for="cotel">Telefon (optional)</label><input id="cotel" type="tel" placeholder="+49 40 …"></div><div><label for="comail">E-Mail (optional)</label><input id="comail" type="email" placeholder="kunde@firma.de"></div><div><label for="coeq">Wartungsvertrag-Nr. (Hauptvertrag)</label><input type="text" id="coeq" placeholder="z. B. 0000697575"></div></div>
+<label for="cokon">Ansprechpartner (optional)</label><input type="text" id="cokon" placeholder="Name des Ansprechpartners">
 <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap"><label id="colistlbl" style="margin:0;font-weight:700;color:var(--ink)">Aufträge</label><button type="button" class="btn ok sm" id="coaddbtn">+ Neu</button></div>
 <div class="ci-wrap" id="colist" style="max-height:42vh;overflow-y:auto"></div>
 <div class="err" id="coerr"></div>
@@ -2481,7 +2485,7 @@ function refresh() {
   if (typeof renderCustomerOrdersList === 'function' && !$('#cusordersmodal').hidden) renderCustomerOrdersList();
   if (wdCtx && !$('#wdetailmodal').hidden) { if (wdCtx.kind === 'ibs') renderIbsWartDetailModal(wdCtx.id, wdCtx.eid); else renderWartDetailModal(wdCtx.id, wdCtx.eid); }
 }
-function toast(t, ok) { const e = document.createElement('div'); e.id = 'toast'; e.textContent = t; if (ok) e.style.background = 'var(--grn)'; document.body.appendChild(e); setTimeout(() => e.remove(), 5500); }
+function toast(t, ok) { const e = document.createElement('div'); e.id = 'toast'; e.setAttribute('role', 'status'); e.textContent = t; if (ok) e.style.background = 'var(--grn)'; document.body.appendChild(e); setTimeout(() => e.remove(), 5500); }
 $('#rreg').innerHTML = teamOptionsHTML('', true);
 function setAuthTab(which) { const isIn = which === 'in'; $('#tabSignIn').className = isIn ? 'on' : ''; $('#tabSignUp').className = !isIn ? 'on' : ''; $('#signinPane').hidden = !isIn; $('#signupPane').hidden = isIn; $('#err').textContent = ''; $('#rerr').textContent = ''; $('#rok').textContent = ''; }
 $('#tabSignIn').onclick = () => setAuthTab('in'); $('#tabSignUp').onclick = () => setAuthTab('up');
