@@ -1689,11 +1689,19 @@ function iconFor(o) {
   return L.divIcon({ className:'', iconSize:[18,18], iconAnchor:[9,9], html:`<div class="${cls}" style="--c:${color}"></div>` });
 }
 const markers = new Map(), lblText = o => o.n.replace('Siemens AG, ', 'Siemens ');
+// Karte zeigt nur Kunden des gewählten Bereichs (IBS bzw. Wartung/Störung)
+function onMapTab(o) {
+  if (sel === o.id) return true;
+  const open = kind => ibsOfObj(o.id).some(a => kindOf(a) === kind && !isIbsDoneStatus(a.status) && !ibnHidden(a));
+  if (mode !== 'war') return open('ibs');
+  const its = itemsOf(o);
+  return open('stoerung') || (its.length > 0 && (!seesAllIbs() || isDeputyCustomer(o) || its.some(x => itemTech(x) === me.u)));
+}
 function drawMap() {
   const seen = new Set(); _actCache = null;
   const mapFlt = !!(me && !isTechRole(me.role) && fltActive());
   OBJ.forEach(o => {
-    if (mapFlt && !custPassesFilter(o)) return;
+    if ((mapFlt && !custPassesFilter(o)) || !onMapTab(o)) return;
     seen.add(o.id); const st = markerState(o), sig = [st.mode, st.color, st.blink, sel === o.id, o.la, o.lo, o.n].join('|'); let r = markers.get(o.id);
     if (!r) { const m = L.marker([o.la, o.lo], { icon: iconFor(o), keyboard:false }).on('click', () => focus(o.id)).bindTooltip(esc(lblText(o)), { permanent:true, interactive:true, direction:'right', offset:[10,0], className:'lbl' }).addTo(layer); r = { m, sig:'' }; markers.set(o.id, r); }
     if (r.sig !== sig) { r.m.setIcon(iconFor(o)); r.m.setLatLng([o.la, o.lo]); r.m.setTooltipContent(esc(lblText(o))); r.m.setZIndexOffset(sel === o.id ? 1000 : st.mode === 'full' ? 500 : st.mode === 'faded' ? 200 : 0); r.sig = sig; }
