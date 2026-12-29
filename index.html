@@ -5041,7 +5041,6 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
     document.querySelectorAll('[data-act="ibsh"][data-a]').forEach(h => addBtn(h.parentElement, ibsById(+h.dataset.a)));
   };
   const change = (d, back) => {
-    d = Object.assign({}, d, { log: (d.log || []).concat({ t: Date.now(), who: me.u, what: back ? 'zurückgegeben' : 'übernommen' }) });
     if (!back) return Object.assign({}, d, { tech: me.u, members: [me.u], claimedBy: me.u });
     const rest = ibsMembers(d).filter(u => u !== me.u), n = Object.assign({}, d, { members: rest, tech: rest[0] || null }); delete n.claimedBy; return n;
   };
@@ -5073,7 +5072,7 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
 })();
 </script>
 <script>
-// Störungen: Meldung bei neuer, Warnung bei nicht übernommener dringender, Verlauf; dazu Speicherstatus
+// Störungen: Meldung bei neuer, Warnung bei nicht übernommener dringender; dazu Speicherstatus
 (() => {
   const WAIT = 30 * 60000; // nach 30 Minuten ohne Übernahme warnen
   let user = null, known = null; const fresh = new Set(), closed = new Set();
@@ -5113,17 +5112,6 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
     else if (pending) { was = true; show('Wird gespeichert …', '#92610a'); }
     else if (was) { was = false; show('✓ Gespeichert', '#24754a'); hideT = setTimeout(() => { sync.hidden = true; }, 3000); }
   };
-  const history = () => document.querySelectorAll('#detail [data-act="ibsh"][data-a]').forEach(btn => {
-    const a = ibsById(+btn.dataset.a), row = btn.parentElement; if (!a || kindOf(a) !== 'stoerung' || row.parentElement.querySelector('.st-log')) return;
-    const ev = (a.log || []).map(l => ({ t: l.t, txt: l.what + ' von ' + tnm(l.who) }));
-    if (a.ts) ev.push({ t: a.ts, txt: 'angelegt' + (a.by ? ' von ' + tnm(a.by) : '') });
-    (a.ent || []).forEach(e => ev.push({ t: e.tw0 || e.d, txt: 'Einsatz ' + tnm(e.who) }));
-    if (a.doneAt) ev.push({ t: a.doneAt, txt: 'erledigt' });
-    const d = document.createElement('details'); d.className = 'st-log'; d.style.cssText = 'margin-top:6px;font-size:12px';
-    d.innerHTML = '<summary>Verlauf</summary>' + ev.sort((x, y) => x.t - y.t).map(x => `<div>${fdate(x.t)} ${ftime(x.t)} · ${esc(x.txt)}</div>`).join('');
-    row.after(d);
-  });
-  new MutationObserver(history).observe(document.body, { childList: true, subtree: true });
   setInterval(() => { check(); status(); }, 2000);
 })();
 </script>
