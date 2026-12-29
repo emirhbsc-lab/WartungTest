@@ -117,7 +117,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .acc-body{border-top:1px solid var(--line);padding:7px 9px;background:#fafbfc;font-size:12px}
 .hist-card{border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:7px;background:var(--panel);padding:7px 9px;margin-bottom:5px;cursor:pointer;transition:background .12s}
 .hist-card:hover{background:var(--soft)}.hist-card.wip{border-left-color:#0284c7;background:#f7fbff}.hist-card.wip:hover{background:#eef7ff}
-.hist-top{display:flex;align-items:center;gap:5px;font-size:12px}
+.hist-top{display:flex;align-items:center;gap:5px;font-size:12px;flex-wrap:wrap}.hist-top .htitle{min-width:45%}
 .hist-top .htitle{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .hist-top .htm{font-size:12px;color:var(--mut);flex-shrink:0}
 .hist-sub{font-size:12px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1193,15 +1193,48 @@ function save() {
 const FILE_BUCKET = 'bauauftraege';
 const readAsDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
 let uploadError = '';
+// ---- Offline: Dateien auf dem Gerät vormerken (IndexedDB) und später hochladen ----
+function fileStore(mode, run) {
+  return new Promise((res, rej) => {
+    const o = indexedDB.open('sm_dateien', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('q', { keyPath:'path' });
+    o.onerror = () => rej(o.error);
+    o.onsuccess = () => { const db = o.result, t = db.transaction('q', mode), r = run(t.objectStore('q')); t.oncomplete = () => { db.close(); res(r.result); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; };
+  });
+}
+const isNetError = e => !navigator.onLine || /fetch|network|load failed|timeout/i.test((e && e.message) || '');
+async function queueFile(path, f) {
+  try { await fileStore('readwrite', q => q.put({ path, blob:f, name:f.name, type:f.type })); }
+  catch (e) { uploadError = 'Datei konnte nicht auf dem Gerät gespeichert werden.'; return null; }
+  uploadError = ''; toast('Datei auf dem Gerät gespeichert – wird hochgeladen, sobald Internet da ist.', true);
+  return { name:f.name, type:f.type, path };
+}
+let _fileBusy = false;
+async function flushFiles() {
+  if (_fileBusy || !USE_SUPABASE || !sb || !me || !navigator.onLine) return;
+  _fileBusy = true;
+  try {
+    for (const it of await fileStore('readonly', q => q.getAll())) {
+      const { error } = await sb.storage.from(FILE_BUCKET).upload(it.path, it.blob, { contentType: it.type || 'application/octet-stream', upsert: false });
+      if (!error || /exists|duplicate/i.test(error.message)) { await fileStore('readwrite', q => q.delete(it.path)); toast('Nachträglich hochgeladen: ' + it.name, true); }
+      else if (isNetError(error)) break;
+      else toast('Upload fehlgeschlagen (' + it.name + '): ' + error.message);
+    }
+  } catch (e) { console.warn(e); } finally { _fileBusy = false; }
+}
+window.addEventListener('online', () => setTimeout(flushFiles, 3000));
+setInterval(flushFiles, 30000);
 async function uploadBauauftrag(f) {
   if (!USE_SUPABASE || !sb) return null;
   try {
     const path = new Date().getFullYear() + '/' + Date.now() + '_' + String(f.name || 'datei').replace(/[^\w.\-]+/g, '_');
+    if (!navigator.onLine) return await queueFile(path, f);
     const { error } = await sb.storage.from(FILE_BUCKET).upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+    if (error && isNetError(error)) return await queueFile(path, f);
     uploadError = error ? error.message : ''; return error ? null : { name: f.name, type: f.type, path };
-  } catch (e) { uploadError = e.message; return null; }
+  } catch (e) { if (isNetError(e)) return await queueFile(String(new Date().getFullYear()) + '/' + Date.now() + '_datei', f); uploadError = e.message; return null; }
 }
-function removeStoredFile(file) { if (file && file.path && USE_SUPABASE && sb) { try { sb.storage.from(FILE_BUCKET).remove([file.path]); } catch (e) {} } }
+function removeStoredFile(file) { if (file && file.path) fileStore('readwrite', q => q.delete(file.path)).catch(() => {}); if (file && file.path && USE_SUPABASE && sb) { try { sb.storage.from(FILE_BUCKET).remove([file.path]); } catch (e) {} } }
 async function openStoredFile(file) {
   if (!file) return;
   if (file.path && USE_SUPABASE && sb) {
@@ -1429,6 +1462,10 @@ function ibsMembers(a) {
   return Array.from(new Set(list.filter(u => u && (USERS[u] || BASE_USERS[u]))));
 }
 function ibsAllParticipants(a) { return Array.from(new Set([a && a.by].concat(ibsMembers(a)).filter(u => u && (USERS[u] || BASE_USERS[u])))); }
+const shortTitle = t => { const w = String(t || '').trim().split(/\s+/), cut = w.slice(0, 3).join(' '); return w.length > 3 || cut.length > 30 ? cut.slice(0, 30) + ' …' : cut; };
+const isFreeStoer = a => kindOf(a) === 'stoerung' && !isIbsDoneStatus(a.status) && !ibsMembers(a).length;
+// Techniker sehen zusätzlich freie Störungen und solche, auf die sie selbst gebucht haben
+const techSeesStoer = a => kindOf(a) === 'stoerung' && !!me && (isFreeStoer(a) || (a.ent || []).some(e => e.who === me.u));
 function isOnIbs(a, u) { return !!a && !!u && (ibsMembers(a).includes(u) || a.by === u); }
 function ibsEshareLinks(a) { if (!a) return []; if (Array.isArray(a.eshare)) return a.eshare.map(s => String(s || '').trim()).filter(Boolean); return a.eshare ? [String(a.eshare).trim()].filter(Boolean) : []; }
 function safeHref(url) { const u = String(url || '').trim(); if (!u) return '#'; if (/^https?:\/\//i.test(u)) return u; if (/^[a-z]+:/i.test(u)) return '#'; return 'https://' + u; }
@@ -1506,7 +1543,7 @@ function myRegions() { if (!me) return []; const set = new Set(); if (me.region)
 function myTeams() { if (!me) return []; const set = new Set(); expandTeam(me.team).forEach(t => set.add(t)); ((USERS[me.u] && USERS[me.u].teams) || []).forEach(t => expandTeam(t).forEach(x => set.add(x))); if ((me.role === 'lead' || me.role === 'projektleiter') && me.deputy && USERS[me.deputy] && USERS[me.deputy].team) set.add(USERS[me.deputy].team); deputyTeamSet().forEach(t => set.add(t)); return Array.from(set); }
 function isOwnRegion(o) {
   if (!o) return false; if (!me || seesAll(me)) return true;
-  if (isTechRole(me.role)) { if (itemsOf(o).some(x => itemTech(x) === me.u) || ibsOfObj(o.id).some(a => (isOnIbs(a, me.u) || (seesAllIbs() && kindOf(a) === 'ibs')))) return true; return isDeputyCustomer(o); }
+  if (isTechRole(me.role)) { if (itemsOf(o).some(x => itemTech(x) === me.u) || ibsOfObj(o.id).some(a => (isOnIbs(a, me.u) || techSeesStoer(a) || (seesAllIbs() && kindOf(a) === 'ibs')))) return true; return isDeputyCustomer(o); }
   const mt = myTeams();
   if (o.team) { if (mt.includes(o.team)) return true; } else if (myRegions().indexOf(o.region) >= 0) return true;
   if (ibsOfObj(o.id).some(a => (deputyLeads().some(l => isOnIbs(a, l)) || ibsMembers(a).some(u => USERS[u] && (mt.length ? mt.includes(USERS[u].team) : myRegions().includes(USERS[u].region)))))) return true;
@@ -1583,7 +1620,7 @@ function markerState(o) {
   if (mode !== 'war') return orderMarkerState(o);
   const unass = isCustomerUnassigned(o);
   const openStoerAll = ibsOfObj(o.id).filter(a => kindOf(a) === 'stoerung' && !isIbsDoneStatus(a.status));
-  const visStoer = (me && isTechRole(me.role)) ? openStoerAll.filter(a => isOnIbs(a, me.u) || isDeputyIbs(a)) : openStoerAll;
+  const visStoer = (me && isTechRole(me.role)) ? openStoerAll.filter(a => isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a)) : openStoerAll;
   if (!itemsOf(o).length && !visStoer.length) return { mode: (me && isTechRole(me.role)) ? 'dim' : (plLimited() && !isCustomerInPlScope(o) && !isDeputyCustomer(o) ? 'faded' : 'full'), color: '#9ca3af', blink: '' };
   if (me && isTechRole(me.role)) {
     const isDepCus = isDeputyCustomer(o), myWarIts = itemsOf(o).filter(x => itemTech(x) === me.u);
@@ -1675,7 +1712,7 @@ function pinList() {
     Object.keys(S.wart || {}).forEach(k => { const w = S.wart[k]; if (!w || !w.pos) return; const x = ALLI.find(v => v.id === +k); if (!x) return; const o = byId(x.o); if (!o || markerState(o).mode === 'dim') return; out.push({ o, pos: w.pos, color: WCOL[istate(x)] || WCOL.normal, label: x.cat + ' · ' + x.name, kind: 'war', id: x.id }); });
     (S.ibs || []).forEach(a => {
       if (!a.pos || kindOf(a) !== 'stoerung' || isIbsDoneStatus(a.status)) return;
-      if (me && isTechRole(me.role) && !(isOnIbs(a, me.u) || isDeputyIbs(a))) return;
+      if (me && isTechRole(me.role) && !(isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a))) return;
       const o = byId(a.o); if (!o || markerState(o).mode === 'dim') return;
       const st = IBS_ST[a.status || 'offen'] || IBS_ST.offen;
       out.push({ o, pos: a.pos, color: st[1], label: 'Störung: ' + a.title, kind: 'ibs', id: a.id });
@@ -1722,7 +1759,7 @@ function focus(id, openItemId = null, targetMode = null) {
   else if (targetMode === 'war') { mode = 'war'; warDetailTab = 'war'; }
   else if (openItemId) { mode = 'war'; warDetailTab = 'war'; }
   else if (mode === 'war') {
-    const hasOpenStoer = ibsOfObj(o.id).some(a => kindOf(a) === 'stoerung' && !isIbsDoneStatus(a.status) && (!me || !isTechRole(me.role) || isOnIbs(a, me.u) || isDeputyIbs(a)));
+    const hasOpenStoer = ibsOfObj(o.id).some(a => kindOf(a) === 'stoerung' && !isIbsDoneStatus(a.status) && (!me || !isTechRole(me.role) || isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a)));
     const hasMyWar = (me && isTechRole(me.role)) ? itemsOf(o).some(x => itemTech(x) === me.u) : itemsOf(o).length > 0;
     if (me && isTechRole(me.role)) warDetailTab = (techCusTab === 'stoerung' || (hasOpenStoer && !hasMyWar)) ? 'stoerung' : 'war';
     else warDetailTab = (!hasMyWar && hasOpenStoer) ? 'stoerung' : 'war';
@@ -1979,7 +2016,7 @@ function techIbsCusList(q, forceKind = null) {
   const list = [], k = forceKind || curKind();
   OBJ.forEach(o => {
     if (!custPassesFilter(o, k === 'stoerung' ? 'stoerung' : 'ibs')) return;
-    const orders = ibsOfObj(o.id).filter(a => kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || (seesAllIbs() && k === 'ibs' && !!q)) && (!!q || !isIbsDoneStatus(a.status))); if (!orders.length) return;
+    const orders = ibsOfObj(o.id).filter(a => kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a) || (seesAllIbs() && k === 'ibs' && !!q)) && (!!q || !isIbsDoneStatus(a.status))); if (!orders.length) return;
     if (q) { const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + (o.vnr||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q), mOrd = orders.some(a => [a.title, a.nr, a.eq, a.info].filter(Boolean).join(' ').toLowerCase().includes(q)); if (!mObj && !mOrd) return; }
     list.push({ o, orders: orders.slice().sort((a,b) => isIbsDoneStatus(a.status)-isIbsDoneStatus(b.status) || ((a.term || a.ts || 8.64e15) - (b.term || b.ts || 8.64e15))) });
   });
@@ -3647,7 +3684,7 @@ function openMyDay() {
 $('#daybtn').onclick = openMyDay;
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => {
-    const files = Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"]')).map(e => e.src || e.href).concat(location.href, 'Wartungsprotokoll_Vorlage.docx');
+    const files = Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"]')).map(e => e.src || e.href).concat(location.href, 'Wartungsprotokoll_Vorlage.docx', ['EMA', 'ELA', 'Comfort'].map(c => 'Wartungsprotokoll_Vorlage_' + c + '.docx'));
     if (r.active) r.active.postMessage(files);
   }).catch(e => console.warn('Offline-Speicher nicht verfügbar', e));
 }
@@ -3682,7 +3719,7 @@ const curKind = () => mode === 'ibs' ? 'ibs' : 'stoerung';
 
 const ibsOf = (o, forceKind = null) => {
   const k = forceKind || curKind();
-  return ibsOfObj(o.id).filter(a => kindOf(a) === k && (!me || !isTechRole(me.role) || isOnIbs(a, me.u) || isDeputyIbs(a) || (seesAllIbs() && k === 'ibs'))).sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || ((a.abn && a.back ? a.abn : (a.term || a.ts || 8.64e15)) - (b.abn && b.back ? b.abn : (b.term || b.ts || 8.64e15))));
+  return ibsOfObj(o.id).filter(a => kindOf(a) === k && (!me || !isTechRole(me.role) || isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a) || (seesAllIbs() && k === 'ibs'))).sort((a, b) => isIbsDoneStatus(a.status) - isIbsDoneStatus(b.status) || ((a.abn && a.back ? a.abn : (a.term || a.ts || 8.64e15)) - (b.abn && b.back ? b.abn : (b.term || b.ts || 8.64e15))));
 };
 function ibsActions(a) {
   const isDep = !!me && isDeputyIbs(a), isT = !!me && (isOnIbs(a, me.u) || isDep), isPL = (isIbsManager(me) && canEditCusObj(byId(a.o))) || isDep, st = a.status || 'offen', r = [];
@@ -3741,11 +3778,6 @@ function openIbsAkte(aid) {
 <div class="btns"><button class="btn ghost" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${(a.chat || []).length ? ' (' + a.chat.length + ')' : ''}</button>${(!isSt && me && (canIbsManagePeople(a) || isOnIbs(a, me.u) || isDeputyIbs(a))) ? `<button class="btn ghost" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}${me && isIbsManager(me) && canEditCusObj(o) ? `<button class="btn ghost" data-act="akteedit" data-o="${o.id}" data-a="${a.id}">✎ Bearbeiten</button>${(me.role === 'projektleiter' || me.role === 'admin') ? `<button class="btn ghost" data-act="akteopen" data-a="${a.id}">Wieder öffnen</button>` : ''}` : ''}<button class="btn" id="aktecl">Schließen</button></div>`;
   $('#aktemodal').hidden = false;
   $('#aktecl').onclick = () => { $('#aktemodal').hidden = true; };
-  if (isSt && ibsActions(a).some(([k]) => k === 'offen') && isIbsDoneStatus(a.status)) {
-    const b = Object.assign(document.createElement('button'), { type:'button', className:'btn', textContent:'🔓 Störung wieder öffnen' });
-    b.onclick = () => { const cur = ibsById(aid); ibsSetStatus(cur, 'offen'); if (!isIbsDoneStatus(cur.status)) $('#aktemodal').hidden = true; };
-    $('#aktebody .btns').prepend(b);
-  }
 }
 $('#aktex').onclick = () => { $('#aktemodal').hidden = true; };
 function ibsMemberChipsHTML(a, mems) {
@@ -3788,12 +3820,12 @@ function ibsBody(o, forceKind = null) {
       ? `<div class="sub" style="margin-top:4px">Eingang: <b>${a.ts ? fdate(a.ts) + ', ' + ftime(a.ts) + ' Uhr' : '–'}</b>${a.term ? ` · Termin: <b>${fdate(a.term)}</b>` : ''}${a.termEnd ? `–<b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b>`}</div>`
       : `<div class="sub" style="margin-top:4px">Termin: <b>${fdate(a.term)}</b>${a.termEnd ? ` · Enddatum: <b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b> (${esc(userPositionLabel(a.by))})`}</div>`;
     const eqLine = a.eq ? `<div class="kv" style="margin-top:4px;font-size:12px"><span>Equipment-Nr.:</span> <b>${esc(a.eq)}</b></div>` : '';
-    return `<div class="acc-item${a.id === selIbsId ? ' ibs-sel' : ''}" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}<b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="${isSt ? 'Störung öffnen' : 'Auftrag öffnen'}">${esc(a.title)}</b>${(!isSt && a.nr) ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${(a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
+    return `<div class="acc-item${a.id === selIbsId ? ' ibs-sel' : ''}" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}${isSt ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Störung öffnen">Störung</span>` : ''}<b style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="${esc(a.title)}">${esc(isSt ? shortTitle(a.title) : a.title)}</b>${(!isSt && a.nr) ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${(a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
 ${isOpen ? `${timeLine}${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
 ${memChips}${eqLine}${(!isSt && (a.bevoll || a.projekt || a.aussteller)) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
 <div style="margin-top:6px"><button type="button" class="btn ghost sm" data-docs="${a.id}">📁 Dateien (${docsOf(a).length})</button></div>
 ${hoursHtml}${wipHTML}
-<div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button><button class="btn sm ghost" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}">↗ ${isSt ? 'Störung' : 'Auftrag'} öffnen</button>${(!isSt && (canMgr || isAssigned)) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button>${(canMgr || isAssigned) ? `<button class="btn sm ghost" data-act="pinset" data-k="ibs" data-id="${a.id}" title="${isSt ? 'Störung auf der Karte platzieren' : 'Auftrag auf der Karte platzieren'}">📍 ${a.pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${a.pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="ibs" data-id="${a.id}" title="Position entfernen">✕</button>` : ''}` : ''}${acts}</div>${(statusSel || canDel) ? `<div style="display:flex;gap:6px;margin-top:7px;align-items:center;justify-content:space-between">${statusSel || '<span></span>'}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div>` : ''}` : ''}</div>`;
+<div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button>${(!isSt && (canMgr || isAssigned)) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button>${(canMgr || isAssigned) ? `<button class="btn sm ghost" data-act="pinset" data-k="ibs" data-id="${a.id}" title="${isSt ? 'Störung auf der Karte platzieren' : 'Auftrag auf der Karte platzieren'}">📍 ${a.pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${a.pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="ibs" data-id="${a.id}" title="Position entfernen">✕</button>` : ''}` : ''}${acts}</div>${(statusSel || canDel) ? `<div style="display:flex;gap:6px;margin-top:7px;align-items:center;justify-content:space-between">${statusSel || '<span></span>'}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div>` : ''}` : ''}</div>`;
   }).join('');
 }
 function ibsNotify(a, txt) { const o = byId(a.o); if (!o) return; const isSt = kindOf(a) === 'stoerung'; ibsAllParticipants(a).forEach(to => { if (to && (!me || to !== me.u)) pushNotif(to, isSt ? 'stoerung_upd' : 'ibs_upd', o.id, null, isSt ? 'Störung' : 'IBS-Auftrag', `${o.n} · ${a.title} · ${txt}`, a.id); }); }
@@ -4017,6 +4049,7 @@ function setDocsBtn(aid) {
 }
 // Vorschau in der App; Herunterladen nur auf Wunsch
 async function docUrl(f, download) {
+  if (f.path) { try { const it = await fileStore('readonly', q => q.get(f.path)); if (it) return URL.createObjectURL(it.blob); } catch (e) {} }
   if (f.path && USE_SUPABASE && sb) { const { data } = await sb.storage.from(FILE_BUCKET).createSignedUrl(f.path, 600, download ? { download: f.name } : undefined); return data ? data.signedUrl : ''; }
   return f.data ? URL.createObjectURL(await (await fetch(f.data)).blob()) : '';
 }
@@ -4283,6 +4316,27 @@ function openStundenzettelModal(aid) {
   renderSzExtras(); updateSzTotal(); $('#szmodal').hidden = false;
 }
 const szDay = e => fdate2(e.tw0 || e.d);
+// Stundenzettel, die noch nicht hochgeladen sind (z. B. ohne Internet abgeschlossen)
+const stzQueue = () => { try { return JSON.parse(localStorage.getItem(KEY + '_stzq') || '[]'); } catch (e) { return []; } };
+const stzKeep = q => { try { localStorage.setItem(KEY + '_stzq', JSON.stringify(q)); } catch (e) {} };
+const stzDone = eid => stzKeep(stzQueue().filter(x => x.eid !== eid));
+function stzAdd(aid, eid) { if (me) stzKeep(stzQueue().filter(x => x.eid !== eid).concat({ aid, eid, u:me.u, at:Date.now() })); }
+let _stzBusy = false;
+async function stzFlush() {
+  if (_stzBusy || !me || !sb || !navigator.onLine) return;
+  try { if (localStorage.getItem(KEY + '_pending') === '1') return; } catch (e) {} // erst die Buchung selbst synchronisieren
+  _stzBusy = true;
+  try {
+    for (const item of stzQueue().filter(x => x.u === me.u)) {
+      const a = (S.ibs || []).find(v => v.id === item.aid); if (!a) continue;
+      const ent = (a.ent || []).find(e => e.id === item.eid);
+      if (!ent || !ent.stz) { stzDone(item.eid); continue; }
+      await stStundenzettel(a, ent, true, item.at);
+    }
+  } finally { _stzBusy = false; }
+}
+window.addEventListener('online', () => setTimeout(stzFlush, 4000));
+setInterval(stzFlush, 30000);
 async function stzArchive(aid, ent, blob, replace) {
   const find = () => (S.ibs || []).find(v => v.id === aid), has = a => (a.docs || []).find(f => f.eid === ent.id);
   if (!find() || (!replace && has(find()))) return;
@@ -4290,17 +4344,22 @@ async function stzArchive(aid, ent, blob, replace) {
   const name = `Stundenzettel_${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}_${wpSafe(tnm(ent.who))}.pdf`;
   const file = await uploadBauauftrag(new File([blob], name, { type:'application/pdf' }));
   const a = find();
-  if (!file || !a) { toast('Stundenzettel nicht in Dateien gespeichert: ' + (uploadError || 'keine Verbindung')); return; }
+  if (!file || !a) { stzAdd(aid, ent.id); toast('Stundenzettel noch nicht hochgeladen – wird automatisch nachgeholt.'); return; }
+  stzDone(ent.id);
   const old = has(a); if (old) removeStoredFile(old);
   a.docs = (a.docs || []).filter(f => f.eid !== ent.id).concat(Object.assign(file, { by:me.u, at:Date.now(), eid:ent.id }));
   save(); refresh();
+  if (replace) toast('Stundenzettel in Dateien gespeichert.', true);
 }
-function stStundenzettel(a, ent, replace) {
+function stStundenzettel(a, ent, replace, date) {
+  if (replace && !date) stzAdd(a.id, ent.id); // zuerst vormerken, falls die App vor dem Upload geschlossen wird
+  let done;
   const o = byId(a.o); if (!o) return;
   const rows = (a.ent || []).filter(e => e.status === 'done').sort((p, q) => p.d - q.d);
   const kunde = ent.custSig ? { png:ent.custSig.png, name:ent.custSig.name } : null;
   generateStundenzettelPDF(Object.assign({}, a, { bevoll:(kunde && kunde.name) || a.bevoll, aussteller:tnm(ent.who) }), o, rows, [],
-    { kunde, tech:{ png:ent.techSig && ent.techSig.png, name:tnm(ent.who) }, note:ent.note, onDoc: blob => stzArchive(a.id, ent, blob, replace) });
+    { kunde, tech:{ png:ent.techSig && ent.techSig.png, name:tnm(ent.who) }, note:ent.note, onDoc: blob => { done = stzArchive(a.id, ent, blob, replace); }, noDownload: replace, date: date || (replace ? Date.now() : ent.tw1) });
+  return done;
 }
 // Zweites Unterschriftsfeld (Techniker)
 let tSigInk = false;
@@ -4351,7 +4410,7 @@ function generateStundenzettelPDF(a, o, rows, extra, sign) {
   rows.forEach(e => { const [t0, t1] = tOf(e), day = fdate2(t0); [e.who].concat((extra || []).filter(x => x.u !== e.who && !(x.off || []).includes(day)).map(x => x.u)).forEach(u => lines.push({ u, t0, t1, h: e.h || 0 })); });
   const kundeLines = [o.n || ''], parts = String(o.a || '').split(',').map(x => x.trim()).filter(Boolean);
   if (parts.length > 1) { kundeLines.push(parts.slice(0, -1).join(', ')); kundeLines.push(parts[parts.length - 1]); } else if (parts[0]) kundeLines.push(parts[0]);
-  const datum = fdate2(Date.now());
+  const datum = fdate2((sign && sign.date) || Date.now());
   // Art der Leistung: je Buchungstag eine Zeile „Datum: Beschreibung“ (nur Datum)
   const mine = (typeof me !== 'undefined' && me) ? me.u : null, mainTech = a ? (a.tech || (typeof ibsMembers === 'function' ? ibsMembers(a)[0] : null) || null) : null, byDay = new Map();
   rows.slice().sort((p, q) => tOf(p)[0] - tOf(q)[0]).forEach(e => { const k = fdate2(tOf(e)[0]); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(e); });
@@ -4388,7 +4447,7 @@ function generateStundenzettelPDF(a, o, rows, extra, sign) {
       doc.setFontSize(8.5); doc.text(fmt2(l.h), 370, y, { align:'center' });
     });
   }
-  doc.save('Stundenzettel_' + String(o.n || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_') + (a.nr ? '_' + a.nr : '') + '.pdf'); toast('Stundenzettel als PDF gespeichert.', true);
+  if (!(sign && sign.noDownload)) { doc.save('Stundenzettel_' + String(o.n || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_') + (a.nr ? '_' + a.nr : '') + '.pdf'); toast('Stundenzettel als PDF gespeichert.', true); }
   if (sign && sign.onDoc) sign.onDoc(doc.output('blob'));
 }
 function renderAbsence() {
