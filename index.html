@@ -1350,6 +1350,7 @@ function ibsOfObj(oid) {
 }
 const isTechRole = r => r === 'tech' || r === 'inbetriebsetzer';
 const seesAllIbs = () => !!me && me.role === 'inbetriebsetzer';
+const ibnHidden = a => seesAllIbs() && !(ibsMembers(a).includes(me.u) || isDeputyIbs(a) || (a.ent || []).some(e => e.who === me.u));
 const techList = () => Object.keys(USERS).filter(u => isTechRole(USERS[u].role));
 const leadList = () => Object.keys(USERS).filter(u => USERS[u].role === 'lead');
 const bpList = () => Object.keys(USERS).filter(u => USERS[u].role === 'bauleiter' || USERS[u].role === 'projektleiter');
@@ -1633,7 +1634,7 @@ function markerState(o) {
   if (mode !== 'war') return orderMarkerState(o);
   const unass = isCustomerUnassigned(o);
   const openStoerAll = ibsOfObj(o.id).filter(a => kindOf(a) === 'stoerung' && !isIbsDoneStatus(a.status));
-  const visStoer = (me && isTechRole(me.role)) ? openStoerAll.filter(a => isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a)) : openStoerAll;
+  const visStoer = (me && isTechRole(me.role)) ? openStoerAll.filter(a => (isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a)) && !ibnHidden(a)) : openStoerAll;
   if (!itemsOf(o).length && !visStoer.length) return { mode: (me && isTechRole(me.role)) ? 'dim' : (plLimited() && !isCustomerInPlScope(o) && !isDeputyCustomer(o) ? 'faded' : 'full'), color: '#9ca3af', blink: '' };
   if (me && isTechRole(me.role)) {
     const isDepCus = isDeputyCustomer(o), myWarIts = itemsOf(o).filter(x => itemTech(x) === me.u);
@@ -2039,14 +2040,14 @@ function custListFor(q) {
     .sort((a,b) => { const ownDiff = (isOwnRegion(b)?1:0)-(isOwnRegion(a)?1:0); if (q && ownDiff !== 0) return ownDiff; const unDiff = (isCustomerUnassigned(a)?1:0)-(isCustomerUnassigned(b)?1:0); if (unDiff !== 0) return unDiff; return earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'); });
 }
 function techWartCusList(q) {
-  return OBJ.filter(o => itemsOf(o).length && custPassesFilter(o, 'war') && (!q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + (o.vnr||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))))
+  return OBJ.filter(o => itemsOf(o).length && (!seesAllIbs() || !!q || isDeputyCustomer(o) || itemsOf(o).some(x => itemTech(x) === me.u)) && custPassesFilter(o, 'war') && (!q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + (o.vnr||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))))
     .sort((a, b) => earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'));
 }
 function techIbsCusList(q, forceKind = null) {
   const list = [], k = forceKind || curKind();
   OBJ.forEach(o => {
     if (!custPassesFilter(o, k === 'stoerung' ? 'stoerung' : 'ibs')) return;
-    const orders = ibsOfObj(o.id).filter(a => kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a) || (seesAllIbs() && k === 'ibs')) && (!!q || !isIbsDoneStatus(a.status))); if (!orders.length) return;
+    const orders = ibsOfObj(o.id).filter(a => kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a) || (seesAllIbs() && k === 'ibs')) && (!!q || (!isIbsDoneStatus(a.status) && !ibnHidden(a)))); if (!orders.length) return;
     if (q) { const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + (o.vnr||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q), mOrd = orders.some(a => [a.title, a.nr, a.eq, a.info, entNr(a.id)].filter(Boolean).join(' ').toLowerCase().includes(q)); if (!mObj && !mOrd) return; }
     list.push({ o, orders: orders.slice().sort((a,b) => isIbsDoneStatus(a.status)-isIbsDoneStatus(b.status) || ((a.term || a.ts || 8.64e15) - (b.term || b.ts || 8.64e15))) });
   });
@@ -4979,9 +4980,11 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
   const mineOrd = a => !me || me.role === 'admin' || (isTechRole(me.role) ? (ibsMembers(a).includes(me.u) || isDeputyIbs(a) || (a.ent || []).some(e => e.who === me.u)) : team(byId(a.o)));
   const mineCus = o => !me || me.role === 'admin' || (isTechRole(me.role) ? (isDeputyCustomer(o) || itemsOf(o).some(x => itemTech(x) === me.u)) : team(o));
   const canClaim = a => !!a && !!me && isTechRole(me.role) && isFreeStoer(a);
+  const canReturn = a => !!a && !!me && kindOf(a) === 'stoerung' && !isIbsDoneStatus(a.status) && a.claimedBy === me.u && ibsMembers(a).includes(me.u);
   const addBtn = (parent, a) => {
-    if (!canClaim(a) || parent.querySelector('[data-claim="' + a.id + '"]')) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ok'; b.dataset.claim = a.id; b.textContent = 'Übernehmen'; parent.appendChild(b);
+    const back = canReturn(a);
+    if ((!canClaim(a) && !back) || parent.querySelector('[data-claim="' + a.id + '"]')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = back ? 'btn sm ghost' : 'btn sm ok'; b.dataset.claim = a.id; b.textContent = back ? 'Zurückgeben' : 'Übernehmen'; parent.appendChild(b);
   };
   const paint = () => {
     document.querySelectorAll('#list .user-node').forEach(n => {
@@ -4992,25 +4995,30 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
     });
     document.querySelectorAll('[data-act="ibsh"][data-a]').forEach(h => addBtn(h.parentElement, ibsById(+h.dataset.a)));
   };
+  const change = (d, back) => {
+    if (!back) return Object.assign({}, d, { tech: me.u, members: [me.u], claimedBy: me.u });
+    const rest = ibsMembers(d).filter(u => u !== me.u), n = Object.assign({}, d, { members: rest, tech: rest[0] || null }); delete n.claimedBy; return n;
+  };
   let busy = false;
   const claim = async id => {
-    const a = ibsById(id); if (busy || !canClaim(a)) return;
-    if (!confirm('Störung „' + a.title + '“ wirklich übernehmen?')) return;
+    const a = ibsById(id), back = canReturn(a); if (busy || (!back && !canClaim(a))) return;
+    if (!confirm('Störung „' + a.title + '“ wirklich ' + (back ? 'zurückgeben?' : 'übernehmen?'))) return;
     busy = true;
     try {
       if (USE_SUPABASE && sb) {
-        if (!navigator.onLine) return toast('Übernehmen geht nur mit Internetverbindung.');
+        if (!navigator.onLine) return toast('Das geht nur mit Internetverbindung.');
         const c = COLLS.find(c => c.table === 'auftraege');
         const cur = await sb.from(c.table).select('data,version').eq('id', id).maybeSingle();
-        if (cur.error || !cur.data) return toast('Übernehmen nicht möglich – bitte neu laden.');
+        if (cur.error || !cur.data) return toast('Nicht möglich – bitte neu laden.');
         const d = cur.data.data;
-        if (ibsMembers(d).length) { await loadData(); refresh(); return toast('Die Störung wurde bereits übernommen.'); }
-        const next = Object.assign({}, d, { tech: me.u, members: [me.u] });
+        if (!back && ibsMembers(d).length) { await loadData(); refresh(); return toast('Die Störung wurde bereits übernommen.'); }
+        if (back && d.claimedBy !== me.u) { await loadData(); refresh(); return toast('Die Zuweisung wurde inzwischen geändert.'); }
+        const next = change(d, back);
         const res = await sb.from(c.table).update(Object.assign({ data: next, version: cur.data.version + 1 }, c.extra(next))).eq('id', id).eq('version', cur.data.version).select('id');
-        if (res.error || !res.data.length) return toast('Nicht übernommen – bitte erneut versuchen.');
+        if (res.error || !res.data.length) return toast('Nicht gespeichert – bitte erneut versuchen.');
         await loadData();
-      } else { a.tech = me.u; a.members = [me.u]; save(); }
-      refresh(); toast('Störung übernommen.', true);
+      } else { const n = change(a, back); Object.assign(a, n); if (back) delete a.claimedBy; save(); }
+      refresh(); toast(back ? 'Störung zurückgegeben.' : 'Störung übernommen.', true);
     } finally { busy = false; }
   };
   window.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-claim]'); if (!b) return; e.preventDefault(); e.stopPropagation(); claim(+b.dataset.claim); }, true);
