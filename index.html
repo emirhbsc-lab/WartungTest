@@ -151,6 +151,9 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .dot.blink::after,.dot.blink-slow::after,.dot.blink-2s::after{content:'';position:absolute;inset:-2px;border-radius:50%;background:var(--c);z-index:-1;opacity:0;will-change:transform,opacity;animation:ring 1.3s ease-out infinite}
 .dot.blink-slow::after{animation-duration:2.8s}
 .dot.blink-2s::after{animation-duration:2s}
+/* animirani prsten ne hvata dodire; na dodirnim ekranima veća površina oko točke */
+.dot::after{pointer-events:none}
+@media (pointer:coarse){.dot::before{content:'';position:absolute;inset:-10px;border-radius:50%}}
 @keyframes ring{0%{transform:scale(1);opacity:.65}100%{transform:scale(2.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.dot::after{animation:none!important}}
 .lbl{background:rgba(255,255,255,.92);color:var(--ink);border:0;border-radius:5px;font-weight:600;font-size:12px;padding:1px 6px;box-shadow:0 1px 3px rgba(15,23,42,.28)}
@@ -1598,6 +1601,8 @@ function isCustomerInPlScope(o) {
 }
 document.addEventListener('wheel', e => { if (e.ctrlKey && !(e.target.closest && e.target.closest('#lmap'))) e.preventDefault(); }, { passive:false });
 ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+// Mobitel: prst se pri dodiru lako pomakne; do 10 px se i dalje računa kao klik, ne kao povlačenje karte
+if (matchMedia('(pointer:coarse)').matches) L.Draggable.mergeOptions({ clickTolerance: 10 });
 const HQ = [53.55, 10.0], lmap = L.map('lmap', { zoomControl:false, minZoom:6, maxZoom:19, preferCanvas:true, wheelPxPerZoomLevel:90 }).setView(HQ, 8);
 lmap.createPane('lblpane'); lmap.getPane('lblpane').style.zIndex = 450; lmap.getPane('lblpane').style.pointerEvents = 'none';
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
@@ -1689,7 +1694,7 @@ function drawMap() {
   OBJ.forEach(o => {
     if (mapFlt && !custPassesFilter(o)) return;
     seen.add(o.id); const st = markerState(o), sig = [st.mode, st.color, st.blink, sel === o.id, o.la, o.lo, o.n].join('|'); let r = markers.get(o.id);
-    if (!r) { const m = L.marker([o.la, o.lo], { icon: iconFor(o), keyboard:false }).on('click', () => focus(o.id)).bindTooltip(esc(lblText(o)), { permanent:true, direction:'right', offset:[10,0], className:'lbl' }).addTo(layer); r = { m, sig:'' }; markers.set(o.id, r); }
+    if (!r) { const m = L.marker([o.la, o.lo], { icon: iconFor(o), keyboard:false }).on('click', () => focus(o.id)).bindTooltip(esc(lblText(o)), { permanent:true, interactive:true, direction:'right', offset:[10,0], className:'lbl' }).addTo(layer); r = { m, sig:'' }; markers.set(o.id, r); }
     if (r.sig !== sig) { r.m.setIcon(iconFor(o)); r.m.setLatLng([o.la, o.lo]); r.m.setTooltipContent(esc(lblText(o))); r.m.setZIndexOffset(sel === o.id ? 1000 : st.mode === 'full' ? 500 : st.mode === 'faded' ? 200 : 0); r.sig = sig; }
   });
   markers.forEach((r, id) => { if (!seen.has(id)) { layer.removeLayer(r.m); markers.delete(id); } });
@@ -1701,6 +1706,22 @@ function drawMap() {
   markers.forEach((r, id) => { const v = !mineOnly || mine.has(id) || sel === id ? 1 : (baseMode === 'street' ? 0.6 : 0.25), t = r.m.getTooltip(); r.m.setOpacity(v); if (t) t.setOpacity(v === 1 ? 0.9 : v); });
   updateZoomClasses(); if (typeof drawPins === 'function') drawPins();
 }
+// Mobitel: dodir na točku ili ime kupca otvara ga izravno, i kad preglednik/Leaflet ne prijavi klik
+(() => {
+  const box = lmap.getContainer(); let tap = null;
+  box.addEventListener('touchstart', e => {
+    tap = null; if (placing || e.touches.length !== 1) return;
+    const el = e.target.closest('.leaflet-marker-icon, .leaflet-tooltip'); if (!el) return;
+    markers.forEach((r, id) => { const t = r.m.getTooltip(); if (r.m.getElement() === el || (t && t.getElement() === el)) tap = { id, x: e.touches[0].clientX, y: e.touches[0].clientY, ts: Date.now() }; });
+  }, { capture:true, passive:true });
+  box.addEventListener('touchend', e => {
+    const s = tap, t = e.changedTouches[0]; tap = null;
+    if (!s || e.touches.length || Date.now() - s.ts > 1000 || Math.hypot(t.clientX - s.x, t.clientY - s.y) > 24) return;
+    e.preventDefault(); // bez naknadnog klika (ne smije se otvoriti dvaput ni pogoditi gumb u prozoru)
+    focus(s.id);
+  }, { capture:true, passive:false });
+  box.addEventListener('touchcancel', () => { tap = null; }, { capture:true, passive:true });
+})();
 let selIbsId = null;
 const PIN_ZOOM = 16, pinLayer = L.layerGroup().addTo(lmap), PIN_COL = '#14b8a6';
 let placing = null, placeGhost = null, placeLine = null, placeRing = null;
@@ -4921,6 +4942,26 @@ stFlagsInit = ent => {
   let y = 0, x = 0;
   document.addEventListener('touchstart', e => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { capture:true, passive:true });
   document.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (Math.hypot(t.clientX - x, t.clientY - y) < 10) grab(e); }, { capture:true, passive:false });
+})();
+</script>
+<script>
+// Dijagnostika dodira: radi samo s ?dbg=1 u adresi
+if (/[?&]dbg=1/.test(location.search)) (() => {
+  const box = document.createElement('div'), lines = [];
+  box.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:100000;pointer-events:none;background:rgba(0,0,0,.8);color:#0f0;font:11px/1.35 monospace;padding:4px 6px;white-space:pre-wrap';
+  document.body.appendChild(box);
+  const log = t => { lines.push(t); if (lines.length > 9) lines.shift(); box.textContent = 'DBG v1\n' + lines.join('\n'); };
+  const name = e => !e ? '-' : e.tagName + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 3).join('.') : '');
+  let x = 0, y = 0;
+  ['touchstart', 'touchend', 'touchcancel', 'click'].forEach(type => window.addEventListener(type, e => {
+    const p = (e.changedTouches && e.changedTouches[0]) || e;
+    if (type === 'touchstart') { x = p.clientX; y = p.clientY; }
+    log(type + ' ' + name(e.target) + (type === 'touchend' ? ' pomak=' + Math.round(Math.hypot(p.clientX - x, p.clientY - y)) : '') + ' mode=' + mode + ' sel=' + sel);
+  }, { capture:true, passive:true }));
+  const f = focus; focus = function (...a) { log('focus ' + a[0]); try { const r = f.apply(this, a); log('focus OK, detalj ' + ($('#detail').hidden ? 'SKRIVEN' : 'otvoren')); return r; } catch (err) { log('GRESKA ' + err.message); throw err; } };
+  window.addEventListener('error', e => log('GRESKA ' + e.message + ' @' + e.lineno));
+  window.addEventListener('unhandledrejection', e => log('GRESKA ' + (e.reason && e.reason.message || e.reason)));
+  log('spremno');
 })();
 </script>
 </body></html>
