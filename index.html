@@ -507,7 +507,7 @@ button.prio::before{content:'⚠ '}
 <div id="ecsigBox" hidden><label for="ecsigName">Name des Unterzeichners (Druckschrift) *</label><input id="ecsigName" autocomplete="off" placeholder="Vor- und Nachname"><div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px"><label style="margin:0">Unterschrift *</label><button type="button" class="btn ghost xs" id="ecsigClr">Löschen</button></div><canvas id="ecsigPad"></canvas></div>
 <div id="ecAltBox"><label class="tgl"><input type="checkbox" id="ecnotonsite"><span class="sl"></span><span>Kunde nicht vor Ort</span></label><label class="tgl"><input type="checkbox" id="ecother"><span class="sl"></span><span>Anderer Grund</span></label><div id="ecotherBox" hidden><label for="ecotherTxt">Begründung (Anderer Grund) *</label><textarea id="ecotherTxt" rows="2" placeholder="Warum keine Unterschrift möglich ist …"></textarea></div></div>
 <div class="rep-sec-t" style="margin-top:12px">Störung abschließen</div>
-<label class="tgl"><input type="checkbox" id="etechsolved"><span class="sl"></span><span>Technisch gelöst</span></label><label class="tgl"><input type="checkbox" id="estdone"><span class="sl"></span><span>Störung erledigt</span></label>
+<label class="tgl"><input type="checkbox" id="etechsolved"><span class="sl"></span><span>Technisch gelöst</span></label><label class="tgl"><input type="checkbox" id="estdone"><span class="sl"></span><span>Störung erledigt</span></label><label class="tgl"><input type="checkbox" id="efzsz"><span class="sl"></span><span>Fahrzeit auf Stundenzettel anrechnen</span></label>
 <div class="hint" id="ecflaghint" style="border:0;margin:2px 0 0;padding:0">„Technisch gelöst“ und „Störung erledigt“ sind erst nach der Kundenbestätigung möglich (Unterschrift, Kunde nicht vor Ort oder anderer Grund).</div>
 <div class="hint" style="border:0;margin:2px 0 0;padding:0">Die Störung wird komplett geschlossen, wenn beides aktiv ist und die Buchung abgeschlossen wird. Ohne „Technisch gelöst“ bleibt sie offen – der nächste Techniker auf der Störung schließt sie.</div></div>
 <div class="comp-sec" id="ecompsec"><div class="comp-sec-hd"><span>Komponenten-Tausch (bei diesem Einsatz getauscht)</span><button type="button" class="btn ghost comp-plus" id="eaddcomp" title="Weitere getauschte Komponente hinzufügen">+</button></div><div id="ecExisting"></div><div class="comp-col-hd" id="ecManHd" hidden><span>Neue Komponente</span><span>Getauscht am</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list" id="ecManual"></div></div>
@@ -1476,7 +1476,7 @@ function ibsAllParticipants(a) { return Array.from(new Set([a && a.by].concat(ib
 const shortTitle = t => { const w = String(t || '').trim().split(/\s+/), cut = w.slice(0, 3).join(' '); return w.length > 3 || cut.length > 30 ? cut.slice(0, 30) + ' …' : cut; };
 const isFreeStoer = a => kindOf(a) === 'stoerung' && !isIbsDoneStatus(a.status) && !ibsMembers(a).length;
 // Techniker sehen zusätzlich freie Störungen und solche, auf die sie selbst gebucht haben
-const techSeesStoer = a => kindOf(a) === 'stoerung' && !!me && (isFreeStoer(a) || (a.ent || []).some(e => e.who === me.u));
+const techSeesStoer = a => kindOf(a) === 'stoerung' && !!me; // Techniker sehen alle Störungen, fremde abgeblendet
 function isOnIbs(a, u) { return !!a && !!u && (ibsMembers(a).includes(u) || a.by === u); }
 function ibsEshareLinks(a) { if (!a) return []; if (Array.isArray(a.eshare)) return a.eshare.map(s => String(s || '').trim()).filter(Boolean); return a.eshare ? [String(a.eshare).trim()].filter(Boolean) : []; }
 function safeHref(url) { const u = String(url || '').trim(); if (!u) return '#'; if (/^https?:\/\//i.test(u)) return u; if (/^[a-z]+:/i.test(u)) return '#'; return 'https://' + u; }
@@ -1905,7 +1905,7 @@ function customerPeople(o) {
 const CUST_ROLE_RANK = { projektleiter:0, bauleiter:1, lead:2, inbetriebsetzer:3, tech:4 };
 function renderTeamCustomers(q) {
   q = (q || '').toLowerCase();
-  let list = teamCustomersScope().filter(o => custPassesFilter(o)).map(o => ({ o, ppl: new Map(Array.from(customerPeople(o)).filter(([u]) => !isGhost(u))) }));
+  let list = (me && (me.role === 'lead' || me.role === 'projektleiter' || me.role === 'bauleiter') ? OBJ : teamCustomersScope()).filter(o => custPassesFilter(o)).map(o => ({ o, ppl: new Map(Array.from(customerPeople(o)).filter(([u]) => !isGhost(u))) }));
   if (q) list = list.filter(({ o, ppl }) => [o.n, o.a, o.eq, o.vnr, o.tel, o.email, o.kontakt, teamName(o.team)].filter(Boolean).join(' ').toLowerCase().includes(q) || Array.from(ppl.keys()).some(u => tnm(u).toLowerCase().includes(q)));
   setFltCnt(list.length);
   if (!list.length) { $('#list').innerHTML = '<div class="empty">' + ((q || fltActive()) ? 'Keine Treffer.' : 'Keine Kunden in Ihren Teams.') + '</div>'; return; }
@@ -2039,14 +2039,14 @@ function custListFor(q) {
     .sort((a,b) => { const ownDiff = (isOwnRegion(b)?1:0)-(isOwnRegion(a)?1:0); if (q && ownDiff !== 0) return ownDiff; const unDiff = (isCustomerUnassigned(a)?1:0)-(isCustomerUnassigned(b)?1:0); if (unDiff !== 0) return unDiff; return earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'); });
 }
 function techWartCusList(q) {
-  return OBJ.filter(o => (itemsOf(o).some(x => itemTech(x) === me.u) || isDeputyCustomer(o)) && custPassesFilter(o, 'war') && (!q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + (o.vnr||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))))
+  return OBJ.filter(o => itemsOf(o).length && custPassesFilter(o, 'war') && (!q || (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + (o.vnr||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q) || itemsOf(o).some(x => itemSearchStr(x, o).includes(q))))
     .sort((a, b) => earliestDueForViewer(a) - earliestDueForViewer(b) || a.n.localeCompare(b.n, 'de'));
 }
 function techIbsCusList(q, forceKind = null) {
   const list = [], k = forceKind || curKind();
   OBJ.forEach(o => {
     if (!custPassesFilter(o, k === 'stoerung' ? 'stoerung' : 'ibs')) return;
-    const orders = ibsOfObj(o.id).filter(a => kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a) || (seesAllIbs() && k === 'ibs' && !!q)) && (!!q || !isIbsDoneStatus(a.status))); if (!orders.length) return;
+    const orders = ibsOfObj(o.id).filter(a => kindOf(a) === k && (isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a) || (seesAllIbs() && k === 'ibs')) && (!!q || !isIbsDoneStatus(a.status))); if (!orders.length) return;
     if (q) { const mObj = (o.n + ' ' + o.a + ' ' + (o.eq||'') + ' ' + (o.tel||'') + ' ' + (o.email||'') + ' ' + (o.kontakt||'') + ' ' + (o.vnr||'') + ' ' + teamFull(o.team)).toLowerCase().includes(q), mOrd = orders.some(a => [a.title, a.nr, a.eq, a.info, entNr(a.id)].filter(Boolean).join(' ').toLowerCase().includes(q)); if (!mObj && !mOrd) return; }
     list.push({ o, orders: orders.slice().sort((a,b) => isIbsDoneStatus(a.status)-isIbsDoneStatus(b.status) || ((a.term || a.ts || 8.64e15) - (b.term || b.ts || 8.64e15))) });
   });
@@ -2078,7 +2078,7 @@ function renderCusList(q) {
 function custCardsHTML(list) {
   const isAdmin = me && isAdm(), isTech = me && isTechRole(me.role);
   return list.map(o => {
-    const unass = isCustomerUnassigned(o), allIt = itemsOf(o), hasFullCusView = !isTech || isDeputyCustomer(o), it = hasFullCusView ? allIt : allIt.filter(x => itemTech(x) === me.u);
+    const unass = isCustomerUnassigned(o), allIt = itemsOf(o), hasFullCusView = !isTech || isDeputyCustomer(o) || !allIt.some(x => itemTech(x) === me.u), it = hasFullCusView ? allIt : allIt.filter(x => itemTech(x) === me.u);
     const isGray = unass || (!hasFullCusView && !it.length), st = isGray ? 'normal' : (wstateForViewer(o) || 'normal'), ist = it.reduce((a,x) => a + iist(x), 0), soll = Math.max(1, it.reduce((a,x) => a + isoll(x), 0));
     const hasOverb = !isGray && (it.some(isOverbooked) || ist > soll + 0.001), showIndigo = unass && hasFullCusView, barCol = showIndigo ? UNASS_COL : (isGray ? '#94a3b8' : (hasOverb ? 'var(--red)' : WCOL[st])), stCol = showIndigo ? UNASS_COL : (isGray ? '#64748b' : WCOL[st]);
     const stTxt = unass ? 'nicht zugew.' : (isGray ? 'fremd / offen' : (st==='over' ? 'überf.' : st==='urg' ? '≤ 5 Tg.' : st==='soon' ? 'bald' : st==='ok' ? 'ok' : 'normal'));
@@ -3185,7 +3185,7 @@ function commitEditPayload(p, finishNow) {
   if (p.kind === 'ibs') {
     const isSt = kindOf(p.ab) === 'stoerung', tag = isSt ? 'Störung' : 'IBS';
     const old = p.ab.ent[p.idx], tSolved = isSt && $('#etechsolved').checked, sDone = isSt && $('#estdone').checked, newStatus = finishNow ? 'done' : old.status;
-    p.ab.ent[p.idx] = Object.assign({}, old, { who:p.u, d:p.w0, h:p.h, pause:p.pauseMin, tp0:p.tp0, tp1:p.tp1, fz:p.fz, tf0:p.f0, tw0:p.w0, tw1:p.w1, tf1:p.f1, note:p.nt, status:newStatus }, isSt ? { techSolved:tSolved, stDone:sDone, custSig: (p.st && p.st.sg) ? { png:p.st.png, name:p.st.sName, at:(old.custSig && old.custSig.at) || Date.now() } : null, kundeNichtVorOrt: !!(p.st && p.st.nv), andererGrund: (p.st && p.st.ot) ? p.st.otTxt : '', stz: !!(p.st && p.st.stz), techSig: (p.st && p.st.tpng) ? { png:p.st.tpng, name:tnm(p.u) } : null } : {});
+    p.ab.ent[p.idx] = Object.assign({}, old, { who:p.u, d:p.w0, h:p.h, pause:p.pauseMin, tp0:p.tp0, tp1:p.tp1, fz:p.fz, tf0:p.f0, tw0:p.w0, tw1:p.w1, tf1:p.f1, note:p.nt, status:newStatus }, isSt ? { techSolved:tSolved, stDone:sDone, custSig: (p.st && p.st.sg) ? { png:p.st.png, name:p.st.sName, at:(old.custSig && old.custSig.at) || Date.now() } : null, kundeNichtVorOrt: !!(p.st && p.st.nv), andererGrund: (p.st && p.st.ot) ? p.st.otTxt : '', stz: !!(p.st && p.st.stz), szFz: $('#efzsz').checked, techSig: (p.st && p.st.tpng) ? { png:p.st.tpng, name:tnm(p.u) } : null } : {});
     let stClosed = false;
     if (newStatus === 'done' && ['offen', 'ready', 'termin', 'bearb'].includes(p.ab.status || 'offen')) {
       if (isSt) { if (tSolved && sDone) { p.ab.status = 'erledigt'; p.ab.doneAt = Date.now(); stClosed = true; } }
@@ -4458,7 +4458,7 @@ function updateSzTotal() {
   const a = ibsById(szCtx); if (!a) return;
   const selIds = new Set(Array.from($$('#szlist .sz-cb:checked')).map(c => +c.value));
   const rows = szEnts(a).filter(e => selIds.has(e.id));
-  const sum = rows.reduce((s, e) => s + (e.h || 0), 0);
+  const sum = rows.reduce((s, e) => s + szTimes(e).h, 0);
   $('#sztotal').textContent = rows.length ? `${rows.length} Buchung${rows.length === 1 ? '' : 'en'} ausgewählt · Summe: ${fh(sum)}` : 'Keine Buchungen ausgewählt';
 }
 $('#szlist').onchange = () => { updateSzTotal(); renderSzExtras(); };
@@ -4476,13 +4476,20 @@ $('#szcreate').onclick = () => {
   if (!rows.length) { $('#szerr').textContent = 'Bitte mindestens eine Buchung auswählen.'; return; }
   $('#szerr').textContent = ''; $('#szmodal').hidden = true; generateStundenzettelPDF(a, o, rows, szExtras);
 };
+// Stundenzettel-Zeiten: mit aktivierter Fahrzeit zählt Fahrtbeginn bis Fahrtende
+function szTimes(e) {
+  const t0 = e.tw0 || e.d, t1 = e.tw1 || (t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000)), h = e.h || 0;
+  if (!e.szFz) return { t0, t1, h };
+  const a = (e.tf0 > 0 && e.tf0 < t0) ? e.tf0 : t0, b = (e.tf1 > 0 && e.tf1 > t1) ? e.tf1 : t1;
+  return { t0:a, t1:b, h:Math.round((h + (t0 - a + b - t1) / 3600000) * 100) / 100 };
+}
 function generateStundenzettelPDF(a, o, rows, extra, sign) {
   if (!window.jspdf || !window.jspdf.jsPDF) { toast('PDF-Bibliothek nicht geladen.'); return; }
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit:'pt', format:'a4' }), fmt2 = h => (Math.round(h * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits:2, maximumFractionDigits:2 });
   const split = u => { const n = String(tnm(u) || '').trim().split(/\s+/); return [n[0] || '', n.slice(1).join(' ')]; };
   const tOf = e => { const t0 = e.tw0 || e.d, t1 = e.tw1 || (t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000)); return [t0, t1]; };
   const lines = [];
-  rows.forEach(e => { const [t0, t1] = tOf(e), day = fdate2(t0); [e.who].concat((extra || []).filter(x => x.u !== e.who && !(x.off || []).includes(day)).map(x => x.u)).forEach(u => lines.push({ u, t0, t1, h: e.h || 0 })); });
+  rows.forEach(e => { const [t0, t1] = tOf(e), day = fdate2(t0), z = szTimes(e); [e.who].concat((extra || []).filter(x => x.u !== e.who && !(x.off || []).includes(day)).map(x => x.u)).forEach(u => lines.push({ u, t0:z.t0, t1:z.t1, h:z.h })); });
   const kundeLines = [o.n || ''], parts = String(o.a || '').split(',').map(x => x.trim()).filter(Boolean);
   if (parts.length > 1) { kundeLines.push(parts.slice(0, -1).join(', ')); kundeLines.push(parts[parts.length - 1]); } else if (parts[0]) kundeLines.push(parts[0]);
   const datum = fdate2((sign && sign.date) || Date.now());
@@ -4849,7 +4856,7 @@ $('#cox').onclick = $('#cocancel').onclick = () => { coCtx = null; $('#cusorders
 })();
 const stFlagsBase = stFlagsInit;
 stFlagsInit = ent => {
-  $('#estz').checked = !!ent.stz; $('#etsigon').checked = !!ent.techSig; tSigInk = false;
+  $('#estz').checked = !!ent.stz; $('#efzsz').checked = !!ent.szFz; $('#etsigon').checked = !!ent.techSig; tSigInk = false;
   stFlagsBase(ent); stzUI();
   if (ent.techSig) setTimeout(() => tSigInit(ent.techSig.png), 50);
 };
@@ -4962,6 +4969,53 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
   window.addEventListener('error', e => log('GRESKA ' + e.message + ' @' + e.lineno));
   window.addEventListener('unhandledrejection', e => log('GRESKA ' + (e.reason && e.reason.message || e.reason)));
   log('spremno');
+})();
+</script>
+<script>
+// Störung übernehmen + fremde Einträge abblenden (35 %)
+(() => {
+  const st = document.createElement('style'); st.textContent = '#list .fremd{opacity:.35;filter:grayscale(1)}'; document.head.appendChild(st);
+  const team = o => !!o && myTeams().includes(o.team);
+  const mineOrd = a => !me || me.role === 'admin' || (isTechRole(me.role) ? (ibsMembers(a).includes(me.u) || isDeputyIbs(a) || (a.ent || []).some(e => e.who === me.u)) : team(byId(a.o)));
+  const mineCus = o => !me || me.role === 'admin' || (isTechRole(me.role) ? (isDeputyCustomer(o) || itemsOf(o).some(x => itemTech(x) === me.u)) : team(o));
+  const canClaim = a => !!a && !!me && isTechRole(me.role) && isFreeStoer(a);
+  const addBtn = (parent, a) => {
+    if (!canClaim(a) || parent.querySelector('[data-claim="' + a.id + '"]')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ok'; b.dataset.claim = a.id; b.textContent = 'Übernehmen'; parent.appendChild(b);
+  };
+  const paint = () => {
+    document.querySelectorAll('#list .user-node').forEach(n => {
+      const hd = n.querySelector(':scope > [data-o]'); if (!hd || !/^(fitem|custexp)/.test(hd.dataset.act || '')) return;
+      const rows = n.querySelectorAll('[data-act="openibs"][data-a]'); let any = false;
+      rows.forEach(r => { const a = ibsById(+r.dataset.a); if (!a) return; const m = mineOrd(a); any = any || m; r.classList.toggle('fremd', !m); r.style.flexWrap = 'wrap'; addBtn(r, a); });
+      const o = byId(+hd.dataset.o); if (o) hd.classList.toggle('fremd', rows.length ? !any : !mineCus(o));
+    });
+    document.querySelectorAll('[data-act="ibsh"][data-a]').forEach(h => addBtn(h.parentElement, ibsById(+h.dataset.a)));
+  };
+  let busy = false;
+  const claim = async id => {
+    const a = ibsById(id); if (busy || !canClaim(a)) return;
+    if (!confirm('Störung „' + a.title + '“ wirklich übernehmen?')) return;
+    busy = true;
+    try {
+      if (USE_SUPABASE && sb) {
+        if (!navigator.onLine) return toast('Übernehmen geht nur mit Internetverbindung.');
+        const c = COLLS.find(c => c.table === 'auftraege');
+        const cur = await sb.from(c.table).select('data,version').eq('id', id).maybeSingle();
+        if (cur.error || !cur.data) return toast('Übernehmen nicht möglich – bitte neu laden.');
+        const d = cur.data.data;
+        if (ibsMembers(d).length) { await loadData(); refresh(); return toast('Die Störung wurde bereits übernommen.'); }
+        const next = Object.assign({}, d, { tech: me.u, members: [me.u] });
+        const res = await sb.from(c.table).update(Object.assign({ data: next, version: cur.data.version + 1 }, c.extra(next))).eq('id', id).eq('version', cur.data.version).select('id');
+        if (res.error || !res.data.length) return toast('Nicht übernommen – bitte erneut versuchen.');
+        await loadData();
+      } else { a.tech = me.u; a.members = [me.u]; save(); }
+      refresh(); toast('Störung übernommen.', true);
+    } finally { busy = false; }
+  };
+  window.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-claim]'); if (!b) return; e.preventDefault(); e.stopPropagation(); claim(+b.dataset.claim); }, true);
+  new MutationObserver(paint).observe(document.body, { childList: true, subtree: true });
+  paint();
 })();
 </script>
 </body></html>
