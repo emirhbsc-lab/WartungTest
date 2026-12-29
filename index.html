@@ -142,6 +142,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .badge-wip{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;flex-shrink:0}
 .badge-done{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:#dcfce7;color:#15803d;border:1px solid #bbf700;flex-shrink:0}
 .badge-repl{font-size:11.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#fef3c7;color:#b45309;border:1px solid #fde68a;flex-shrink:0}
+.cat-badge{font-size:12px;font-weight:800;padding:1px 8px;border-radius:5px;color:#fff;flex-shrink:0}
 .badge-over{font-size:11.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#fee2e2;color:var(--red);border:1px solid #fecaca;flex-shrink:0}
 #mapwrap{flex:1;position:relative;min-width:0;background:var(--land)}#map,#lmap{position:absolute;inset:0;overflow:hidden;z-index:0}
 .leaflet-container{font:inherit;background:#eef1f3}
@@ -2043,7 +2044,7 @@ function renderCusList(q) {
       const rows = orders.map(a => {
         const st = IBS_ST[a.status || 'offen'] || IBS_ST.offen, hTxt = ibsIst(a) > 0 ? ' · ' + fh(ibsIst(a)) : '';
         const dTxt = isSt ? (a.ts ? fdate(a.ts) + ' ' + ftime(a.ts) : fdate(a.term)) : (fdate(a.term) + (a.termEnd ? '–' + fdate(a.termEnd) : ''));
-        return `<div class="tl-item" style="padding:5px 9px" data-act="openibs" data-o="${o.id}" data-a="${a.id}"><i class="tl-dot" style="background:${st[1]}"></i><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span>${(!isSt && a.nr) ? `<span class="pr">${esc(a.nr)}</span>` : ''}${(isSt && a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}<span class="badge-ibs-st" style="margin-left:auto;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span><span class="tl-d" style="margin-left:4px">${dTxt}${hTxt}</span></div>`;
+        return `<div class="tl-item" style="padding:5px 9px" data-act="openibs" data-o="${o.id}" data-a="${a.id}"><i class="tl-dot" style="background:${st[1]}"></i>${catBadge(a)}<span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span>${(!isSt && a.nr) ? `<span class="pr">${esc(a.nr)}</span>` : ''}${(isSt && a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}<span class="badge-ibs-st" style="margin-left:auto;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span><span class="tl-d" style="margin-left:4px">${dTxt}${hTxt}</span></div>`;
       }).join('');
       return `<div class="user-node" style="margin-bottom:4px"><div class="user-hd" data-act="${isSt ? 'fitemstoer' : 'fitemibs'}" data-o="${o.id}" style="border-left-color:${topSt.color}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span><span class="ustat" style="color:${topSt.color};font-weight:700">${orders.length} ${isSt ? 'Störung' : 'IBS'}</span></div><div style="padding:0 10px 4px;font-size:12px;color:var(--mut)">${esc(o.a)}</div>${rows}</div>`;
     }).join('');
@@ -3750,7 +3751,7 @@ const ibsLastEnt = a => ibsCurEnt(a).reduce((m, e) => Math.max(m, e.d || 0), 0);
 function ibsDoneCardHTML(a) {
   const isSt = kindOf(a) === 'stoerung', ast = IBS_ST[a.status] || IBS_ST.erledigt, ents = ibsCurEnt(a), who = new Set(ents.map(e => e.who)), end = a.doneAt || ibsLastEnt(a);
   const tag = isSt ? 'Störung' : (a.nr || 'IBS'), eing = isSt && a.ts ? 'Eingang ' + fdate(a.ts) + ' ' + ftime(a.ts) + ' · ' : '';
-  return `<div class="hist-card" style="border-left-color:${ast[1]}" data-act="ibsakte" data-a="${a.id}"><div class="hist-top"><span class="pr">${esc(tag)}</span><span class="htitle">${esc(a.title)}${isSt ? ' · ID ' + entNr(a.id) : ''}</span><span class="badge-ibs-st" style="${ibsBadgeStyle(ast[1])}">${esc(ast[0])}</span><span class="htm">${end ? fdate(end) : ''} ›</span></div><div class="hist-sub">${eing}${fh(ibsIst(a))} gebucht · ${who.size} Mitarbeiter · ${ents.length} Buchung${ents.length === 1 ? '' : 'en'}</div></div>`;
+  return `<div class="hist-card" style="border-left-color:${ast[1]}" data-act="ibsakte" data-a="${a.id}"><div class="hist-top"><span class="pr">${esc(tag)}</span>${catBadge(a)}<span class="htitle">${esc(a.title)}${isSt ? ' · ID ' + entNr(a.id) : ''}</span><span class="badge-ibs-st" style="${ibsBadgeStyle(ast[1])}">${esc(ast[0])}</span><span class="htm">${end ? fdate(end) : ''} ›</span></div><div class="hist-sub">${eing}${fh(ibsIst(a))} gebucht · ${who.size} Mitarbeiter · ${ents.length} Buchung${ents.length === 1 ? '' : 'en'}</div></div>`;
 }
 function ibsHistBody(o, forceKind = null) {
   const k = forceKind || curKind(), isSt = k === 'stoerung', done = ibsDoneList(o, k), ev = visibleIbsHistEvents(o, k).filter(e => !isIbsDoneStatus(e.a.status));
@@ -3761,7 +3762,7 @@ function ibsHistBody(o, forceKind = null) {
 function ibsHistEvents(ev) {
   return ev.map(e => {
     const isWip = e.w.status === 'wip', ast = IBS_ST[e.a.status || 'offen'] || IBS_ST.offen, tag = kindOf(e.a) === 'stoerung' ? 'Störung' : 'IBS';
-    return `<div class="hist-card${isWip ? ' wip' : ''}" style="border-left-color:${isWip ? '#0284c7' : '#16a34a'}" data-act="openibshist" data-a="${e.a.id}" data-eid="${e.w.id}"><div class="hist-top"><span class="pr">${tag}</span><span class="htitle">${esc(e.a.title)} · ${fh(e.w.h)}</span>${isWip ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}<span class="htm">${fdate(e.w.d)} ›</span></div><div class="hist-sub">${esc(tnm(e.w.who))} · ${esc(e.w.note || '–')}</div></div>`;
+    return `<div class="hist-card${isWip ? ' wip' : ''}" style="border-left-color:${isWip ? '#0284c7' : '#16a34a'}" data-act="openibshist" data-a="${e.a.id}" data-eid="${e.w.id}"><div class="hist-top"><span class="pr">${tag}</span>${catBadge(e.a)}<span class="htitle">${esc(e.a.title)} · ${fh(e.w.h)}</span>${isWip ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}<span class="htm">${fdate(e.w.d)} ›</span></div><div class="hist-sub">${esc(tnm(e.w.who))} · ${esc(e.w.note || '–')}</div></div>`;
   }).join('');
 }
 function openIbsAkte(aid) {
@@ -3808,6 +3809,12 @@ function ibsMemberChipsHTML(a, mems) {
   const btn = mems.length > 3 ? `<button type="button" class="btn ghost xs" data-act="ibsmemtoggle" data-a="${a.id}" style="border-radius:99px;padding:1px 8px;font-size:12px">${showAll ? '▲ Weniger' : `+ ${rest} weitere (${mems.length})`}</button>` : '';
   return `<div class="ibs-pos-chips">${chips}${btn}</div>`;
 }
+// Anlagenteil-Kennzeichen (BMA, EMA …) an Störungen
+const CAT_COL = { bma:'#b91c1c', ema:'#1d4ed8', ela:'#7c3aed', comfort:'#0f766e' };
+function catBadge(a) {
+  if (kindOf(a) !== 'stoerung' || !a.cat) return '';
+  return `<span class="cat-badge" style="background:${CAT_COL[a.cat.toLowerCase()] || '#475569'}" title="Anlagenteil: ${esc(a.cat)}">${esc(a.cat)}</span>`;
+}
 function ibsBody(o, forceKind = null) {
   const k = forceKind || curKind(), isStMode = k === 'stoerung', list = ibsOf(o, k).filter(a => !isIbsDoneStatus(a.status)), ibsHistCount = ibsDoneList(o, k).length + visibleIbsHistEvents(o, k).filter(e => !isIbsDoneStatus(e.a.status)).length;
   const subNav = `<div class="sub-mini">${ibsSubTab==='his' ? `<button type="button" class="on" data-act="ibssub" data-t="list">← Zurück</button>` : `<button type="button" class="on" data-act="ibssub" data-t="his">🕒 Historie (${ibsHistCount})</button>`}</div>`;
@@ -3834,7 +3841,7 @@ function ibsBody(o, forceKind = null) {
       ? `<div class="sub" style="margin-top:4px">Eingang: <b>${a.ts ? fdate(a.ts) + ', ' + ftime(a.ts) + ' Uhr' : '–'}</b>${a.term ? ` · Termin: <b>${fdate(a.term)}</b>` : ''}${a.termEnd ? `–<b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b>`}</div>`
       : `<div class="sub" style="margin-top:4px">Termin: <b>${fdate(a.term)}</b>${a.termEnd ? ` · Enddatum: <b>${fdate(a.termEnd)}</b>` : ''} ${isGhost(a.by) ? '' : `· Angelegt von <b>${esc(tnm(a.by))}</b> (${esc(userPositionLabel(a.by))})`}</div>`;
     const eqLine = a.eq ? `<div class="kv" style="margin-top:4px;font-size:12px"><span>Equipment-Nr.:</span> <b>${esc(a.eq)}</b></div>` : '';
-    return `<div class="acc-item${a.id === selIbsId ? ' ibs-sel' : ''}" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}${isSt ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Störung öffnen">Störung</span>` : ''}<b ${isSt ? '' : `style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" `}title="${esc(a.title)}">${esc(isSt ? shortTitle(a.title) : a.title)}</b>${(!isSt && a.nr) ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${(a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
+    return `<div class="acc-item${a.id === selIbsId ? ' ibs-sel' : ''}" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}${isSt ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Störung öffnen">Störung</span>` : ''}${catBadge(a)}<b ${isSt ? '' : `style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" `}title="${esc(a.title)}">${esc(isSt ? shortTitle(a.title) : a.title)}</b>${(!isSt && a.nr) ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${(a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
 ${isOpen ? `${timeLine}${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
 ${memChips}${eqLine}${(!isSt && (a.bevoll || a.projekt || a.aussteller)) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
 <div style="margin-top:6px"><button type="button" class="btn ghost sm" data-docs="${a.id}">📁 Dateien (${docsOf(a).length})</button></div>
@@ -4723,7 +4730,7 @@ function renderCustomerOrdersList() {
       : `Termin: <b>${fdate(a.term)}</b>${a.termEnd ? '–' + fdate(a.termEnd) : ''}${eqMeta} · ${ibsSoll(a) > 0 ? 'Soll ' + fh(ibsSoll(a)) + ' / ' : ''}Ist <b>${fh(ibsIst(a))}</b>`;
     return `<div class="ci-card" style="border-left:4px solid ${st[1]}">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-        <b>${esc(a.title)}</b>
+        ${catBadge(a)}<b>${esc(a.title)}</b>
         ${(!isSt && a.nr) ? `<span class="pr">${esc(a.nr)}</span>` : ''}
         ${(isSt && a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}
         <span class="badge-ibs-st" style="margin-left:auto;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span>
