@@ -448,7 +448,7 @@ button.prio::before{content:'⚠ '}
 <div class="main">
 <aside id="side">
 <div class="modebar" id="modebar"><button data-mode="war">Wartung/Störung</button><button data-mode="ibs">IBS</button></div>
-<div class="tabs"><button id="tWar">Suche</button><button id="tCus" class="on">Team</button><button id="tTeam" hidden>Team</button><button id="tHeu">Buchungen</button><button id="tChat">Chat</button></div>
+<div class="tabs"><button id="tWar">Suche</button><button id="tKun" hidden>Kunden</button><button id="tCus" class="on">Team</button><button id="tTeam" hidden>Team</button><button id="tHeu">Buchungen</button><button id="tChat">Chat</button></div>
 <div id="techSubTabs" class="tech-subtabs" hidden></div>
 <div id="searchbox"><input id="q" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"><button type="button" id="fltBtn" class="btn xs" hidden title="Kunden filtern (Art, Status, Team)">⏷ Filter</button><button type="button" id="leadAllBtn" class="btn xs" hidden title="Alle Teammitglieder auf der Karte anzeigen">Alle</button><button type="button" id="plAllBtn" class="btn xs" hidden title="Alle Teams voll sichtbar (sonst 30 %)">Alle sichtbar</button></div>
 <div id="filterPanel" hidden></div>
@@ -2066,6 +2066,21 @@ function techIbsCusList(q, forceKind = null) {
   });
   return list.sort((a, b) => ((a.orders[0].term || a.orders[0].ts || 8.64e15) - (b.orders[0].term || b.orders[0].ts || 8.64e15)) || a.o.n.localeCompare(b.o.n, 'de'));
 }
+// Tab „Kunden“ für Projektleiter, Bauleiter, Führungskraft und Admin
+let kunSub = 'war';
+function renderKunden(q) {
+  q = (q || '').toLowerCase();
+  const kind = mode !== 'war' ? 'ibs' : kunSub === 'stoerung' ? 'stoerung' : '';
+  const open = (o, k) => ibsOfObj(o.id).filter(a => kindOf(a) === k && !isIbsDoneStatus(a.status));
+  const list = OBJ.filter(o => (!kind || open(o, kind).length) && (!q || [o.n, o.a, o.eq, o.vnr, teamName(o.team)].concat(ibsOfObj(o.id).map(a => a.title + ' ' + (a.nr || ''))).filter(Boolean).join(' ').toLowerCase().includes(q)))
+    .map(o => ({ o, mine: tabInfo(o).mine })).sort((a, b) => b.mine - a.mine || a.o.n.localeCompare(b.o.n, 'de'));
+  $('#list').innerHTML = list.map(({ o }) => {
+    const orders = kind ? open(o, kind) : [], its = itemsOf(o);
+    const rows = orders.map(a => { const st = IBS_ST[a.status || 'offen'] || IBS_ST.offen; return `<div class="tl-item" style="padding:5px 9px" data-act="openibs" data-o="${o.id}" data-a="${a.id}"><i class="tl-dot" style="background:${st[1]}"></i>${catBadge(a)}<span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span><span class="badge-ibs-st" style="margin-left:auto;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>`; }).join('');
+    const info = kind ? orders.length + (kind === 'ibs' ? ' IBS' : ' Störung') : its.length + ' Verträge';
+    return `<div class="user-node" data-all="1" style="margin-bottom:4px"><div class="user-hd" data-act="${kind === 'ibs' ? 'fitemibs' : kind ? 'fitemstoer' : 'fitemobj'}" data-o="${o.id}" style="border-left-color:${RC(o.region)}"><span class="caret">›</span><span class="uname">${esc(o.n)}</span><span class="ustat">${info}</span></div><div style="padding:0 10px 5px;font-size:12px;color:var(--mut)">${esc(o.a)}${o.team ? ' · ' + esc(teamName(o.team)) : ''}</div>${rows}</div>`;
+  }).join('') || '<div class="empty">Keine Treffer.</div>';
+}
 function renderCusList(q) {
   if (me && !isTechRole(me.role)) { if (teamViewMode === 'cust') renderTeamCustomers(q); else renderTeamTree(q); return; }
   const isOrderTab = (mode !== 'war') || techCusTab === 'stoerung';
@@ -2309,6 +2324,7 @@ function renderSide() {
   _actCache = null;
   $('#tWar').className = tab === 'war' ? 'on' : ''; $('#tCus').className = tab === 'cus' ? 'on' : ''; $('#tHeu').className = tab === 'heu' ? 'on' : ''; $('#tChat').className = tab === 'chat' ? 'on' : '';
   $$('#modebar button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  { const tk = $('#tKun'), tech = !!(me && isTechRole(me.role)); tk.hidden = !me || tech; if (tk.hidden && tab === 'kun') tab = 'cus'; tk.className = tab === 'kun' ? 'on' : ''; tk.textContent = 'Kunden (' + OBJ.length + ')'; if (tab === 'kun') $('#tCus').className = ''; }
   { const tt = $('#tTeam'), isT = !!(me && isTechRole(me.role)); tt.hidden = !isT; tt.className = tab === 'team' ? 'on' : ''; tt.textContent = 'Team'; if (!isT && tab === 'team') tab = 'cus'; }
   $('#tWar').textContent = 'Suche'; $('#tCus').textContent = (me && !isTechRole(me.role)) ? 'Team (' + viewTeamMembers(false).length + ')' : 'Kunden (' + techKundenCount() + ')';
   $('#tHeu').textContent = 'Buchungen (' + visibleWipEntries().length + ')'; $('#tChat').innerHTML = 'Chat' + (dmUnreadTotal() ? '<span class="pill-cnt">' + dmUnreadTotal() + '</span>' : '');
@@ -2325,12 +2341,17 @@ function renderSide() {
       tsBox.innerHTML = `<button type="button" class="${techCusTab!=='stoerung'?'on':''}" data-act="techcustab" data-t="war">Wartung (${wCnt})</button><button type="button" class="${techCusTab==='stoerung'?'on':''}" data-act="techcustab" data-t="stoerung">Störung (${sCnt})</button>`;
     }
   }
+  if (tsBox && tab === 'kun' && mode === 'war') {
+    const n = OBJ.filter(o => ibsOfObj(o.id).some(a => kindOf(a) === 'stoerung' && !isIbsDoneStatus(a.status))).length;
+    tsBox.hidden = false;
+    tsBox.innerHTML = `<button type="button" class="${kunSub === 'war' ? 'on' : ''}" data-act="kunsub" data-t="war">Wartung (${OBJ.length})</button><button type="button" class="${kunSub === 'stoerung' ? 'on' : ''}" data-act="kunsub" data-t="stoerung">Störung (${n})</button>`;
+  }
   const allBtn = $('#leadAllBtn');
   if (allBtn) { const isLead = !!(me && me.role === 'lead'); allBtn.hidden = !isLead; if (isLead) { allBtn.className = 'btn xs' + (leadTechFilter ? ' off' : ''); allBtn.textContent = leadTechFilter ? 'Alle ↺' : 'Alle'; } }
   const plBtn = $('#plAllBtn'); if (plBtn) { const isPL = !!(me && me.role === 'projektleiter' && !isApm()); plBtn.hidden = !isPL; plBtn.className = 'btn xs' + (plShowAll ? '' : ' off'); plBtn.textContent = plShowAll ? 'Alle sichtbar ✓' : 'Alle sichtbar'; }
   if ($('#q').value !== (tabSearch[qKey()] || '')) $('#q').value = tabSearch[qKey()] || '';
   renderFilterPanel();
-  if (tab === 'chat') renderChatTab(q); else if (tab === 'heu') renderHeute(q); else if (tab === 'team') renderTeamPeople(q); else if (tab === 'cus') renderCusList(q); else renderTree(q);
+  if (tab === 'chat') renderChatTab(q); else if (tab === 'heu') renderHeute(q); else if (tab === 'team') renderTeamPeople(q); else if (tab === 'cus') renderCusList(q); else if (tab === 'kun') renderKunden(q); else renderTree(q);
 }
 function timeChipsHTML(e) {
   const a = e.tw0 || e.d, [s0, s1] = entSpan(e), day = dayKey(a);
@@ -2879,7 +2900,8 @@ $('#calbtn').onclick = () => { renderCalModal(); renderMyProfile(); $('#calmodal
 // jede Unteransicht (Mitarbeiter/Kunden, Wartung/Störung) hat ihr eigenes Suchfeld
 function qKey() { return tab !== 'cus' || !me ? tab : 'cus:' + (isTechRole(me.role) ? techCusTab : teamViewMode); }
 function switchTab(next) { tab = next; $('#q').value = tabSearch[qKey()] || ''; renderSide(); }
-$('#tWar').onclick = () => switchTab('war'); $('#tCus').onclick = () => switchTab('cus'); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tChat').onclick = () => switchTab('chat');
+$('#tWar').onclick = () => switchTab('war'); $('#tCus').onclick = () => switchTab('cus'); $('#tKun').onclick = () => switchTab('kun');
+$('#techSubTabs').addEventListener('click', e => { const b = e.target.closest('[data-act="kunsub"]'); if (b) { kunSub = b.dataset.t; renderSide(); } }); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tChat').onclick = () => switchTab('chat');
 $('#modebar').onclick = e => { const b = e.target.closest('button[data-mode]'); if (!b || b.dataset.mode === mode) return; if (typeof stopPlacing === 'function') stopPlacing(); mode = b.dataset.mode; warDetailTab = 'war'; techCusTab = mode === 'war' ? 'war' : 'ibs'; ibsSubTab = 'list'; refresh(); };
 $('#q').oninput = () => { tabSearch[qKey()] = $('#q').value; renderSide(); };
 $('#fltBtn').onclick = () => { fltOpen = !fltOpen; renderSide(); };
@@ -5004,7 +5026,7 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
       const hd = n.querySelector(':scope > [data-o]'); if (!hd || !/^(fitem|custexp)/.test(hd.dataset.act || '')) return;
       const rows = n.querySelectorAll('[data-act="openibs"][data-a]'); let any = false;
       rows.forEach(r => { const a = ibsById(+r.dataset.a); if (!a) return; const m = mineOrd(a); any = any || m; r.classList.toggle('fremd', !m); r.style.flexWrap = 'wrap'; addBtn(r, a); });
-      const o = byId(+hd.dataset.o); if (o) hd.classList.toggle('fremd', rows.length ? !any : !mineCus(o));
+      const o = byId(+hd.dataset.o); if (o) hd.classList.toggle('fremd', n.dataset.all ? !tabInfo(o).mine : (rows.length ? !any : !mineCus(o)));
     });
     document.querySelectorAll('[data-act="ibsh"][data-a]').forEach(h => addBtn(h.parentElement, ibsById(+h.dataset.a)));
   };
