@@ -116,6 +116,8 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .acc-hd .hmeta{font-size:12px;color:var(--mut);font-weight:600;flex-shrink:0}.acc-hd .htm{font-size:12px;color:var(--mut);flex-shrink:0}
 .acc-body{border-top:1px solid var(--line);padding:7px 9px;background:#fafbfc;font-size:12px}
 .hist-card{border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:7px;background:var(--panel);padding:7px 9px;margin-bottom:5px;cursor:pointer;transition:background .12s}
+.catpick{display:flex;flex-wrap:wrap;gap:6px}.catpick button{min-width:64px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.catpick button[data-catadd]{min-width:42px}
+.catpick button[aria-pressed="true"]{background:#15803d;border-color:#15803d;color:#fff}.catpick button:disabled{cursor:default}.catpick button:disabled[aria-pressed="false"]{opacity:.5}.catnew{display:flex;gap:6px;margin-top:6px}.catnew[hidden]{display:none}.catnew input{flex:1;min-width:0}
 .hist-card:hover{background:var(--soft)}#aklist{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 .ak-top{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}.ak-top .htitle{min-width:0;overflow-wrap:anywhere}.ak-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;margin-left:auto;max-width:100%}
 #aklist .hist-sub{overflow-wrap:anywhere}#aklist .htm{margin:4px 0 0}
@@ -581,7 +583,7 @@ button.prio::before{content:'⚠ '}
 <div class="two" id="ibstermrow"><div><label for="ibsterm">Termin / Beginn (optional)</label><input type="date" id="ibsterm"></div><div><label for="ibstermend">Enddatum / Fertigstellung</label><input type="date" id="ibstermend"></div></div>
 <div class="comp-sec" id="ibseshsec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>eShare</span><button type="button" class="btn ghost comp-plus" id="ibseshareadd" title="Weiteren eShare-Link hinzufügen">+</button></div><div id="ibsesharelist"></div><div id="ibsesharelinks" hidden></div></div>
 <div class="two"><div><label for="ibstitle">Bezeichnung *</label><input type="text" id="ibstitle" placeholder="z. B. IBS BMA Neubau Gebäude C"></div><div><label for="ibseq">Equipment-Nr. (optional)</label><input type="text" id="ibseq" placeholder="optional"></div></div>
-<div id="ibscatwrap" hidden><label for="ibscat">Anlagenteil *</label><select id="ibscat"><option value="">– bitte wählen –</option><option>BMA</option><option>EMA</option><option>ELA</option><option>Comfort</option></select></div>
+<div id="ibscatwrap" hidden><label>Anlagenteil *</label><input type="hidden" id="ibscat"><div id="ibscatchips" class="catpick"></div><div id="ibscatnew" class="catnew" hidden><input type="text" id="ibscatinp" maxlength="20" placeholder="z. B. ZKS" autocomplete="off" aria-label="Neuer Anlagenteil"><button type="button" class="btn sm" id="ibscatok">Hinzufügen</button></div></div>
 <div id="ibsprowrap" hidden><label for="ibsprio">Priorität</label><select id="ibsprio"><option value="normal">Normal</option><option value="hoch">Dringend</option><option value="notfall">Notfall</option></select></div>
 <div class="three" id="ibsmeta" style="margin-top:2px"><div><label for="ibsbevoll">Bevollmächtigter des Kunden</label><input type="text" id="ibsbevoll" autocomplete="off"></div><div><label for="ibsprojekt">Projekt</label><input type="text" id="ibsprojekt" autocomplete="off"></div><div><label for="ibsaussteller">Aussteller</label><input type="text" id="ibsaussteller" autocomplete="off"></div></div>
 <div class="comp-sec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>Mitarbeiter (optional)</span><button type="button" class="btn ghost comp-plus" id="ibsmemberadd" title="Weiteren Mitarbeiter hinzufügen">+</button></div><div id="ibsmemberlist"></div><div id="ibsmemberbadges" class="ibs-pos-chips"></div></div>
@@ -4188,7 +4190,7 @@ function openIbsModal(oid, aid = null, forceKind = null) {
     $('#nkreg').value = REGIONS[me.region] ? me.region : Object.keys(REGIONS)[0];
     ['#nkn', '#nka', '#nkla', '#nklo', '#nktel', '#nkmail', '#nkeq', '#nkkon'].forEach(q => { $(q).value = ''; }); nkGeoOk = false; nkFailed = '';
   }
-  ibsCtx = oid; ibsEditId = aid || null; setDocsBtn(aid); { const ea = aid ? (S.ibs || []).find(v => v.id === aid) : null; ibsKind = ea ? kindOf(ea) : (forceKind || curKind()); applyIbsKindUI(); $('#ibsprio').value = (ea && ea.prio) || 'normal'; $('#ibscat').value = (ea && ea.cat) || ''; }
+  ibsCtx = oid; ibsEditId = aid || null; setDocsBtn(aid); { const ea = aid ? (S.ibs || []).find(v => v.id === aid) : null; ibsKind = ea ? kindOf(ea) : (forceKind || curKind()); applyIbsKindUI(); $('#ibsprio').value = (ea && ea.prio) || 'normal'; }
   $('#ibserr').textContent = ''; $('#ibscust').textContent = isNew ? (ibsKind === 'stoerung' ? 'Neuen Kunden anlegen und Störung erfassen.' : 'Kunde ohne Siemens-Wartung anlegen und IBS-Auftrag erstellen.') : o.n + ' · ' + o.a;
   $('#ibsesharelist').innerHTML = ''; $('#ibsmemberlist').innerHTML = ''; $('#ibsfile').value = '';
   const a = ibsEditId ? (S.ibs || []).find(v => v.id === ibsEditId) : null;
@@ -4205,7 +4207,7 @@ function openIbsModal(oid, aid = null, forceKind = null) {
   $('#ibsbevoll').value = a ? (a.bevoll || '') : ''; $('#ibsprojekt').value = a ? (a.projekt || '') : ''; $('#ibsaussteller').value = a ? (a.aussteller || '') : '';
   ['#ibsbevoll', '#ibsprojekt', '#ibsaussteller'].forEach(id => { $(id).readOnly = !editable; });
   $('#ibsinfo').value = a ? (a.info || '') : ''; $('#ibskom').value = a ? (a.kommentar || '') : '';
-  $('#ibscat').disabled = !editable; $('#ibsnr').readOnly = !editable; $('#ibseq').readOnly = !editable; $('#ibssttime').readOnly = !editable; $('#ibsterm').readOnly = !editable; $('#ibstermend').readOnly = !editable; $('#ibssoll').readOnly = !editable; $('#ibstitle').readOnly = !editable; $('#ibsinfo').readOnly = !editable; $('#ibskom').readOnly = !canKom;
+  renderIbsCat((a && a.cat) || '', editable); $('#ibsnr').readOnly = !editable; $('#ibseq').readOnly = !editable; $('#ibssttime').readOnly = !editable; $('#ibsterm').readOnly = !editable; $('#ibstermend').readOnly = !editable; $('#ibssoll').readOnly = !editable; $('#ibstitle').readOnly = !editable; $('#ibsinfo').readOnly = !editable; $('#ibskom').readOnly = !canKom;
   $('#ibseshareadd').hidden = !editable; $('#ibsmemberadd').hidden = !editable; $('#ibsfilewrap').hidden = !editable || ibsKind === 'stoerung';
   ibsFileRemove = false; renderIbsFileCur(a, editable);
   const links = a ? ibsEshareLinks(a) : [];
@@ -4220,6 +4222,25 @@ function openIbsModal(oid, aid = null, forceKind = null) {
   $('#ibscancel').textContent = (editable || canKom) ? 'Abbrechen' : 'Schließen';
   $('#ibsmodal').hidden = false;
 }
+// Anlagenteil: Auswahlknöpfe; eigene Einträge aus früheren Störungen werden mit angeboten
+function renderIbsCat(sel, editable) {
+  const list = CAT_ORDER.slice();
+  (S.ibs || []).map(v => v.cat).concat(sel).forEach(c => { if (c && !list.some(x => x.toLowerCase() === c.toLowerCase())) list.push(c); });
+  $('#ibscat').value = sel; $('#ibscatnew').hidden = true; $('#ibscatinp').value = '';
+  $('#ibscatchips').innerHTML = list.map(c => `<button type="button" data-cat="${esc(c)}" aria-pressed="${c.toLowerCase() === sel.toLowerCase()}"${editable ? '' : ' disabled'}>${esc(c)}</button>`).join('') + (editable ? '<button type="button" data-catadd title="Anlagenteil hinzufügen" aria-label="Anlagenteil hinzufügen">+</button>' : '');
+}
+function addIbsCat() {
+  const v = $('#ibscatinp').value.trim(); if (!v) return;
+  const hit = Array.from($$('#ibscatchips [data-cat]')).find(b => b.dataset.cat.toLowerCase() === v.toLowerCase());
+  renderIbsCat(hit ? hit.dataset.cat : v, true);
+}
+$('#ibscatchips').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-catadd')) { $('#ibscatnew').hidden = false; $('#ibscatinp').focus(); return; }
+  $('#ibscat').value = b.dataset.cat; $$('#ibscatchips [data-cat]').forEach(x => x.setAttribute('aria-pressed', x === b));
+};
+$('#ibscatok').onclick = addIbsCat;
+$('#ibscatinp').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addIbsCat(); } };
 $('#ibsx').onclick = $('#ibscancel').onclick = () => { ibsEditId = null; $('#ibsmodal').hidden = true; };
 $('#ibssave').onclick = async () => {
   const er = $('#ibserr'); er.textContent = ''; const isNew = !ibsCtx && !ibsEditId && !$('#ibsnewcus').hidden; let o = isNew ? null : byId(ibsCtx); if ((!isNew && !o) || ibsSaving) return;
@@ -4242,7 +4263,7 @@ $('#ibssave').onclick = async () => {
   if (isNew) { const dp = addrDup(nkAddr, 0); if (dp) { er.textContent = dupMsg(dp); return; } }
   if (!title) { er.textContent = 'Bitte eine Bezeichnung angeben.'; return; }
   const cat = isSt ? $('#ibscat').value : '';
-  if (isSt && !cat) { er.textContent = 'Bitte den Anlagenteil wählen (BMA, EMA, ELA oder Comfort).'; return; }
+  if (isSt && !cat) { er.textContent = 'Bitte den Anlagenteil wählen (z. B. BMA, EMA, ELA oder Comfort).'; return; }
   const term = tS ? new Date(tS + 'T12:00:00').getTime() : 0, termEnd = tEndS ? new Date(tEndS + 'T12:00:00').getTime() : 0;
   if (termEnd && term && termEnd < term) { er.textContent = 'Das Enddatum darf nicht vor dem Termin liegen.'; return; }
   if (f && f.size > 3 * 1024 * 1024) { er.textContent = 'Datei ist größer als 3 MB.'; return; }
