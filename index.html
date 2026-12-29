@@ -502,6 +502,7 @@ button.prio::before{content:'⚠ '}
 <div class="hint" style="border:0;margin:2px 0 0;padding:0">Die Störung wird komplett geschlossen, wenn beides aktiv ist und die Buchung abgeschlossen wird. Ohne „Technisch gelöst“ bleibt sie offen – der nächste Techniker auf der Störung schließt sie.</div></div>
 <div class="comp-sec" id="ecompsec"><div class="comp-sec-hd"><span>Komponenten-Tausch (bei diesem Einsatz getauscht)</span><button type="button" class="btn ghost comp-plus" id="eaddcomp" title="Weitere getauschte Komponente hinzufügen">+</button></div><div id="ecExisting"></div><div class="comp-col-hd" id="ecManHd" hidden><span>Neue Komponente</span><span>Getauscht am</span><span>Nächster Tausch (opt.)</span><span></span></div><div class="comp-list" id="ecManual"></div></div>
 <div class="err" id="eerr"></div>
+<div id="estzBox" hidden><label class="tgl"><input type="checkbox" id="estz"><span class="sl"></span><span>Stundenzettel erstellen (optional)</span></label><div id="etsigWrap" hidden><label class="tgl"><input type="checkbox" id="etsigon"><span class="sl"></span><span>Techniker Unterschrift</span></label><div id="etsigBox" hidden><div style="display:flex;justify-content:flex-end;margin:4px 0"><button type="button" class="btn ghost xs" id="etsigClr">Löschen</button></div><canvas id="etsigPad" style="width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:var(--field);touch-action:none;display:block;cursor:crosshair"></canvas></div></div></div>
 <div class="btns"><button class="btn ghost" id="ecancel">Abbrechen</button><button class="btn" id="esave">Speichern</button><button class="btn ok" id="esavefinish" hidden>✓ Speichern &amp; Abschließen</button></div>
 </div></div>
 
@@ -2940,6 +2941,7 @@ function syncStFlagsUI() {
   const ok = (sg && sigInk && !!$('#ecsigName').value.trim()) || (!sg && (nv || (ot && !!$('#ecotherTxt').value.trim())));
   ['#etechsolved', '#estdone'].forEach(q => { const el = $(q); if (!ok) el.checked = false; el.disabled = !ok; el.closest('.tgl').classList.toggle('off', !ok); });
   $('#ecflaghint').hidden = ok;
+  stzUI();
 }
 function stFlagsInit(ent) {
   $('#ecsig').checked = !!ent.custSig; $('#ecsigName').value = (ent.custSig && ent.custSig.name) || '';
@@ -3019,7 +3021,9 @@ function collectEditPayload() {
       if (sg && !sName) { er.textContent = 'Bitte den Namen des Unterzeichners angeben.'; return null; }
       if (ot && !otTxt) { er.textContent = 'Bitte bei „Anderer Grund“ eine Begründung eintragen.'; return null; }
       if (($('#etechsolved').checked || $('#estdone').checked) && !(sg || nv || ot)) { er.textContent = 'Zum Abschließen bitte zuerst „Kunde Unterschrift“, „Kunde nicht vor Ort“ oder „Anderer Grund“ wählen.'; return null; }
-      st = { sg, png: sg ? sigExport() : '', sName, nv, ot, otTxt };
+      const stz = sg && $('#estz').checked, tsg = stz && $('#etsigon').checked;
+      if (tsg && !tSigInk) { er.textContent = 'Bitte Unterschrift des Technikers einholen.'; return null; }
+      st = { stz, tpng: tsg ? tSigExport() : '', sg, png: sg ? sigExport() : '', sName, nv, ot, otTxt };
     }
     const pauseMin = pi.pMin, h = Math.round(((w1 - w0 - pauseMin * 60000) / 3600000) * 100) / 100, fz = Math.round(((f0 ? w0-f0 : 0) + (f1 ? f1-w1 : 0)) / 3600000 * 100) / 100;
     return { kind:'ibs', ab, idx, u, f0, w0, w1, f1, pauseMin, tp0:pi.tp0||0, tp1:pi.tp1||0, nt, h, fz, st };
@@ -3059,13 +3063,14 @@ function commitEditPayload(p, finishNow) {
   if (p.kind === 'ibs') {
     const isSt = kindOf(p.ab) === 'stoerung', tag = isSt ? 'Störung' : 'IBS';
     const old = p.ab.ent[p.idx], tSolved = isSt && $('#etechsolved').checked, sDone = isSt && $('#estdone').checked, newStatus = finishNow ? 'done' : old.status;
-    p.ab.ent[p.idx] = Object.assign({}, old, { who:p.u, d:p.w0, h:p.h, pause:p.pauseMin, tp0:p.tp0, tp1:p.tp1, fz:p.fz, tf0:p.f0, tw0:p.w0, tw1:p.w1, tf1:p.f1, note:p.nt, status:newStatus }, isSt ? { techSolved:tSolved, stDone:sDone, custSig: (p.st && p.st.sg) ? { png:p.st.png, name:p.st.sName, at:(old.custSig && old.custSig.at) || Date.now() } : null, kundeNichtVorOrt: !!(p.st && p.st.nv), andererGrund: (p.st && p.st.ot) ? p.st.otTxt : '' } : {});
+    p.ab.ent[p.idx] = Object.assign({}, old, { who:p.u, d:p.w0, h:p.h, pause:p.pauseMin, tp0:p.tp0, tp1:p.tp1, fz:p.fz, tf0:p.f0, tw0:p.w0, tw1:p.w1, tf1:p.f1, note:p.nt, status:newStatus }, isSt ? { techSolved:tSolved, stDone:sDone, custSig: (p.st && p.st.sg) ? { png:p.st.png, name:p.st.sName, at:(old.custSig && old.custSig.at) || Date.now() } : null, kundeNichtVorOrt: !!(p.st && p.st.nv), andererGrund: (p.st && p.st.ot) ? p.st.otTxt : '', stz: !!(p.st && p.st.stz), techSig: (p.st && p.st.tpng) ? { png:p.st.tpng, name:tnm(p.u) } : null } : {});
     let stClosed = false;
     if (newStatus === 'done' && ['offen', 'ready', 'termin', 'bearb'].includes(p.ab.status || 'offen')) {
       if (isSt) { if (tSolved && sDone) { p.ab.status = 'erledigt'; p.ab.doneAt = Date.now(); stClosed = true; } }
       else if (finishNow && !(p.ab.ent || []).some(e => e.status === 'wip')) p.ab.status = 'ibs';
     }
     save(); pendingEditPayload = null; $('#cfinishmodal').hidden = true; $('#emodal').hidden = true; refresh();
+    if (finishNow && p.st && p.st.stz) stStundenzettel(p.ab, p.ab.ent[p.idx]);
     const overDiff = ibsSoll(p.ab) > 0 ? (ibsIst(p.ab) - ibsSoll(p.ab)) : 0;
     if (overDiff > 0.001) toast((finishNow ? 'Abgeschlossen' : 'Gespeichert') + ` – Warnung: ${tag} Soll-Stunden um +${fh(overDiff)} überschritten!`, false);
     else if (stClosed) toast('Störung komplett abgeschlossen (technisch gelöst + erledigt).', true);
@@ -4176,6 +4181,8 @@ function renderWartDetailModal(it, eid) {
 }
 function openIbsWartDetailModal(aid, eid) { wdCtx = { kind:'ibs', id:aid, eid }; renderIbsWartDetailModal(aid, eid); $('#wdetailmodal').hidden = false; }
 function renderIbsWartDetailModal(aid, eid) {
+  setTimeout(() => { const a = ibsById(aid), e = a && (a.ent || []).find(v => v.id === eid); if (!e || !e.stz || e.status !== 'done' || $('#wdstz')) return;
+    const b = Object.assign(document.createElement('button'), { id:'wdstz', type:'button', className:'btn sm', textContent:'📝 Stundenzettel (PDF)' }); b.onclick = () => stStundenzettel(a, e); $('#wdbody').append(b); }, 0);
   const ab = ibsById(aid), o = ab && byId(ab.o), ent = ab && (ab.ent || []).find(e => e.id === eid);
   if (!ab || !o || !ent || !canSeeEntry(ent)) { $('#wdetailmodal').hidden = true; return; }
   const isSt = kindOf(ab) === 'stoerung', isWip = ent.status === 'wip', canAdminOrLead = me && ((isIbsManager(me) && canEditCusObj(o)) || isDeputyIbs(ab)), ast = IBS_ST[ab.status || 'offen'] || IBS_ST.offen;
@@ -4205,6 +4212,26 @@ function openStundenzettelModal(aid) {
   renderSzExtras(); updateSzTotal(); $('#szmodal').hidden = false;
 }
 const szDay = e => fdate2(e.tw0 || e.d);
+function stStundenzettel(a, ent) {
+  const o = byId(a.o); if (!o) return;
+  const rows = (a.ent || []).filter(e => e.status === 'done').sort((p, q) => p.d - q.d);
+  const kunde = ent.custSig ? { png:ent.custSig.png, name:ent.custSig.name } : null;
+  generateStundenzettelPDF(Object.assign({}, a, { bevoll:(kunde && kunde.name) || a.bevoll, aussteller:tnm(ent.who) }), o, rows, [],
+    { kunde, tech:{ png:ent.techSig && ent.techSig.png, name:tnm(ent.who) }, note:ent.note });
+}
+// Zweites Unterschriftsfeld (Techniker)
+let tSigInk = false;
+function tSigInit(png) {
+  const c = $('#etsigPad'), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(240, c.parentElement.clientWidth || 300);
+  c.width = Math.round(w * dpr); c.height = Math.round(130 * dpr);
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.lineWidth = 2.2; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#111'; tSigInk = false;
+  if (png) { const im = new Image(); im.onload = () => { x.drawImage(im, 0, 0, w, 130); tSigInk = true; }; im.src = png; }
+}
+function tSigExport() { const o = document.createElement('canvas'); o.width = 480; o.height = 130; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 480, 130); x.drawImage($('#etsigPad'), 0, 0, 480, 130); return o.toDataURL('image/png'); }
+function stzUI() {
+  const show = $('#ecsig').checked && $('#etechsolved').checked && $('#estdone').checked && !$('#ecsig').closest('[hidden]');
+  $('#estzBox').hidden = !show; $('#etsigWrap').hidden = !$('#estz').checked; $('#etsigBox').hidden = !$('#etsigon').checked;
+}
 function szSelDays() { const a = ibsById(szCtx); if (!a) return []; const sel = new Set(Array.from($$('#szlist .sz-cb:checked')).map(c => +c.value)), seen = new Map(); szEnts(a).filter(e => sel.has(e.id)).forEach(e => { const t = e.tw0 || e.d; if (!seen.has(szDay(e))) seen.set(szDay(e), t); }); return Array.from(seen.entries()).sort((p, q) => p[1] - q[1]).map(x => x[0]); }
 function renderSzExtras() {
   const days = szSelDays();
@@ -4232,7 +4259,7 @@ $('#szcreate').onclick = () => {
   if (!rows.length) { $('#szerr').textContent = 'Bitte mindestens eine Buchung auswählen.'; return; }
   $('#szerr').textContent = ''; $('#szmodal').hidden = true; generateStundenzettelPDF(a, o, rows, szExtras);
 };
-function generateStundenzettelPDF(a, o, rows, extra) {
+function generateStundenzettelPDF(a, o, rows, extra, sign) {
   if (!window.jspdf || !window.jspdf.jsPDF) { toast('PDF-Bibliothek nicht geladen.'); return; }
   const { jsPDF } = window.jspdf, doc = new jsPDF({ unit:'pt', format:'a4' }), fmt2 = h => (Math.round(h * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits:2, maximumFractionDigits:2 });
   const split = u => { const n = String(tnm(u) || '').trim().split(/\s+/); return [n[0] || '', n.slice(1).join(' ')]; };
@@ -4261,7 +4288,15 @@ function generateStundenzettelPDF(a, o, rows, extra) {
     kundeLines.forEach((t, i) => put(t, 59.5, 163 + i * 11, 250, 9.5));
     put(a.bevoll, 391.5, 252.5, 172, 9); put(a.nr, 59.5, 278, 160, 9); put(a.title, 226, 278, 158, 9);
     put(a.aussteller, 391.5, 304, 59, 8.5); put(datum, 455, 304, 52, 8.5);
-    const txt = notes.join('\n'); if (txt) { let sz = 9, ls; for (; sz >= 6.5; sz -= 0.5) { doc.setFontSize(sz); ls = doc.splitTextToSize(txt, 502); if (ls.length * (sz + 2) <= 52) break; } doc.setFontSize(sz); ls = doc.splitTextToSize(txt, 502); const maxL = Math.floor(52 / (sz + 2)); if (ls.length > maxL) { ls = ls.slice(0, maxL); ls[maxL - 1] = ls[maxL - 1].replace(/.{0,2}$/, '…'); } doc.text(ls, 59.5, 331, { lineHeightFactor: (sz + 2) / sz }); }
+    const txt = (sign && sign.note) || notes.join('\n'); if (txt) { let sz = 9, ls; for (; sz >= 6.5; sz -= 0.5) { doc.setFontSize(sz); ls = doc.splitTextToSize(txt, 502); if (ls.length * (sz + 2) <= 52) break; } doc.setFontSize(sz); ls = doc.splitTextToSize(txt, 502); const maxL = Math.floor(52 / (sz + 2)); if (ls.length > maxL) { ls = ls.slice(0, maxL); ls[maxL - 1] = ls[maxL - 1].replace(/.{0,2}$/, '…'); } doc.text(ls, 59.5, 331, { lineHeightFactor: (sz + 2) / sz }); }
+    if (sign) {
+      // links: Techniker, rechts: Kunde
+      [[sign.tech, 123, 59.5, 144], [sign.kunde, 392, 321, 407]].forEach(([g, imgX, dateX, nameX]) => {
+        if (!g) return;
+        if (g.png) doc.addImage(g.png, 'PNG', imgX, 437, 103, 28);
+        put(datum, dateX, 486, 60, 9); put(g.name, nameX, 486, 145, 9);
+      });
+    }
     lines.slice(p * PER, p * PER + PER).forEach((l, i) => {
       const y = ROW0 + i * RH + 10.3, [vn, nn] = split(l.u);
       { const nm = String(tnm(l.u) || '').trim(); put(nm === '–' ? '' : nm, 109, y, 100, 8.5); }
@@ -4559,6 +4594,25 @@ $('#codel').onclick = () => {
   save(); syncObj(); $('#cusordersmodal').hidden = true; if (sel === o.id) sel = null; refresh(); toast('Kunde in den Papierkorb verschoben.', true);
 };
 $('#cox').onclick = $('#cocancel').onclick = () => { coCtx = null; $('#cusordersmodal').hidden = true; };
+
+// Stundenzettel bei Störungen
+(() => {
+  const pad = $('#etsigPad'); let drawing = false, last = null;
+  const pt = e => { const r = pad.getBoundingClientRect(); return { x:e.clientX - r.left, y:e.clientY - r.top }; };
+  const line = (a, b) => { const c = pad.getContext('2d'); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); tSigInk = true; };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); drawing = true; last = pt(e); try { pad.setPointerCapture(e.pointerId); } catch (x) {} line(last, { x:last.x + 0.01, y:last.y }); });
+  pad.addEventListener('pointermove', e => { if (!drawing) return; const p = pt(e); line(last, p); last = p; });
+  ['pointerup', 'pointercancel'].forEach(ev => pad.addEventListener(ev, () => { drawing = false; }));
+  ['#etechsolved', '#estdone', '#estz'].forEach(q => $(q).addEventListener('change', stzUI));
+  $('#etsigon').addEventListener('change', () => { stzUI(); if ($('#etsigon').checked) tSigInit(); else tSigInk = false; });
+  $('#etsigClr').onclick = () => tSigInit();
+})();
+const stFlagsBase = stFlagsInit;
+stFlagsInit = ent => {
+  $('#estz').checked = !!ent.stz; $('#etsigon').checked = !!ent.techSig; tSigInk = false;
+  stFlagsBase(ent); stzUI();
+  if (ent.techSig) setTimeout(() => tSigInit(ent.techSig.png), 50);
+};
 </script>
 <script>
 // Hinweisleisten: Testversion und „neue Version verfügbar“ (Neuladen nur auf Klick)
