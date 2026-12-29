@@ -116,7 +116,10 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .acc-hd .hmeta{font-size:12px;color:var(--mut);font-weight:600;flex-shrink:0}.acc-hd .htm{font-size:12px;color:var(--mut);flex-shrink:0}
 .acc-body{border-top:1px solid var(--line);padding:7px 9px;background:#fafbfc;font-size:12px}
 .hist-card{border:1px solid var(--line);border-left:4px solid var(--grn);border-radius:7px;background:var(--panel);padding:7px 9px;margin-bottom:5px;cursor:pointer;transition:background .12s}
-.hist-card:hover{background:var(--soft)}.hist-card.wip{border-left-color:#0284c7;background:#f7fbff}.hist-card.wip:hover{background:#eef7ff}
+.hist-card:hover{background:var(--soft)}#aklist{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.ak-top{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}.ak-top .htitle{min-width:0;overflow-wrap:anywhere}.ak-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;margin-left:auto;max-width:100%}
+#aklist .hist-sub{overflow-wrap:anywhere}#aklist .htm{margin:4px 0 0}
+.hist-card.wip{border-left-color:#0284c7;background:#f7fbff}.hist-card.wip:hover{background:#eef7ff}
 .hist-top{display:flex;align-items:center;gap:5px;font-size:12px;flex-wrap:wrap}.hist-top .htitle{min-width:45%}
 .hist-top .htitle{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .hist-top .htm{font-size:12px;color:var(--mut);flex-shrink:0}
@@ -3761,7 +3764,9 @@ function openIbsAkte(aid) {
   const a = ibsById(aid), o = a && byId(a.o); if (!a || !o) return;
   const isSt = kindOf(a) === 'stoerung', ast = IBS_ST[a.status || 'offen'] || IBS_ST.offen, ents = ibsCurEnt(a).slice().sort((p, q) => p.d - q.d), soll = isSt ? 0 : ibsSoll(a), ist = ibsIst(a), end = a.doneAt || ibsLastEnt(a);
   const by = new Map(); ents.forEach(e => { const r = by.get(e.who) || { h: 0, n: 0 }; r.h += e.h || 0; r.n++; by.set(e.who, r); });
-  const people = Array.from(by.entries()).sort((p, q) => q[1].h - p[1].h);
+  const newest = ents.slice().sort((p, q) => (q.tw0 || q.d) - (p.tw0 || p.d));
+  const people = isSt ? Array.from(new Set(newest.map(e => e.who))).map(u => [u, by.get(u)]) : Array.from(by.entries()).sort((p, q) => q[1].h - p[1].h);
+  const extra = i => isSt && i > 1 ? ' class="ak-more" hidden' : '';
   const row = (l, v) => v ? `<div class="rl">${l}</div><div class="rv">${v}</div>` : '';
   const th = 'text-align:left;font-size:12px;color:var(--mut);padding:3px 6px;border-bottom:1px solid var(--line)', td = 'padding:4px 6px;border-bottom:1px solid var(--line);font-size:12.5px;vertical-align:top';
   const links = isSt ? '' : ibsEshareLinks(a).map((lk, i) => `<a class="lnk" href="${esc(safeHref(lk))}" target="_blank" rel="noopener">🔗 Link ${i + 1}</a>`).join(' ');
@@ -3774,10 +3779,14 @@ function openIbsAkte(aid) {
 <div class="rep-sec"><div class="rep-sec-t">${isSt ? 'Störung' : 'Auftrag'}</div><div class="rep-grid">${infoRows}</div>${a.info ? `<div style="margin-top:6px;white-space:pre-line;font-size:12.5px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12.5px"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}</div>
 <div class="rep-sec"><button type="button" class="btn sm" data-docs="${a.id}">📁 Dateien (${docsOf(a).length})</button></div>
 <div class="rep-sec"><div class="rep-sec-t">Zusammenfassung</div><div class="rep-grid">${!isSt ? row('Soll', soll > 0 ? fh(soll) : '–') : ''}${row('Ist (gebucht)', '<b>' + fh(ist) + '</b>')}${(!isSt && soll > 0) ? row('Differenz', (ist > soll ? '+' : '') + fh(ist - soll)) : ''}${row('Buchungen', String(ents.length))}${row('Mitarbeiter', String(people.length))}${ents.length ? row('Zeitraum', fdate(ents[0].d) + ' – ' + fdate(ents[ents.length - 1].d)) : ''}</div></div>
-<div class="rep-sec"><div class="rep-sec-t">Stunden je Mitarbeiter</div>${people.length ? `<table style="width:100%;border-collapse:collapse"><tr><th style="${th}">Mitarbeiter</th><th style="${th}">Buchungen</th><th style="${th};text-align:right">Stunden</th></tr>${people.map(([u, r]) => `<tr><td style="${td}"><b>${esc(tnm(u))}</b>${isGhost(u) ? '' : ` <span style="color:var(--mut);font-size:12px">${esc(userPositionLabel(u))}</span>`}</td><td style="${td}">${r.n}</td><td style="${td};text-align:right">${fh(r.h)}</td></tr>`).join('')}<tr><td style="${td}"><b>Gesamt</b></td><td style="${td}">${ents.length}</td><td style="${td};text-align:right"><b>${fh(ist)}</b></td></tr></table>` : '<div class="empty">Keine Stunden gebucht.</div>'}</div>
-<div class="rep-sec"><div class="rep-sec-t">Was wurde gemacht (Buchungen)</div>${ents.length ? ents.map(e => `<div class="hist-card" data-act="openibshist" data-a="${a.id}" data-eid="${e.id}" style="border-left-color:${e.status === 'wip' ? '#0284c7' : '#16a34a'}"><div class="hist-top"><span class="htitle">${esc(tnm(e.who))} · ${fh(e.h)}</span>${e.status === 'wip' ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}${e.techSolved ? '<span class="badge-done">Technisch gelöst</span>' : ''}${e.stDone ? '<span class="badge-done">Störung erledigt</span>' : ''}${e.custSig ? '<span class="badge-done" title="Unterzeichner: ' + esc(e.custSig.name || '') + '">Kunde unterschrieben ✓</span>' : ''}${e.kundeNichtVorOrt ? '<span class="badge-wip">Kunde nicht vor Ort</span>' : ''}${e.andererGrund ? '<span class="badge-wip" title="' + esc(e.andererGrund) + '">Anderer Grund</span>' : ''}<span class="htm">${fdate(e.d)}${e.tw0 && e.tw1 ? ', ' + ftime(e.tw0) + '–' + ftime(e.tw1) : ''} ›</span></div><div class="hist-sub" style="white-space:pre-line">${esc(e.note || '–')}</div></div>`).join('') : '<div class="empty">Keine Buchungen vorhanden.</div>'}</div>
+<div class="rep-sec"><div class="rep-sec-t">Stunden je Mitarbeiter</div>${people.length ? `<table style="width:100%;border-collapse:collapse"><tr><th style="${th}">Mitarbeiter</th><th style="${th}">Buchungen</th><th style="${th};text-align:right">Stunden</th></tr>${people.map(([u, r], i) => `<tr${extra(i)}><td style="${td}"><b>${esc(tnm(u))}</b>${isGhost(u) ? '' : ` <span style="color:var(--mut);font-size:12px">${esc(userPositionLabel(u))}</span>`}</td><td style="${td}">${r.n}</td><td style="${td};text-align:right">${fh(r.h)}</td></tr>`).join('')}<tr><td style="${td}"><b>Gesamt</b></td><td style="${td}">${ents.length}</td><td style="${td};text-align:right"><b>${fh(ist)}</b></td></tr></table>${isSt && people.length > 2 ? `<button type="button" class="btn ghost sm" id="akall" style="margin-top:6px">ⓘ Alle ${people.length} Mitarbeiter anzeigen</button>` : ''}` : '<div class="empty">Keine Stunden gebucht.</div>'}</div>
+<div class="rep-sec"><div class="rep-sec-t">Was wurde gemacht (Buchungen)</div>${ents.length ? '<div id="aklist">' + newest.map(e => `<div class="hist-card" data-act="openibshist" data-a="${a.id}" data-eid="${e.id}" style="border-left-color:${e.status === 'wip' ? '#0284c7' : '#16a34a'}"><div class="ak-top"><span class="htitle">${esc(tnm(e.who))}${isSt ? ' · Nr. ' + entNr(e.id) : ''} · ${fh(e.h)}</span><span class="ak-badges">${e.status === 'wip' ? '<span class="badge-wip">In Bearbeitung</span>' : '<span class="badge-done">Abgeschlossen ✓</span>'}${e.techSolved ? '<span class="badge-done">Technisch gelöst</span>' : ''}${e.stDone ? '<span class="badge-done">Störung erledigt</span>' : ''}${e.custSig ? '<span class="badge-done" title="Unterzeichner: ' + esc(e.custSig.name || '') + '">Kunde unterschrieben ✓</span>' : ''}${e.kundeNichtVorOrt ? '<span class="badge-wip">Kunde nicht vor Ort</span>' : ''}${e.andererGrund ? '<span class="badge-wip" title="' + esc(e.andererGrund) + '">Anderer Grund</span>' : ''}</span></div><div class="htm">${fdate(e.d)}${e.tw0 && e.tw1 ? ', ' + ftime(e.tw0) + '–' + ftime(e.tw1) : ''} ›</div><div class="hist-sub" style="white-space:pre-line">${esc(e.note || '–')}</div></div>`).join('') + '</div>' : '<div class="empty">Keine Buchungen vorhanden.</div>'}</div>
 <div class="btns"><button class="btn ghost" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${(a.chat || []).length ? ' (' + a.chat.length + ')' : ''}</button>${(!isSt && me && (canIbsManagePeople(a) || isOnIbs(a, me.u) || isDeputyIbs(a))) ? `<button class="btn ghost" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}${me && isIbsManager(me) && canEditCusObj(o) ? `<button class="btn ghost" data-act="akteedit" data-o="${o.id}" data-a="${a.id}">✎ Bearbeiten</button>${(me.role === 'projektleiter' || me.role === 'admin') ? `<button class="btn ghost" data-act="akteopen" data-a="${a.id}">Wieder öffnen</button>` : ''}` : ''}<button class="btn" id="aktecl">Schließen</button></div>`;
   $('#aktemodal').hidden = false;
+  // nur 3 Buchungen sichtbar, der Rest per Scrollen
+  const fitList = () => { const l = $('#aklist'); if (!l || l.children.length <= 3) return; l.style.maxHeight = 'min(' + (l.children[2].offsetTop + l.children[2].offsetHeight - l.children[0].offsetTop) + 'px, 60vh)'; };
+  fitList();
+  if ($('#akall')) $('#akall').onclick = e => { $$('#aktebody .ak-more').forEach(r => { r.hidden = false; }); e.currentTarget.remove(); };
   $('#aktecl').onclick = () => { $('#aktemodal').hidden = true; };
 }
 $('#aktex').onclick = () => { $('#aktemodal').hidden = true; };
@@ -4342,7 +4351,7 @@ async function stzArchive(aid, ent, blob, replace) {
   const find = () => (S.ibs || []).find(v => v.id === aid), has = a => (a.docs || []).find(f => f.eid === ent.id);
   if (!find() || (!replace && has(find()))) return;
   const d = new Date(ent.d), two = n => String(n).padStart(2, '0');
-  const name = `Stundenzettel_${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}_${wpSafe(tnm(ent.who))}.pdf`;
+  const name = kindOf(find()) === 'stoerung' ? `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_Störung_${entNr(ent.id)}.pdf` : `Stundenzettel_${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}_${wpSafe(tnm(ent.who))}.pdf`;
   const file = await uploadBauauftrag(new File([blob], name, { type:'application/pdf' }));
   const a = find();
   if (!file || !a) { stzAdd(aid, ent.id); toast('Stundenzettel noch nicht hochgeladen – wird automatisch nachgeholt.'); return; }
@@ -4356,7 +4365,7 @@ function stStundenzettel(a, ent, replace, date) {
   if (replace && !date) stzAdd(a.id, ent.id); // zuerst vormerken, falls die App vor dem Upload geschlossen wird
   let done;
   const o = byId(a.o); if (!o) return;
-  const rows = (a.ent || []).filter(e => e.status === 'done').sort((p, q) => p.d - q.d);
+  const rows = [ent]; // jeder Stundenzettel enthält nur diese eine Buchung
   const kunde = ent.custSig ? { png:ent.custSig.png, name:ent.custSig.name } : null;
   generateStundenzettelPDF(Object.assign({}, a, { bevoll:(kunde && kunde.name) || a.bevoll, aussteller:tnm(ent.who) }), o, rows, [],
     { kunde, tech:{ png:ent.techSig && ent.techSig.png, name:tnm(ent.who) }, note:ent.note, onDoc: blob => { done = stzArchive(a.id, ent, blob, replace); }, noDownload: replace, date: date || (replace ? Date.now() : ent.tw1) });
