@@ -4283,7 +4283,8 @@ function openDocs(ref) {
       const up = USE_SUPABASE && sb ? await uploadBauauftrag(f) : { name: f.name, type: f.type, data: await readAsDataURL(f) };
       if (!up) { alert(f.name + '\n\nUpload fehlgeschlagen: ' + (uploadError || 'unbekannter Fehler')); continue; }
       Object.assign(up, { src: 'Upload', by: me.u, at: Date.now(), hash }, war ? { y: +inp.dataset.y, q: +inp.dataset.q } : {});
-      if (war) store(((S.fdocs || {})[key] || []).concat(up)); else { const c = cur(); if (!c) { alert('Auftrag nicht mehr vorhanden.'); break; } c.docs = (c.docs || []).concat(up); }
+      const szIds = war ? [] : await szRecognize(f, cur() || a);
+      if (war) store(((S.fdocs || {})[key] || []).concat(up)); else { const c = cur(); if (!c) { alert('Auftrag nicht mehr vorhanden.'); break; } if (szIds.length) { up.szIds = szIds; c.szDone = Object.assign({}, c.szDone, Object.fromEntries(szIds.map(id => [id, (c.szDone || {})[id] || Date.now()]))); toast('Stundenzettel erkannt und als gespeichert markiert.', true); } c.docs = (c.docs || []).concat(up); }
       save(); added++;
     }
     done();
@@ -4465,9 +4466,15 @@ function openStundenzettelModal(aid) {
   szCtx = aid; szExtras = []; $('#szerr').textContent = ''; $('#szkon').checked = false; $('#szkbox').hidden = true; $('#szkname').value = '';
   $('#szsub').textContent = o.n + ' · ' + a.title + (a.nr ? ' (' + a.nr + ')' : '');
   const used = a.szDone || {};
+  // Status je Buchung: PDF liegt in „Dateien“ (gelb) oder wurde nur heruntergeladen (blau)
+  const szFile = e => (a.docs || []).filter(f => f.eid === e.id || (f.szIds || []).includes(e.id)).sort((p, q) => q.at - p.at)[0];
+  const szWho = (u, at) => (u ? ' von ' + esc(tnm(u)) : '') + (at ? ' am ' + fdate2(at) : '');
   $('#szlist').innerHTML = ents.length ? ents.map(e => {
+    const file = szFile(e), ready = !file && used[e.id];
+    const mark = file ? `<b style="color:#92400e">✓ In „Dateien“ gespeichert${szWho(file.by, file.at)}</b><br>`
+      : ready ? `<span class="sz-mark"><b style="color:#1e40af">📤 Bereit zum Senden an den Kunden – heruntergeladen${szWho((a.szBy || {})[e.id], used[e.id])}</b> <button type="button" class="btn ghost xs" data-szclr="${e.id}">Markierung entfernen</button> <button type="button" class="btn ghost xs" data-szup="${e.id}">📎 Unterschrieben hochladen</button><br></span>` : '';
     const t0 = e.tw0 || e.d, t1 = e.tw1 || (t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000));
-    return `<label class="dep-item" style="border-radius:6px${used[e.id] ? ';background:#fde68a;color:#111' : ''}"><input type="checkbox" class="sz-cb" value="${e.id}"${e.status === 'wip' || used[e.id] ? '' : ' checked'}><span>${used[e.id] ? `<b style="color:#92400e">✓ Schon auf Stundenzettel (${fdate2(used[e.id])})</b> <button type="button" class="btn ghost xs" data-szclr="${e.id}">Markierung entfernen</button><br>` : ''}<b>${esc(tnm(e.who))}</b>${e.status === 'wip' ? ' <span class="badge-wip">in Bearbeitung</span>' : ''} · ${fdate(t0)} (${ftime(t0)}–${ftime(t1)}) · <b>${fh(e.h)}</b>${e.note ? '<br><small style="color:var(--mut)">' + esc(e.note) + '</small>' : ''}</span></label>`;
+    return `<label class="dep-item" style="border-radius:6px${file ? ';background:#fde68a;color:#111' : ready ? ';background:#bfdbfe;color:#111' : ''}"><input type="checkbox" class="sz-cb" value="${e.id}"${e.status === 'wip' || file || ready ? '' : ' checked'}><span>${mark}<b>${esc(tnm(e.who))}</b>${e.status === 'wip' ? ' <span class="badge-wip">in Bearbeitung</span>' : ''} · ${fdate(t0)} (${ftime(t0)}–${ftime(t1)}) · <b>${fh(e.h)}</b>${e.note ? '<br><small style="color:' + (file || ready ? '#374151' : 'var(--mut)') + '">' + esc(e.note) + '</small>' : ''}</span></label>`;
   }).join('') : '<div class="empty">Noch keine Buchungen vorhanden.</div>';
   const avail = ibsAllSelectableUsers();
   $('#szextrasel').innerHTML = '<option value="">— Mitarbeiter wählen —</option>' + avail.map(u => `<option value="${u}">${esc(USERS[u].name)}${esc(absSuffix(u))} (${esc(userPositionLabel(u))})</option>`).join('');
@@ -4552,10 +4559,67 @@ function updateSzTotal() {
 }
 $('#szlist').onchange = () => { updateSzTotal(); renderSzExtras(); };
 $('#szlist').onclick = ev => {
+  const up = ev.target.closest('[data-szup]'); if (up) { ev.preventDefault(); szUploadSigned(+up.dataset.szup); return; }
   const b = ev.target.closest('[data-szclr]'), a = ibsById(szCtx); if (!b || !a) return; ev.preventDefault();
   const m = Object.assign({}, a.szDone); delete m[b.dataset.szclr]; a.szDone = m; save();
-  const row = b.closest('label'); row.style.background = row.style.color = ''; b.previousElementSibling.remove(); b.nextElementSibling.remove(); b.remove();
+  const row = b.closest('label'); row.style.background = row.style.color = ''; b.closest('.sz-mark').remove();
 };
+// Kennung SZ-123456 im Dateinamen oder im PDF suchen (auch in komprimierten Abschnitten)
+async function szFindCodes(f) {
+  const found = new Set(), scan = t => (t.replace(/\0/g, '').match(/SZ-\d{6}/g) || []).forEach(c => found.add(c));
+  scan(f.name || '');
+  if (found.size || !/\.pdf$/i.test(f.name || '') && f.type !== 'application/pdf') return Array.from(found);
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer()), txt = new TextDecoder('latin1').decode(buf);
+    scan(txt);
+    if (!found.size && window.DecompressionStream) {
+      const re = /stream\r?\n([\s\S]*?)\r?\nendstream/g; let m;
+      while (!found.size && (m = re.exec(txt))) {
+        const from = m.index + m[0].indexOf('\n') + 1;
+        try { scan(new TextDecoder('latin1').decode(await new Response(new Blob([buf.slice(from, from + m[1].length)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())); } catch (e) {}
+      }
+    }
+  } catch (e) {}
+  return Array.from(found);
+}
+// Upload in „Dateien“: zu welchen Buchungen gehört die Datei? Erst Kennung, sonst nachfragen.
+async function szRecognize(f, a) {
+  if (!/\.(pdf|jpe?g|png|heic)$/i.test(f.name || '')) return [];
+  const codes = await szFindCodes(f), map = a.szCode || {}, done = a.szDone || {};
+  const hit = szEnts(a).map(e => e.id).filter(id => codes.includes(map[id]));
+  if (hit.length) return confirm(`Ist „${f.name}“ vom Kunden unterschrieben?\n\nOK = Ja, Abbrechen = Nein (Datei wird trotzdem gespeichert)`) ? hit : [];
+  const filed = new Set((a.docs || []).flatMap(d => (d.szIds || []).concat(d.eid || []))), groups = new Map();
+  szEnts(a).filter(e => done[e.id] && !filed.has(e.id)).forEach(e => { const k = map[e.id] || Math.round(done[e.id] / 2000); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+  for (const g of groups.values()) {
+    if (confirm(`Ist „${f.name}“ der unterschriebene Stundenzettel für ${g.map(e => fdate2(e.tw0 || e.d) + ' (' + tnm(e.who) + ')').join(', ')}?\n\nOK = ja, Abbrechen = nein`)) return g.map(e => e.id);
+  }
+  return [];
+}
+// Vom Kunden unterschriebenes PDF nachreichen: alle zusammen vorbereiteten (blauen) Buchungen werden gelb
+function szUploadSigned(eid) {
+  const aid = szCtx, a = ibsById(aid); if (!a) return;
+  if (isIbsDoneStatus(a.status)) { alert('Auftrag abgeschlossen – zum Hochladen muss er wieder geöffnet werden.'); return; }
+  const inp = Object.assign(document.createElement('input'), { type:'file', accept:'application/pdf,image/*' });
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    if (f.size > 10 * 1048576) { alert('Die Datei ist größer als 10 MB.'); return; }
+    const file = await uploadBauauftrag(f), cur = ibsById(aid);
+    if (!file || !cur) { alert('Upload nicht möglich – bitte später erneut versuchen.'); return; }
+    const done = cur.szDone || {}, filed = new Set((cur.docs || []).flatMap(d => (d.szIds || []).concat(d.eid || [])));
+    const ids = szEnts(cur).map(e => e.id).filter(id => id === eid || (done[id] && !filed.has(id) && Math.abs(done[id] - done[eid]) < 2000));
+    cur.docs = (cur.docs || []).concat(Object.assign(file, { by:me.u, at:Date.now(), szIds:ids }));
+    cur.szDone = Object.assign({}, done, Object.fromEntries(ids.map(id => [id, done[id] || Date.now()])));
+    save(); refresh(); toast('Unterschriebener Stundenzettel in „Dateien“ gespeichert.', true);
+    if (szCtx !== aid) return;
+    ids.forEach(id => {
+      const cb = $('#szlist .sz-cb[value="' + id + '"]'); if (!cb) return;
+      const row = cb.closest('label'), mark = row.querySelector('.sz-mark');
+      row.style.background = '#fde68a'; row.style.color = '#111';
+      if (mark) mark.outerHTML = `<b style="color:#92400e">✓ In „Dateien“ gespeichert von ${esc(tnm(me.u))} am ${fdate2(Date.now())}</b><br>`;
+    });
+  };
+  inp.click();
+}
 $('#szall').onclick = () => { const cbs = Array.from($$('#szlist .sz-cb')); const allOn = cbs.every(c => c.checked); cbs.forEach(c => { c.checked = !allOn; }); updateSzTotal(); renderSzExtras(); };
 $('#szextraadd').onclick = () => { const u = $('#szextrasel').value; if (!u || szExtras.some(x => x.u === u)) return; szExtras.push({ u, off: [] }); $('#szextrasel').value = ''; renderSzExtras(); };
 $('#szextrachips').onclick = e => {
@@ -4572,6 +4636,7 @@ $('#szcreate').onclick = () => {
   if (kon && (!szPadK.ink || !kname)) { $('#szerr').textContent = 'Bitte Name und Unterschrift des Kunden eintragen.'; return; }
   if (!szPadT.ink) { $('#szerr').textContent = 'Bitte Unterschrift des Technikers einholen.'; return; }
   const full = kon, sign = { kunde: kon ? { png:szPadK.png(), name:kname } : null, tech: { png:szPadT.png(), name:tnm(me.u) }, noDownload: full };
+  sign.code = 'SZ-' + String(Math.floor(100000 + Math.random() * 900000));
   if (full) sign.onDoc = async blob => {
     const name = `Stundenzettel_${wpSafe(o.n)}_${wpIso(Date.now())}_${String(Date.now()).slice(-5)}_unterschrieben.pdf`;
     const file = await uploadBauauftrag(new File([blob], name, { type:'application/pdf' })), cur = ibsById(a.id);
@@ -4579,7 +4644,7 @@ $('#szcreate').onclick = () => {
     cur.docs = (cur.docs || []).concat(Object.assign(file, { by:me.u, at:Date.now(), szIds:rows.map(e => e.id) })); save(); refresh(); toast('Stundenzettel in Dateien gespeichert.', true);
   };
   $('#szerr').textContent = ''; $('#szmodal').hidden = true; generateStundenzettelPDF(a, o, rows, szExtras, sign);
-  a.szDone = Object.assign({}, a.szDone, Object.fromEntries(rows.map(e => [e.id, Date.now()]))); save(); refresh();
+  a.szDone = Object.assign({}, a.szDone, Object.fromEntries(rows.map(e => [e.id, Date.now()]))); a.szCode = Object.assign({}, a.szCode, Object.fromEntries(rows.map(e => [e.id, sign.code]))); a.szBy = Object.assign({}, a.szBy, Object.fromEntries(rows.map(e => [e.id, me.u]))); save(); refresh();
 };
 function szPad(sel) {
   const c = $(sel); let down = false, last = null;
@@ -4648,7 +4713,9 @@ function generateStundenzettelPDF(a, o, rows, extra, sign) {
       doc.setFontSize(8.5); doc.text(fmt2(l.h), 370, y, { align:'center' });
     });
   }
-  if (!(sign && sign.noDownload)) { doc.save('Stundenzettel_' + String(o.n || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_') + (a.nr ? '_' + a.nr : '') + '.pdf'); toast('Stundenzettel als PDF gespeichert.', true); }
+  const code = (sign && sign.code) || '';
+  if (code) { doc.setProperties({ keywords: code }); doc.setFontSize(7); doc.text(code, 565, 832, { align:'right' }); }
+  if (!(sign && sign.noDownload)) { doc.save('Stundenzettel_' + String(o.n || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_') + (a.nr ? '_' + a.nr : '') + (code ? '_' + code : '') + '.pdf'); toast('Stundenzettel als PDF gespeichert.', true); }
   if (sign && sign.onDoc) sign.onDoc(doc.output('blob'));
 }
 function renderAbsence() {
