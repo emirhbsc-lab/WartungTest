@@ -4261,6 +4261,7 @@ function openDocs(ref) {
       if (war) { const msg = wpLockMsg(x, [f]); if (msg) { alert(msg); return; } }
       S.docTrash[String(ref)] = trash.filter((v, i) => i !== +t.dataset.back);
       if (war) store(((S.fdocs || {})[key] || []).concat(f)); else if (f.src === 'Bauauftrag' && !c.file) c.file = f; else c.docs = (c.docs || []).concat(f);
+      if (!war && f.szIds) c.szDone = Object.assign({}, c.szDone, Object.fromEntries(f.szIds.map(id => [id, f.at || Date.now()])));
       done(); return;
     }
     if ((t.dataset.rm || t.dataset.back) && !war && isIbsDoneStatus((cur() || a).status)) { openDocs(ref); return; }
@@ -4268,7 +4269,7 @@ function openDocs(ref) {
     else if (t.id === 'docyear') { docsExtraYears++; openDocs(ref); }
     else if (t.dataset.view) showDoc(list[+t.dataset.view]);
     else if (t.dataset.dl) downloadDoc(list[+t.dataset.dl]);
-    else { const f = list[+t.dataset.rm]; if (!confirm(`„${f.name}“ löschen?`)) return; const bin = String(ref); (S.docTrash = S.docTrash || {})[bin] = (S.docTrash[bin] || []).concat(Object.assign({}, f, { delAt: Date.now(), delBy: me.u })); const c = war ? null : cur(); if (war) store(((S.fdocs || {})[key] || []).filter(v => !same(v, f))); else if (!c) return; else if (f.src === 'Bauauftrag') c.file = null; else c.docs = (c.docs || []).filter(v => !same(v, f)); done(); }
+    else { const f = list[+t.dataset.rm]; if (!confirm(`„${f.name}“ löschen?`)) return; const bin = String(ref); (S.docTrash = S.docTrash || {})[bin] = (S.docTrash[bin] || []).concat(Object.assign({}, f, { delAt: Date.now(), delBy: me.u })); const c = war ? null : cur(); if (war) store(((S.fdocs || {})[key] || []).filter(v => !same(v, f))); else if (!c) return; else if (f.src === 'Bauauftrag') c.file = null; else c.docs = (c.docs || []).filter(v => !same(v, f)); if (!war && f.szIds) { const still = new Set((c.docs || []).flatMap(v => v.szIds || [])), m = Object.assign({}, c.szDone); f.szIds.forEach(id => { if (!still.has(id)) delete m[id]; }); c.szDone = m; } done(); }
   };
   d.onchange = async e => {
     const inp = e.target.closest('[data-up]'); if (!inp) return;
@@ -4466,7 +4467,7 @@ function openStundenzettelModal(aid) {
   const used = a.szDone || {};
   $('#szlist').innerHTML = ents.length ? ents.map(e => {
     const t0 = e.tw0 || e.d, t1 = e.tw1 || (t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000));
-    return `<label class="dep-item" style="border-radius:6px${used[e.id] ? ';background:#fde68a;color:#111' : ''}"><input type="checkbox" class="sz-cb" value="${e.id}"${e.status === 'wip' || used[e.id] ? '' : ' checked'}><span>${used[e.id] ? `<b style="color:#92400e">✓ Schon auf Stundenzettel (${fdate2(used[e.id])})</b><br>` : ''}<b>${esc(tnm(e.who))}</b>${e.status === 'wip' ? ' <span class="badge-wip">in Bearbeitung</span>' : ''} · ${fdate(t0)} (${ftime(t0)}–${ftime(t1)}) · <b>${fh(e.h)}</b>${e.note ? '<br><small style="color:var(--mut)">' + esc(e.note) + '</small>' : ''}</span></label>`;
+    return `<label class="dep-item" style="border-radius:6px${used[e.id] ? ';background:#fde68a;color:#111' : ''}"><input type="checkbox" class="sz-cb" value="${e.id}"${e.status === 'wip' || used[e.id] ? '' : ' checked'}><span>${used[e.id] ? `<b style="color:#92400e">✓ Schon auf Stundenzettel (${fdate2(used[e.id])})</b> <button type="button" class="btn ghost xs" data-szclr="${e.id}">Markierung entfernen</button><br>` : ''}<b>${esc(tnm(e.who))}</b>${e.status === 'wip' ? ' <span class="badge-wip">in Bearbeitung</span>' : ''} · ${fdate(t0)} (${ftime(t0)}–${ftime(t1)}) · <b>${fh(e.h)}</b>${e.note ? '<br><small style="color:var(--mut)">' + esc(e.note) + '</small>' : ''}</span></label>`;
   }).join('') : '<div class="empty">Noch keine Buchungen vorhanden.</div>';
   const avail = ibsAllSelectableUsers();
   $('#szextrasel').innerHTML = '<option value="">— Mitarbeiter wählen —</option>' + avail.map(u => `<option value="${u}">${esc(USERS[u].name)}${esc(absSuffix(u))} (${esc(userPositionLabel(u))})</option>`).join('');
@@ -4550,6 +4551,11 @@ function updateSzTotal() {
   $('#sztotal').textContent = rows.length ? `${rows.length} Buchung${rows.length === 1 ? '' : 'en'} ausgewählt · Summe: ${fh(sum)}` : 'Keine Buchungen ausgewählt';
 }
 $('#szlist').onchange = () => { updateSzTotal(); renderSzExtras(); };
+$('#szlist').onclick = ev => {
+  const b = ev.target.closest('[data-szclr]'), a = ibsById(szCtx); if (!b || !a) return; ev.preventDefault();
+  const m = Object.assign({}, a.szDone); delete m[b.dataset.szclr]; a.szDone = m; save();
+  const row = b.closest('label'); row.style.background = row.style.color = ''; b.previousElementSibling.remove(); b.nextElementSibling.remove(); b.remove();
+};
 $('#szall').onclick = () => { const cbs = Array.from($$('#szlist .sz-cb')); const allOn = cbs.every(c => c.checked); cbs.forEach(c => { c.checked = !allOn; }); updateSzTotal(); renderSzExtras(); };
 $('#szextraadd').onclick = () => { const u = $('#szextrasel').value; if (!u || szExtras.some(x => x.u === u)) return; szExtras.push({ u, off: [] }); $('#szextrasel').value = ''; renderSzExtras(); };
 $('#szextrachips').onclick = e => {
@@ -4570,7 +4576,7 @@ $('#szcreate').onclick = () => {
     const name = `Stundenzettel_${wpSafe(o.n)}_${wpIso(Date.now())}_${String(Date.now()).slice(-5)}_unterschrieben.pdf`;
     const file = await uploadBauauftrag(new File([blob], name, { type:'application/pdf' })), cur = ibsById(a.id);
     if (!file || !cur) { const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name; l.click(); toast('Upload nicht möglich – PDF heruntergeladen, bitte in „Dateien“ hochladen.'); return; }
-    cur.docs = (cur.docs || []).concat(Object.assign(file, { by:me.u, at:Date.now() })); save(); refresh(); toast('Stundenzettel in Dateien gespeichert.', true);
+    cur.docs = (cur.docs || []).concat(Object.assign(file, { by:me.u, at:Date.now(), szIds:rows.map(e => e.id) })); save(); refresh(); toast('Stundenzettel in Dateien gespeichert.', true);
   };
   $('#szerr').textContent = ''; $('#szmodal').hidden = true; generateStundenzettelPDF(a, o, rows, szExtras, sign);
   a.szDone = Object.assign({}, a.szDone, Object.fromEntries(rows.map(e => [e.id, Date.now()]))); save(); refresh();
