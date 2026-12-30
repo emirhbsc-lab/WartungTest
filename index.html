@@ -1625,14 +1625,14 @@ const esriTiles = (name, o) => L.tileLayer(ESRI + name + '/MapServer/tile/{z}/{y
 const baseLight = [esriTiles('Canvas/World_Light_Gray_Base', { maxNativeZoom:16, attribution:'Esri, HERE, Garmin' }), esriTiles('Canvas/World_Light_Gray_Reference', { maxNativeZoom:16, pane:'lblpane' })];
 const baseDark = [esriTiles('Canvas/World_Dark_Gray_Base', { maxNativeZoom:16, attribution:'Esri, HERE, Garmin' }), esriTiles('Canvas/World_Light_Gray_Reference', { maxNativeZoom:16, pane:'lblpane', className:'lbl-inv' })];
 const baseStreet = [esriTiles('World_Street_Map', { attribution:'Esri, HERE, Garmin, OpenStreetMap-Mitwirkende' })];
-let baseMode = 'light'; try { const sb0 = localStorage.getItem('sm_base'); if (sb0 === 'dark' || sb0 === 'street' || sb0 === 'light') baseMode = sb0; } catch (e) {}
+let baseMode = 'street'; try { const sb0 = localStorage.getItem('sm_base2'); if (sb0 === 'dark' || sb0 === 'street' || sb0 === 'light') baseMode = sb0; } catch (e) {}
 function setBase(m) {
   baseLight.concat(baseDark, baseStreet).forEach(l => { if (lmap.hasLayer(l)) lmap.removeLayer(l); });
   (m === 'dark' ? baseDark : m === 'street' ? baseStreet : baseLight).forEach(l => l.addTo(lmap));
   baseMode = m; const isDark = m === 'dark', mw = $('#mapwrap'), tb = $('#mapthemebtn');
   if (mw) mw.classList.toggle('map-dark', isDark);
   if (tb) { tb.innerHTML = isDark ? '☀ Hell' : '☾ Dunkel'; tb.title = isDark ? 'Zu hellem Kartenmodus wechseln' : 'Zu dunklem Kartenmodus wechseln'; }
-  try { localStorage.setItem('sm_base', m); } catch (e) {}
+  try { localStorage.setItem('sm_base2', m); } catch (e) {}
 }
 setBase(baseMode);
 
