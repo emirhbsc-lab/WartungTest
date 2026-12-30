@@ -3438,6 +3438,11 @@ function wpCheckEq(eq, x) {
   if (![own, own.split('-')[0], norm(o.eq)].includes(norm(eq))) throw new Error(`Falscher Wartungsbericht: Das Excel gehört zu EQ ${eq}, diese Anlage hat EQ ${own || '–'} (${o.n || ''}).`);
 }
 const WP_R = ['I', 'II', 'III', 'IV'];
+// Quartal ist gesperrt, sobald dort ein Protokoll liegt; nach dem Löschen wieder frei
+function wpLockMsg(x, qs) {
+  const list = (S.fdocs || {})['it' + x.id] || [], done = qs.filter(k => list.some(f => f.y === k.y && f.q === k.q));
+  return done.length ? `Das Wartungsprotokoll für ${done.map(k => `${WP_R[k.q - 1]}. Quartal ${k.y}`).join(' und ')} ist bereits vorhanden. Zum Neuerstellen zuerst das vorhandene Protokoll unter „Dateien“ löschen.` : '';
+}
 function wpAnnex(all, qs) { return qs.map((k, i) => wpAnnexQ(all, k, i + 1)).join(''); }
 function wpAnnexQ(all, k, nrA) {
   const von = `${k.y}-${String(k.q * 3 - 2).padStart(2, '0')}-01`, bis = new Date(Date.UTC(k.y, k.q * 3, 0)).toISOString().slice(0, 10);
@@ -3556,6 +3561,7 @@ $('#wpcreate').onclick = async () => {
     const xf = $('#wpXlsx').files[0]; if (xf) { if (!wpSel().length) throw new Error('Bitte mindestens ein Quartal wählen.'); const md = await wpReadMelder(await xf.arrayBuffer(), DOMParser); wpCheckEq(md.eq, x); d.annex = wpAnnex(md, wpSel()); }
     d.art = $('#wpArt').value.trim(); d.generic = cat !== 'BMA' && used === PROTO_FILE;
     if (!wpSel().length) throw new Error('Bitte mindestens ein Quartal wählen.');
+    const locked = wpLockMsg(x, wpSel()); if (locked) throw new Error(locked);
     d.tag = `WP|${x.id}|${wpSel().map(k => k.q + '-' + k.y).join(',')}|`;
     const blob = await wpBuildDocx(await r.arrayBuffer(), d);
     const name = ['Wartungsprotokoll', wpSafe(d.kunde), wpSafe(x.name), wpSel().map(k => `Q${k.q}-${k.y}`).join('+'), bis || von || wpIso(Date.now())].filter(Boolean).join('_') + '.docx';
@@ -3572,7 +3578,7 @@ $('#wpcreate').onclick = async () => {
       if (!up) throw new Error('PDF konnte nicht gespeichert werden: ' + uploadError);
       const hash = await fileHash(file), key = 'it' + x.id;
       (S.fdocs = S.fdocs || {})[key] = (S.fdocs[key] || []).concat(wpSel().map(k => Object.assign({}, up, { src: 'Unterschrieben', by: me.u, at: Date.now(), y: k.y, q: k.q, hash })));
-      save(); refresh(); askWartDone(x, bis || von || '');
+      save(); refresh(); askWartDone(x, ''); // erledigt am: heutiges Datum, nicht der Wartungszeitraum
     } else {
       if (techOnly) { // nur Techniker unterschrieben: PDF zum Versenden an den Kunden
         const tech = $('#wpName').value.trim() || $('#wpTech').value.trim() || me.name;
@@ -4235,6 +4241,7 @@ function openDocs(ref) {
     const t = e.target.closest('#docx,#docyear,[data-view],[data-dl],[data-rm],[data-back]'); if (!t) return; e.preventDefault();
     if (t.dataset.back) {
       const f = Object.assign({}, trash[+t.dataset.back]); delete f.delAt; delete f.delBy; const c = war ? null : cur(); if (!war && !c) return;
+      if (war) { const msg = wpLockMsg(x, [f]); if (msg) { alert(msg); return; } }
       S.docTrash[String(ref)] = trash.filter((v, i) => i !== +t.dataset.back);
       if (war) store(((S.fdocs || {})[key] || []).concat(f)); else if (f.src === 'Bauauftrag' && !c.file) c.file = f; else c.docs = (c.docs || []).concat(f);
       done(); return;
@@ -4252,7 +4259,7 @@ function openDocs(ref) {
     let added = 0;
     for (const f of Array.from(inp.files)) {
       if (f.size > 10 * 1048576) { alert(f.name + '\n\nDie Datei ist größer als 10 MB.'); continue; }
-      if (war) { const msg = await wpCheckUpload(f, x, +inp.dataset.y, +inp.dataset.q); if (msg) { alert(f.name + '\n\nNicht hochgeladen. ' + msg); continue; } }
+      if (war) { const msg = wpLockMsg(x, [{ y: +inp.dataset.y, q: +inp.dataset.q }]) || await wpCheckUpload(f, x, +inp.dataset.y, +inp.dataset.q); if (msg) { alert(f.name + '\n\nNicht hochgeladen. ' + msg); continue; } }
       const hash = await fileHash(f), have = war ? ((S.fdocs || {})[key] || []).filter(v => v.y === +inp.dataset.y && v.q === +inp.dataset.q) : docsOf(cur() || a);
       if (have.some(v => v.hash === hash)) { alert(f.name + '\n\nDiese Datei ist hier bereits vorhanden.'); continue; }
       const up = USE_SUPABASE && sb ? await uploadBauauftrag(f) : { name: f.name, type: f.type, data: await readAsDataURL(f) };
