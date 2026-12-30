@@ -602,15 +602,21 @@ button.prio::before{content:'⚠ '}
 <div class="err" id="ibserr"></div><div class="btns"><button type="button" class="btn ghost" id="ibscancel">Abbrechen</button><button type="button" class="btn ok" id="ibssave">Auftrag anlegen &amp; Mitarbeiter informieren</button></div>
 </div></div>
 
-<div id="szmodal" class="ov" style="z-index:38" hidden><div class="lbox" style="width:min(780px,100%);max-height:92vh;display:flex;flex-direction:column">
+<div id="szmodal" class="ov" style="z-index:38" hidden><div class="lbox" style="width:min(780px,100%);max-height:92vh;overflow-y:auto">
 <button type="button" class="x" id="szx">×</button><div class="brand" style="font-size:16px;padding-right:24px">📝 Stundenzettel erstellen</div>
 <div id="szsub" class="hint" style="border:0;padding:0;margin:4px 0 8px"></div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><label style="margin:0;font-weight:700;color:var(--ink)">Buchungen aus der Historie auswählen</label><button type="button" class="btn ghost xs" id="szall">Alle / keine</button></div>
-<div id="szlist" class="ibs-chat-box" style="min-height:130px;max-height:52vh;overflow-y:auto;gap:4px;padding:6px"></div>
+<div id="szlist" class="ibs-chat-box" style="min-height:130px;max-height:36vh;overflow-y:auto;gap:4px;padding:6px"></div>
 <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><label style="margin:0 0 4px;font-weight:700;color:var(--ink)">Weiteren Mitarbeiter hinzufügen</label>
 <div style="display:flex;gap:6px"><select id="szextrasel" aria-label="Mitarbeiter hinzufügen" style="flex:1"></select><button type="button" class="btn sm" id="szextraadd">+ Hinzufügen</button></div>
 <div id="szextrachips" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px"></div>
 <div class="hint" style="border:0;padding:0;margin:4px 0 0">Der Mitarbeiter wird für die gewählten Tage mit denselben Zeiten und Stunden eingetragen. Tage, an denen er nicht dabei war, einfach abwählen.</div></div>
+<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">
+<label class="tgl"><input type="checkbox" id="szkon"> Kunde unterschreibt</label>
+<div id="szkbox" hidden><input type="text" id="szkname" placeholder="Name des Kunden hier eintragen" style="background:#fff;color:#111;border:2px solid var(--acc);padding:10px 12px;margin-bottom:8px"><canvas id="szkpad" style="width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair"></canvas><button type="button" class="btn ghost xs" id="szkclr">Unterschrift löschen</button></div>
+<label class="tgl"><input type="checkbox" id="szton"> Techniker unterschreibt</label>
+<div id="sztbox" hidden><canvas id="sztpad" style="width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair"></canvas><button type="button" class="btn ghost xs" id="szTclr">Unterschrift löschen</button></div>
+<div class="hint" style="border:0;padding:0;margin:4px 0 0">Beide Unterschriften: PDF wird direkt in „Dateien“ gespeichert. Sonst wird es heruntergeladen (an den Kunden senden und unterschrieben in „Dateien“ hochladen).</div></div>
 <div id="sztotal" style="margin-top:8px;font-weight:700"></div>
 <div class="err" id="szerr"></div>
 <div class="btns"><button type="button" class="btn ghost" id="szcancel">Abbrechen</button><button type="button" class="btn ok" id="szcreate">Stundenzettel (PDF) erstellen</button></div>
@@ -2959,6 +2965,14 @@ function overlapMsg(u, w0, w1, skipEid, f0, f1) {
   const free = Math.max.apply(null, hits.map(h => h.b));
   return '⚠ Zeitraum nicht buchbar – ' + (u === me.u ? 'Sie sind' : tnm(u) + ' ist') + ' bereits gebucht:\n' + hits.slice(0, 4).map(h => dm(h.a) + ' ' + ftime(h.a) + '–' + ftime(h.b) + ' · ' + h.o.n + ' · ' + h.label).join('\n') + '\nFrühestens möglich ab ' + ftime(free) + (dayKey(free) !== dayKey(s0) ? ' (' + dm(free) + ')' : '') + '.';
 }
+// ab 6 Stunden Arbeit am Tag (alle Buchungen zusammen) sind 30 Min. Pause Pflicht; Lücken ab 15 Min. zählen mit
+function breakMsg(u, w0, w1, pMin, skipEid) {
+  const day = dayKey(w0), list = [[w0, w1, pMin || 0]], add = e => { if (e.who === u && e.type !== 'repl' && e.id !== skipEid && e.tw0 && e.tw1 && dayKey(e.tw0) === day) list.push([e.tw0, e.tw1, e.pause || 0]); };
+  ALLI.forEach(x => (wOf(x).ent || []).forEach(add)); (S.ibs || []).forEach(a => (a.ent || []).forEach(add));
+  let work = 0, brk = 0, end = 0;
+  list.sort((p, q) => p[0] - q[0]).forEach(([a, b, p]) => { work += (b - a) / 60000 - p; brk += p; if (end && a - end >= 15 * 60000) brk += (a - end) / 60000; end = Math.max(end, b); });
+  return work >= 360 && brk < 30 ? `⚠ Pflichtpause: ${fh(Math.round(work / 60 * 100) / 100)} Arbeit an diesem Tag. Ab 6 Stunden sind mindestens 30 Min. Pause einzutragen.` : '';
+}
 function lastDoneTs(x) { let m = wOf(x).lastDone || 0; (wOf(x).ent || []).forEach(e => { if (e.type === 'repl' || e.status !== 'done') return; const t = e.tw1 || e.d || 0; if (t > m) m = t; }); return m; }
 function lastDoneTxt(x) { const t = lastDoneTs(x); return t ? fdate(t) : 'noch keine'; }
 function validateTimes(f0, w0, w1, f1, pi) {
@@ -3035,6 +3049,7 @@ $('#hgo').onclick = () => {
   const u = isTechLike(me) ? me.u : ($('#hwho').value || me.u), f0 = tv('#hf0'), w0 = tv('#hw0'), w1 = tv('#hw1'), f1 = tv('#hf1'), pi = parsePauseInputs($('#hpause'), $('#hp0'), $('#hp1'), w0, w1), nt = $('#hnote').value.trim();
   const timeErr = validateTimes(f0, w0, w1, f1, pi); if (timeErr) { $('#herr').textContent = timeErr; return; }
   const ovH = overlapMsg(u, w0, w1, 0, f0, f1); if (ovH) { $('#herr').textContent = ovH; return; }
+  const brH = breakMsg(u, w0, w1, pi.pMin, 0); if (brH) { $('#herr').textContent = brH; return; }
   if (!nt) { $('#herr').textContent = 'Bitte Kommentar eingeben.'; return; }
   const pMin = pi.pMin, h = Math.round(((w1 - w0 - pMin * 60000) / 3600000) * 100) / 100, fz = Math.round(((f0 ? w0-f0 : 0) + (f1 ? f1-w1 : 0)) / 3600000 * 100) / 100, isSelf = (u === me.u);
   const newEnt = { id:newEid(), who:u, d:w0, h, pause:pMin, tp0:pi.tp0||0, tp1:pi.tp1||0, fz, tf0:f0, tw0:w0, tw1:w1, tf1:f1, note:nt, status:isSelf ? 'wip' : 'done' };
@@ -3183,6 +3198,7 @@ function collectEditPayload() {
     const u = isTechLike(me) ? (ab.ent[idx].who || me.u) : ($('#ewho').value || ab.ent[idx].who || me.u), f0 = tv('#ef0'), w0 = tv('#ew0'), w1 = tv('#ew1'), f1 = tv('#ef1'), pi = parsePauseInputs($('#epause'), $('#ep0'), $('#ep1'), w0, w1), nt = $('#enote').value.trim();
     const timeErr = validateTimes(f0, w0, w1, f1, pi); if (timeErr) { er.textContent = timeErr; return null; }
     const ovE = overlapMsg(u, w0, w1, ab.ent[idx].id, f0, f1); if (ovE) { er.textContent = ovE; return null; }
+    const brE = breakMsg(u, w0, w1, pi.pMin, (editCtx.kind === 'ibs' ? ab : w).ent[idx].id); if (brE) { er.textContent = brE; return null; }
     if (!nt) { er.textContent = 'Bitte Kommentar eingeben.'; return null; }
     if (isIbsDoneStatus(ab.status)) { er.textContent = CLOSED_MSG; return null; }
     let st = null;
@@ -3205,6 +3221,7 @@ function collectEditPayload() {
   const u = isTechLike(me) ? (w.ent[idx].who || me.u) : ($('#ewho').value || w.ent[idx].who || me.u), f0 = tv('#ef0'), w0 = tv('#ew0'), w1 = tv('#ew1'), f1 = tv('#ef1'), pi = parsePauseInputs($('#epause'), $('#ep0'), $('#ep1'), w0, w1), nt = $('#enote').value.trim();
   const timeErr = validateTimes(f0, w0, w1, f1, pi); if (timeErr) { er.textContent = timeErr; return null; }
   const ovE = overlapMsg(u, w0, w1, w.ent[idx].id, f0, f1); if (ovE) { er.textContent = ovE; return null; }
+    const brE = breakMsg(u, w0, w1, pi.pMin, (editCtx.kind === 'ibs' ? ab : w).ent[idx].id); if (brE) { er.textContent = brE; return null; }
   if (!nt) { er.textContent = 'Bitte Kommentar eingeben.'; return null; }
   const pauseMin = pi.pMin, replacedComps = [], currentRepls = irepls(x).map(c => Object.assign({}, c)), exCards = Array.from($('#ecExisting').querySelectorAll('.ec-card'));
   for (let i = 0; i < exCards.length; i++) {
@@ -3238,7 +3255,7 @@ function commitEditPayload(p, finishNow) {
     let stClosed = false;
     if (newStatus === 'done' && ['offen', 'ready', 'termin', 'bearb'].includes(p.ab.status || 'offen')) {
       if (isSt) { if (tSolved && sDone) { p.ab.status = 'erledigt'; p.ab.doneAt = Date.now(); stClosed = true; } }
-      else if (finishNow && !(p.ab.ent || []).some(e => e.status === 'wip')) p.ab.status = 'ibs';
+      // „IBS erledigt“ wird nur manuell gesetzt
     }
     save(); pendingEditPayload = null; $('#cfinishmodal').hidden = true; $('#emodal').hidden = true; refresh();
     if (finishNow && p.st && p.st.stz) stStundenzettel(p.ab, p.ab.ent[p.idx], true);
@@ -3824,7 +3841,7 @@ function ibsActions(a) {
   return r;
 }
 function ibsAllowedStatusKeys(a) {
-  if ((isIbsManager(me) && canEditCusObj(byId(a.o))) || (me && (isOnIbs(a, me.u) || isDeputyIbs(a)))) return kindOf(a) === 'stoerung' ? ['offen', 'bearb', 'erledigt', 'abgebr'] : IBS_ST_KEYS.slice();
+  if ((isIbsManager(me) && canEditCusObj(byId(a.o))) || (me && (isOnIbs(a, me.u) || isDeputyIbs(a)))) return kindOf(a) === 'stoerung' ? ['offen', 'bearb', 'erledigt', 'abgebr'] : IBS_ST_KEYS.filter(k => k !== 'ibs' || a.status === 'ibs' || ibsMembers(a).includes(me.u));
   return [];
 }
 function visibleIbsHistEvents(o, forceKind = null) {
@@ -4444,11 +4461,11 @@ const szEnts = a => ((a && a.ent) || []);
 function openStundenzettelModal(aid) {
   const a = ibsById(aid), o = a && byId(a.o); if (!a || !o) return;
   const ents = szEnts(a).slice().sort((p, q) => p.d - q.d);
-  szCtx = aid; szExtras = []; $('#szerr').textContent = '';
+  szCtx = aid; szExtras = []; $('#szerr').textContent = ''; $('#szkon').checked = $('#szton').checked = false; $('#szkbox').hidden = $('#sztbox').hidden = true; $('#szkname').value = '';
   $('#szsub').textContent = o.n + ' · ' + a.title + (a.nr ? ' (' + a.nr + ')' : '');
   $('#szlist').innerHTML = ents.length ? ents.map(e => {
     const t0 = e.tw0 || e.d, t1 = e.tw1 || (t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000));
-    return `<label class="dep-item" style="border-radius:6px"><input type="checkbox" class="sz-cb" value="${e.id}"${e.status === 'wip' ? '' : ' checked'}><span><b>${esc(tnm(e.who))}</b>${e.status === 'wip' ? ' <span class="badge-wip">in Bearbeitung</span>' : ''} · ${fdate(t0)} (${ftime(t0)}–${ftime(t1)}) · <b>${fh(e.h)}</b>${e.note ? '<br><small style="color:var(--mut)">' + esc(e.note) + '</small>' : ''}</span></label>`;
+    return `<label class="dep-item" style="border-radius:6px${e.szAt ? ';background:#fde68a;color:#111' : ''}"><input type="checkbox" class="sz-cb" value="${e.id}"${e.status === 'wip' || e.szAt ? '' : ' checked'}><span>${e.szAt ? `<b style="color:#92400e">✓ Schon auf Stundenzettel (${fdate2(e.szAt)})</b><br>` : ''}<b>${esc(tnm(e.who))}</b>${e.status === 'wip' ? ' <span class="badge-wip">in Bearbeitung</span>' : ''} · ${fdate(t0)} (${ftime(t0)}–${ftime(t1)}) · <b>${fh(e.h)}</b>${e.note ? '<br><small style="color:var(--mut)">' + esc(e.note) + '</small>' : ''}</span></label>`;
   }).join('') : '<div class="empty">Noch keine Buchungen vorhanden.</div>';
   const avail = ibsAllSelectableUsers();
   $('#szextrasel').innerHTML = '<option value="">— Mitarbeiter wählen —</option>' + avail.map(u => `<option value="${u}">${esc(USERS[u].name)}${esc(absSuffix(u))} (${esc(userPositionLabel(u))})</option>`).join('');
@@ -4544,8 +4561,33 @@ $('#szcreate').onclick = () => {
   const selIds = new Set(Array.from($$('#szlist .sz-cb:checked')).map(c => +c.value));
   const rows = szEnts(a).filter(e => selIds.has(e.id)).sort((p, q) => p.d - q.d);
   if (!rows.length) { $('#szerr').textContent = 'Bitte mindestens eine Buchung auswählen.'; return; }
-  $('#szerr').textContent = ''; $('#szmodal').hidden = true; generateStundenzettelPDF(a, o, rows, szExtras);
+  const kon = $('#szkon').checked, ton = $('#szton').checked, kname = $('#szkname').value.trim();
+  if (kon && (!szPadK.ink || !kname)) { $('#szerr').textContent = 'Bitte Name und Unterschrift des Kunden eintragen.'; return; }
+  if (ton && !szPadT.ink) { $('#szerr').textContent = 'Bitte Unterschrift des Technikers einholen.'; return; }
+  const full = kon && ton, sign = { kunde: kon ? { png:szPadK.png(), name:kname } : null, tech: ton ? { png:szPadT.png(), name:tnm(me.u) } : null, noDownload: full };
+  if (full) sign.onDoc = async blob => {
+    const name = `Stundenzettel_${wpSafe(o.n)}_${wpIso(Date.now())}_${String(Date.now()).slice(-5)}_unterschrieben.pdf`;
+    const file = await uploadBauauftrag(new File([blob], name, { type:'application/pdf' })), cur = ibsById(a.id);
+    if (!file || !cur) { const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name; l.click(); toast('Upload nicht möglich – PDF heruntergeladen, bitte in „Dateien“ hochladen.'); return; }
+    cur.docs = (cur.docs || []).concat(Object.assign(file, { by:me.u, at:Date.now() })); save(); refresh(); toast('Stundenzettel in Dateien gespeichert.', true);
+  };
+  $('#szerr').textContent = ''; $('#szmodal').hidden = true; generateStundenzettelPDF(a, o, rows, szExtras, sign);
+  rows.forEach(e => { e.szAt = Date.now(); }); save(); refresh();
 };
+function szPad(sel) {
+  const c = $(sel); let down = false, last = null;
+  const api = { ink:false, clear() { const d = Math.min(2, window.devicePixelRatio || 1), w = Math.max(240, c.clientWidth || 300); c.width = Math.round(w * d); c.height = Math.round(130 * d); const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.lineWidth = 2.2; x.lineCap = 'round'; x.strokeStyle = '#111'; api.ink = false; },
+    png() { const o = document.createElement('canvas'); o.width = 480; o.height = 130; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 480, 130); x.drawImage(c, 0, 0, 480, 130); return o.toDataURL('image/png'); } };
+  const pt = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('pointerdown', e => { e.preventDefault(); c.setPointerCapture(e.pointerId); down = true; last = pt(e); });
+  c.addEventListener('pointermove', e => { if (!down) return; const p = pt(e), x = c.getContext('2d'); x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p; api.ink = true; });
+  ['pointerup', 'pointercancel'].forEach(n => c.addEventListener(n, () => { down = false; }));
+  return api;
+}
+const szPadK = szPad('#szkpad'), szPadT = szPad('#sztpad');
+$('#szkon').onchange = () => { $('#szkbox').hidden = !$('#szkon').checked; if ($('#szkon').checked) szPadK.clear(); };
+$('#szton').onchange = () => { $('#sztbox').hidden = !$('#szton').checked; if ($('#szton').checked) szPadT.clear(); };
+$('#szkclr').onclick = () => szPadK.clear(); $('#szTclr').onclick = () => szPadT.clear();
 // Stundenzettel-Zeiten: mit aktivierter Fahrzeit zählt Fahrtbeginn bis Fahrtende
 function szTimes(e) {
   const t0 = e.tw0 || e.d, t1 = e.tw1 || (t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000)), h = e.h || 0;
