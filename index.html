@@ -648,7 +648,7 @@ button.prio::before{content:'⚠ '}
 <div class="two"><div><label for="absFrom">von</label><input type="date" id="absFrom"></div><div><label for="absTo">bis einschließlich</label><input type="date" id="absTo"></div></div>
 <div class="btns" style="justify-content:flex-start;margin:6px 0"><button type="button" class="btn sm ok" id="absAdd">+ Eintragen</button></div>
 <div id="absList"></div>
-<div class="hint" style="border:0;margin:4px 0 0;padding:0">Während der Abwesenheit erscheint Ihr Name in Listen in der Farbe der Art (Urlaub = grün); beim Darüberfahren steht die Art und das Ende.</div></div>
+<div class="hint" style="border:0;margin:4px 0 0;padding:0">Während der Abwesenheit erscheint Ihr Name in Listen in der Farbe der Art (z. B. Urlaub = orange); beim Darüberfahren steht die Art und das Ende.</div></div>
 <div id="plTeamsBox" hidden><label>Meine Teams (mehrere möglich)</label><div id="plTeamsList" class="pl-teams-grid"></div></div>
 <label id="depAllWrap" hidden style="display:flex;align-items:center;gap:6px;margin:2px 0 8px;font-size:12px;color:var(--ink);cursor:pointer"><input type="checkbox" id="depShowAll" style="width:auto;margin:0"> Auch Mitarbeiter aus anderen Teams anzeigen</label>
 <div class="two" id="depDates"><div><label for="depFrom">Vertretung von (optional)</label><input type="date" id="depFrom"></div><div><label for="depTo">bis einschließlich (optional)</label><input type="date" id="depTo"></div></div>
@@ -4740,6 +4740,9 @@ $('#absAdd').onclick = () => {
   if (!me) return; const f = $('#absFrom').value, t = $('#absTo').value || f;
   if (!f) { toast('Bitte „von“ angeben.'); return; } if (t < f) { toast('„bis“ liegt vor „von“.'); return; }
   const lim = Date.now() - 60 * 86400000;
+  const von = new Date(f + 'T00:00:00').getTime(), bis = new Date(t + 'T23:59:59').getTime();
+  const clash = (S.absence || []).find(a => a.u === me.u && a.from <= bis && a.to >= von);
+  if (clash) { alert(`Überschneidung: ${(ABSENCE_TYPES[clash.type] || { label: clash.type }).label} ${fdate2(clash.from)} – ${fdate2(clash.to)} ist bereits eingetragen.\nBitte andere Tage wählen oder den Eintrag zuerst löschen.`); return; }
   S.absence = (S.absence || []).filter(a => a.to >= lim).concat([{ id: Date.now() * 10 + Math.floor(Math.random() * 10), u: me.u, type: $('#absType').value, from: new Date(f + 'T00:00:00').getTime(), to: new Date(t + 'T23:59:59').getTime() }]);
   save(); refresh(); renderAbsence(); $('#absFrom').value = ''; $('#absTo').value = ''; toast('Abwesenheit eingetragen.', true);
 };
