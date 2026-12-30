@@ -933,7 +933,7 @@ function mergeState(R, L, snap) {
   });
   return out;
 }
-const listKey = e => String(e.id != null ? e.id : e.path || e.name + '|' + e.at);
+const listKey = e => String(e.id != null ? e.id : e.path || e.name + '|' + e.at) + (e.q ? '@' + e.y + '-' + e.q : ''); // dieselbe Datei kann in mehreren Quartalen liegen
 function mergeList(base, rem, loc) {
   const j = v => JSON.stringify(v), b = new Map((base || []).map(e => [listKey(e), j(e)])), m = new Map(rem.map(e => [listKey(e), e])), have = new Set(loc.map(listKey));
   loc.forEach(e => { if (b.get(listKey(e)) !== j(e)) m.set(listKey(e), e); });
@@ -4229,7 +4229,7 @@ function openDocs(ref) {
   const store = l => { (S.fdocs = S.fdocs || {})[key] = l; };
   // S wird beim Synchronisieren ersetzt: den Auftrag immer neu holen, nie die alte Kopie ändern
   const cur = () => (S.ibs || []).find(v => String(v.id) === String(ref));
-  const same = (p, f) => f.path ? p.path === f.path : p.at === f.at && p.name === f.name;
+  const same = (p, f) => p.y === f.y && p.q === f.q && (f.path ? p.path === f.path : p.at === f.at && p.name === f.name);
   d.querySelectorAll('details').forEach(el => el.addEventListener('toggle', () => { if (el.open) docsOpen.add(el.dataset.f); else docsOpen.delete(el.dataset.f); }));
   d.onclick = e => {
     const t = e.target.closest('#docx,#docyear,[data-view],[data-dl],[data-rm],[data-back]'); if (!t) return; e.preventDefault();
