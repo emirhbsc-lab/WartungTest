@@ -612,11 +612,11 @@ button.prio::before{content:'⚠ '}
 <div id="szextrachips" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px"></div>
 <div class="hint" style="border:0;padding:0;margin:4px 0 0">Der Mitarbeiter wird für die gewählten Tage mit denselben Zeiten und Stunden eingetragen. Tage, an denen er nicht dabei war, einfach abwählen.</div></div>
 <div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">
-<label class="tgl"><input type="checkbox" id="szkon"> Kunde unterschreibt</label>
+<label class="tgl"><input type="checkbox" id="szkon"><span class="sl"></span><span>Kunde unterschreibt</span></label>
 <div id="szkbox" hidden><input type="text" id="szkname" placeholder="Name des Kunden hier eintragen" style="background:#fff;color:#111;border:2px solid var(--acc);padding:10px 12px;margin-bottom:8px"><canvas id="szkpad" style="width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair"></canvas><button type="button" class="btn ghost xs" id="szkclr">Unterschrift löschen</button></div>
-<label class="tgl"><input type="checkbox" id="szton"> Techniker unterschreibt</label>
-<div id="sztbox" hidden><canvas id="sztpad" style="width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair"></canvas><button type="button" class="btn ghost xs" id="szTclr">Unterschrift löschen</button></div>
-<div class="hint" style="border:0;padding:0;margin:4px 0 0">Beide Unterschriften: PDF wird direkt in „Dateien“ gespeichert. Sonst wird es heruntergeladen (an den Kunden senden und unterschrieben in „Dateien“ hochladen).</div></div>
+<label style="margin:10px 0 4px;font-weight:700;color:var(--ink)">Unterschrift Techniker *</label>
+<div id="sztbox"><canvas id="sztpad" style="width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair"></canvas><button type="button" class="btn ghost xs" id="szTclr">Unterschrift löschen</button></div>
+<div class="hint" style="border:0;padding:0;margin:4px 0 0">Mit Kundenunterschrift: PDF wird direkt in „Dateien“ gespeichert. Nur Techniker: PDF wird heruntergeladen (an den Kunden senden und unterschrieben in „Dateien“ hochladen).</div></div>
 <div id="sztotal" style="margin-top:8px;font-weight:700"></div>
 <div class="err" id="szerr"></div>
 <div class="btns"><button type="button" class="btn ghost" id="szcancel">Abbrechen</button><button type="button" class="btn ok" id="szcreate">Stundenzettel (PDF) erstellen</button></div>
@@ -4461,15 +4461,16 @@ const szEnts = a => ((a && a.ent) || []);
 function openStundenzettelModal(aid) {
   const a = ibsById(aid), o = a && byId(a.o); if (!a || !o) return;
   const ents = szEnts(a).slice().sort((p, q) => p.d - q.d);
-  szCtx = aid; szExtras = []; $('#szerr').textContent = ''; $('#szkon').checked = $('#szton').checked = false; $('#szkbox').hidden = $('#sztbox').hidden = true; $('#szkname').value = '';
+  szCtx = aid; szExtras = []; $('#szerr').textContent = ''; $('#szkon').checked = false; $('#szkbox').hidden = true; $('#szkname').value = '';
   $('#szsub').textContent = o.n + ' · ' + a.title + (a.nr ? ' (' + a.nr + ')' : '');
+  const used = a.szDone || {};
   $('#szlist').innerHTML = ents.length ? ents.map(e => {
     const t0 = e.tw0 || e.d, t1 = e.tw1 || (t0 + Math.round((e.h || 0) * 3600000 + (e.pause || 0) * 60000));
-    return `<label class="dep-item" style="border-radius:6px${e.szAt ? ';background:#fde68a;color:#111' : ''}"><input type="checkbox" class="sz-cb" value="${e.id}"${e.status === 'wip' || e.szAt ? '' : ' checked'}><span>${e.szAt ? `<b style="color:#92400e">✓ Schon auf Stundenzettel (${fdate2(e.szAt)})</b><br>` : ''}<b>${esc(tnm(e.who))}</b>${e.status === 'wip' ? ' <span class="badge-wip">in Bearbeitung</span>' : ''} · ${fdate(t0)} (${ftime(t0)}–${ftime(t1)}) · <b>${fh(e.h)}</b>${e.note ? '<br><small style="color:var(--mut)">' + esc(e.note) + '</small>' : ''}</span></label>`;
+    return `<label class="dep-item" style="border-radius:6px${used[e.id] ? ';background:#fde68a;color:#111' : ''}"><input type="checkbox" class="sz-cb" value="${e.id}"${e.status === 'wip' || used[e.id] ? '' : ' checked'}><span>${used[e.id] ? `<b style="color:#92400e">✓ Schon auf Stundenzettel (${fdate2(used[e.id])})</b><br>` : ''}<b>${esc(tnm(e.who))}</b>${e.status === 'wip' ? ' <span class="badge-wip">in Bearbeitung</span>' : ''} · ${fdate(t0)} (${ftime(t0)}–${ftime(t1)}) · <b>${fh(e.h)}</b>${e.note ? '<br><small style="color:var(--mut)">' + esc(e.note) + '</small>' : ''}</span></label>`;
   }).join('') : '<div class="empty">Noch keine Buchungen vorhanden.</div>';
   const avail = ibsAllSelectableUsers();
   $('#szextrasel').innerHTML = '<option value="">— Mitarbeiter wählen —</option>' + avail.map(u => `<option value="${u}">${esc(USERS[u].name)}${esc(absSuffix(u))} (${esc(userPositionLabel(u))})</option>`).join('');
-  renderSzExtras(); updateSzTotal(); $('#szmodal').hidden = false;
+  renderSzExtras(); updateSzTotal(); $('#szmodal').hidden = false; szPadT.clear();
 }
 const szDay = e => fdate2(e.tw0 || e.d);
 // Stundenzettel, die noch nicht hochgeladen sind (z. B. ohne Internet abgeschlossen)
@@ -4561,10 +4562,10 @@ $('#szcreate').onclick = () => {
   const selIds = new Set(Array.from($$('#szlist .sz-cb:checked')).map(c => +c.value));
   const rows = szEnts(a).filter(e => selIds.has(e.id)).sort((p, q) => p.d - q.d);
   if (!rows.length) { $('#szerr').textContent = 'Bitte mindestens eine Buchung auswählen.'; return; }
-  const kon = $('#szkon').checked, ton = $('#szton').checked, kname = $('#szkname').value.trim();
+  const kon = $('#szkon').checked, kname = $('#szkname').value.trim();
   if (kon && (!szPadK.ink || !kname)) { $('#szerr').textContent = 'Bitte Name und Unterschrift des Kunden eintragen.'; return; }
-  if (ton && !szPadT.ink) { $('#szerr').textContent = 'Bitte Unterschrift des Technikers einholen.'; return; }
-  const full = kon && ton, sign = { kunde: kon ? { png:szPadK.png(), name:kname } : null, tech: ton ? { png:szPadT.png(), name:tnm(me.u) } : null, noDownload: full };
+  if (!szPadT.ink) { $('#szerr').textContent = 'Bitte Unterschrift des Technikers einholen.'; return; }
+  const full = kon, sign = { kunde: kon ? { png:szPadK.png(), name:kname } : null, tech: { png:szPadT.png(), name:tnm(me.u) }, noDownload: full };
   if (full) sign.onDoc = async blob => {
     const name = `Stundenzettel_${wpSafe(o.n)}_${wpIso(Date.now())}_${String(Date.now()).slice(-5)}_unterschrieben.pdf`;
     const file = await uploadBauauftrag(new File([blob], name, { type:'application/pdf' })), cur = ibsById(a.id);
@@ -4572,7 +4573,7 @@ $('#szcreate').onclick = () => {
     cur.docs = (cur.docs || []).concat(Object.assign(file, { by:me.u, at:Date.now() })); save(); refresh(); toast('Stundenzettel in Dateien gespeichert.', true);
   };
   $('#szerr').textContent = ''; $('#szmodal').hidden = true; generateStundenzettelPDF(a, o, rows, szExtras, sign);
-  rows.forEach(e => { e.szAt = Date.now(); }); save(); refresh();
+  a.szDone = Object.assign({}, a.szDone, Object.fromEntries(rows.map(e => [e.id, Date.now()]))); save(); refresh();
 };
 function szPad(sel) {
   const c = $(sel); let down = false, last = null;
@@ -4586,7 +4587,6 @@ function szPad(sel) {
 }
 const szPadK = szPad('#szkpad'), szPadT = szPad('#sztpad');
 $('#szkon').onchange = () => { $('#szkbox').hidden = !$('#szkon').checked; if ($('#szkon').checked) szPadK.clear(); };
-$('#szton').onchange = () => { $('#sztbox').hidden = !$('#szton').checked; if ($('#szton').checked) szPadT.clear(); };
 $('#szkclr').onclick = () => szPadK.clear(); $('#szTclr').onclick = () => szPadT.clear();
 // Stundenzettel-Zeiten: mit aktivierter Fahrzeit zählt Fahrtbeginn bis Fahrtende
 function szTimes(e) {
