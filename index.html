@@ -1300,7 +1300,13 @@ async function loadProfilesFromSupabase() {
   });
   USERS = nextUsers; applyDepsFromState(); updateUsersBtnBadge();
 }
+// Während des Ladens fehlen kurz Kunden und Aufträge: dann nicht neu zeichnen, sonst schließt sich das Kundenfenster
+let _loading = 0;
 async function loadAppStateFromSupabase() {
+  _loading++;
+  try { return await readAppState(); } finally { _loading--; }
+}
+async function readAppState() {
   if (!USE_SUPABASE || !sb) return;
   const { data, error } = await sb.from('app_state').select('data').eq('id', 'main').maybeSingle();
   if (error) { console.error(error); return; }
@@ -2522,6 +2528,7 @@ function syncObj() {
   if (leadTechFilter && !USERS[leadTechFilter]) leadTechFilter = null;
 }
 function refresh() {
+  if (_loading) return;
   if (me && lastDepDay !== localISO()) { lastDepDay = localISO(); applyDepsFromState(); cleanExpiredDeps(); }
   syncObj(); updateHeaderWho(); updateUsersBtnBadge();
   if (ibsChatId && !$('#ibschatmodal').hidden) { if (markIbsChatNotifsRead(ibsChatId)) save(); renderIbsChatModalLive(); }
