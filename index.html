@@ -5448,7 +5448,7 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
     <div id="superr" class="hint" style="color:#b3261e"></div>
     <div class="btns"><button type="button" class="btn" id="supsend">Senden</button></div>
     <div id="supok" hidden style="margin-top:12px;padding:14px;border-radius:10px;border-left:5px solid #009999;background:rgba(0,153,153,.12)"><b>✓ Vielen Dank für deine Nachricht!</b><div style="margin-top:4px">Deine Meldung wurde gesendet. Die Antwort des Supports erscheint hier unten.</div></div>
-    <div id="suplist"></div></div>`;
+    <div id="suplist" style="max-height:min(340px,42vh);min-height:140px;overflow-y:auto;overscroll-behavior:contain;margin-top:8px;padding-right:2px"></div></div>`;
   document.body.appendChild(m);
   const q = s => m.querySelector(s);
   const admin = () => !!me && me.role === 'admin';
@@ -5489,8 +5489,10 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
     // Entwurf und Cursor beim Aktualisieren behalten
     const drafts = {}, act = document.activeElement, focus = act && box.contains(act) && act.dataset.text ? { id: act.dataset.text, a: act.selectionStart, b: act.selectionEnd } : null;
     box.querySelectorAll('[data-text]').forEach(t => drafts[t.dataset.text] = t.value);
+    const top = box.scrollTop;
     box.innerHTML = html;
     box.querySelectorAll('[data-text]').forEach(t => { t.value = drafts[t.dataset.text] || ''; if (focus && focus.id === t.dataset.text) { t.focus(); t.setSelectionRange(focus.a, focus.b); } });
+    box.scrollTop = top;
   }
   m.addEventListener('toggle', e => { const id = e.target.dataset && e.target.dataset.id; if (id) e.target.open ? opened.add(id) : opened.delete(id); }, true);
 
