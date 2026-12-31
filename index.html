@@ -5320,4 +5320,78 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
   setInterval(() => { check(); status(); }, 2000);
 })();
 </script>
+<script>
+// Support: jeder angemeldete Benutzer kann melden, nur Admins sehen die Meldungen
+(() => {
+  const fab = document.createElement('button');
+  fab.type = 'button'; fab.id = 'supbtn'; fab.hidden = true; fab.title = 'Support kontaktieren'; fab.setAttribute('aria-label', 'Support kontaktieren');
+  fab.style.cssText = 'position:fixed;right:16px;bottom:calc(34px + env(safe-area-inset-bottom,0px));z-index:15;width:56px;height:56px;border-radius:50%;border:2px solid #00ffb9;padding:0;display:grid;place-items:center;cursor:pointer;color:#fff;background:linear-gradient(135deg,#009999,#000028);box-shadow:0 6px 18px rgba(0,0,40,.35)';
+  fab.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8h8M8 12h5"/></svg><span style="position:absolute;top:-6px;right:-6px;min-width:22px;padding:2px 6px;border-radius:11px;background:#00ffb9;color:#000028;font:700 12px system-ui" hidden></span>';
+  document.body.appendChild(fab);
+  const m = document.createElement('div'); m.className = 'ov'; m.id = 'supmodal'; m.hidden = true;
+  m.innerHTML = `<div class="lbox" style="width:min(520px,100%)"><button type="button" class="x">×</button><div class="brand" style="font-size:16px">💬 Support kontaktieren</div>
+    <input id="suptitle" maxlength="120" placeholder="Titel" style="width:100%;margin-top:12px;padding:8px">
+    <textarea id="supmsg" maxlength="4000" rows="5" placeholder="Was funktioniert nicht oder was fehlt?" style="width:100%;margin-top:8px;padding:8px"></textarea>
+    <div id="superr" class="hint" style="color:#b3261e"></div>
+    <div class="btns"><button type="button" class="btn" id="supsend">Senden</button></div>
+    <div id="supok" hidden style="margin-top:12px;padding:14px;border-radius:10px;border-left:5px solid #009999;background:rgba(0,153,153,.12)"><b>✓ Vielen Dank für deine Nachricht!</b><div style="margin-top:4px">Deine Meldung wurde gesendet. Falls wir Rückfragen haben, melden wir uns bei dir.</div></div>
+    <div id="suplist"></div></div>`;
+  document.body.appendChild(m);
+  const q = s => m.querySelector(s);
+  const admin = () => !!me && me.role === 'admin';
+  let count = 0;
+  const label = () => { const n = fab.querySelector('span'); n.hidden = !(admin() && count); n.textContent = count; };
+
+  async function loadCount() {
+    if (!admin()) { count = 0; label(); return; }
+    const r = await sb.from('support').select('id', { count: 'exact', head: true }).eq('done', false);
+    if (!r.error) count = r.count || 0;
+    label();
+  }
+  async function loadList() {
+    const box = q('#suplist');
+    if (!admin()) { box.innerHTML = ''; return; }
+    const { data, error } = await sb.from('support').select('*').order('done').order('created_at', { ascending: false }).limit(100);
+    if (error) { box.innerHTML = '<div class="hint">Meldungen konnten nicht geladen werden: ' + esc(error.message) + '</div>'; return; }
+    box.innerHTML = '<div class="dm-sec" style="margin:16px 2px 6px">Meldungen</div>' + (data.map(x => `<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:6px;opacity:${x.done ? .55 : 1}"><b>${esc(x.title)}</b><div style="white-space:pre-wrap;margin:4px 0">${esc(x.message)}</div><div class="hint">${esc(x.name || '')} · ${new Date(x.created_at).toLocaleString('de-DE')}</div><button type="button" class="btn xs ghost" data-sup="${x.id}" data-done="${x.done ? 1 : 0}">${x.done ? 'Wieder öffnen' : '✓ Erledigt'}</button>${x.user_id !== me.u && USERS[x.user_id] ? ` <button type="button" class="btn xs" data-reply="${x.user_id}" data-title="${esc(x.title)}">↩ Antworten</button>` : ''}</div>`).join('') || '<div class="hint">Keine Meldungen.</div>');
+  }
+
+  fab.onclick = () => { q('#superr').textContent = ''; q('#supok').hidden = true; m.hidden = false; loadList(); };
+  m.addEventListener('click', async e => {
+    if (e.target === m || e.target.closest('.x')) { m.hidden = true; return; }
+    const r = e.target.closest('[data-reply]');
+    if (r) {
+      if (!dmOn()) { toast('Chat ist nicht verfügbar.'); return; }
+      m.hidden = true; await dmOpen(r.dataset.reply);
+      const t = $('#dmtext'); if (!t.value) t.value = 'Zu deiner Meldung „' + r.dataset.title + '“: ';
+      t.focus(); return;
+    }
+    const b = e.target.closest('[data-sup]'); if (!b) return;
+    const { error } = await sb.from('support').update({ done: b.dataset.done !== '1' }).eq('id', b.dataset.sup);
+    if (error) { toast('Fehler: ' + error.message); return; }
+    loadList(); loadCount();
+  });
+  q('#supsend').onclick = async () => {
+    const title = q('#suptitle').value.trim(), message = q('#supmsg').value.trim(), er = q('#superr');
+    if (!title || !message) { er.textContent = 'Bitte Titel und Nachricht eingeben.'; return; }
+    q('#supsend').disabled = true; er.textContent = '';
+    let error;
+    try { ({ error } = await sb.from('support').insert({ title, message, name: me.name || '' })); } catch (e) { error = e; }
+    q('#supsend').disabled = false;
+    // Bei Fehler bleibt der Text stehen
+    if (error) { er.textContent = 'Nicht gesendet: ' + error.message; return; }
+    q('#suptitle').value = ''; q('#supmsg').value = ''; q('#supok').hidden = false;
+    if (admin()) { loadList(); loadCount(); }
+  };
+
+  let was = '';
+  setInterval(() => {
+    const now = me && sb ? me.u : '';
+    fab.hidden = !now;
+    if (!now) m.hidden = true;
+    if (now !== was) { was = now; q('#suptitle').value = ''; q('#supmsg').value = ''; q('#suplist').innerHTML = ''; loadCount(); label(); }
+  }, 1000);
+  setInterval(() => { if (me && !document.hidden) loadCount(); }, 60000);
+})();
+</script>
 </body></html>
