@@ -5432,7 +5432,7 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
 })();
 </script>
 <script>
-// Support: jeder angemeldete Benutzer kann melden, nur Admins sehen die Meldungen
+// Support: Benutzer sehen eigene Anfragen und schließen sie mit „Erledigt“, Admins (Support) antworten nur
 (() => {
   const fab = document.createElement('button');
   fab.type = 'button'; fab.id = 'supbtn'; fab.hidden = true; fab.title = 'Support kontaktieren'; fab.setAttribute('aria-label', 'Support kontaktieren');
@@ -5445,40 +5445,61 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
     <textarea id="supmsg" maxlength="4000" rows="5" placeholder="Deine Frage, Idee oder Problemmeldung …" style="width:100%;margin-top:8px;padding:8px"></textarea>
     <div id="superr" class="hint" style="color:#b3261e"></div>
     <div class="btns"><button type="button" class="btn" id="supsend">Senden</button></div>
-    <div id="supok" hidden style="margin-top:12px;padding:14px;border-radius:10px;border-left:5px solid #009999;background:rgba(0,153,153,.12)"><b>✓ Vielen Dank für deine Nachricht!</b><div style="margin-top:4px">Deine Meldung wurde gesendet. Falls wir Rückfragen haben, melden wir uns bei dir.</div></div>
+    <div id="supok" hidden style="margin-top:12px;padding:14px;border-radius:10px;border-left:5px solid #009999;background:rgba(0,153,153,.12)"><b>✓ Vielen Dank für deine Nachricht!</b><div style="margin-top:4px">Deine Meldung wurde gesendet. Die Antwort des Supports erscheint hier unten.</div></div>
     <div id="suplist"></div></div>`;
   document.body.appendChild(m);
   const q = s => m.querySelector(s);
   const admin = () => !!me && me.role === 'admin';
   let count = 0;
-  const label = () => { const n = fab.querySelector('span'); n.hidden = !(admin() && count); n.textContent = count; };
+  const label = () => { const n = fab.querySelector('span'); n.hidden = !count; n.textContent = count; };
 
+  // Zähler: Support sieht Anfragen, die auf Antwort warten; Benutzer sehen neue Antworten
   async function loadCount() {
-    if (!admin()) { count = 0; label(); return; }
-    const r = await sb.from('support').select('id', { count: 'exact', head: true }).eq('done', false);
-    if (!r.error) count = r.count || 0;
-    label();
+    if (!me || !sb) { count = 0; label(); return; }
+    let req = sb.from('support').select('id,user_id,last_from').eq('done', false);
+    if (!admin()) req = req.eq('user_id', me.u);
+    const { data, error } = await req;
+    if (error) return;
+    const n = data.filter(x => x.user_id === me.u ? x.last_from === 'support' : x.last_from === 'user').length;
+    const changed = n !== count; count = n; label();
+    const typing = [...m.querySelectorAll('[data-text]')].some(t => t.value.trim() || t === document.activeElement);
+    if (changed && !m.hidden && !typing) loadList();
+  }
+  function ticketHTML(x) {
+    const own = x.user_id === me.u, when = t => new Date(t).toLocaleString('de-DE');
+    const state = x.done ? 'Erledigt' : x.last_from === 'support' ? 'Beantwortet' : 'Wartet auf Support';
+    const msgs = (x.support_msgs || []).sort((p, n) => new Date(p.created_at) - new Date(n.created_at)).map(r => `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;border-left:3px solid ${r.is_support ? '#009999' : 'var(--line)'};background:var(--soft)"><div class="hint">${esc(r.is_support ? 'Support' : r.name || '')} · ${when(r.created_at)}</div><div style="white-space:pre-wrap">${esc(r.message)}</div></div>`).join('');
+    const form = x.done ? '' : `<textarea data-text="${x.id}" rows="2" maxlength="4000" aria-label="Antwort" placeholder="Antwort schreiben …" style="width:100%;margin-top:8px;padding:8px"></textarea>`;
+    const send = x.done ? '' : `<button type="button" class="btn xs" data-send="${x.id}">↩ Antworten</button> `;
+    const close = own ? `<button type="button" class="btn xs ghost" data-sup="${x.id}" data-done="${x.done ? 1 : 0}">${x.done ? 'Wieder öffnen' : '✓ Erledigt'}</button>` : '';
+    return `<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:6px;opacity:${x.done ? .55 : 1}"><b>${esc(x.title)}</b> <span class="hint">${state}</span><div style="white-space:pre-wrap;margin:4px 0">${esc(x.message)}</div><div class="hint">${esc(x.name || '')} · ${when(x.created_at)}</div>${msgs}${form}<div style="margin-top:6px">${send}${close}</div></div>`;
   }
   async function loadList() {
     const box = q('#suplist');
-    if (!admin()) { box.innerHTML = ''; return; }
-    const { data, error } = await sb.from('support').select('*').order('done').order('created_at', { ascending: false }).limit(100);
+    let req = sb.from('support').select('*, support_msgs(*)').order('done').order('created_at', { ascending: false }).limit(100);
+    if (!admin()) req = req.eq('user_id', me.u);
+    const { data, error } = await req;
     if (error) { box.innerHTML = '<div class="hint">Meldungen konnten nicht geladen werden: ' + esc(error.message) + '</div>'; return; }
-    box.innerHTML = '<div class="dm-sec" style="margin:16px 2px 6px">Meldungen</div>' + (data.map(x => `<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:6px;opacity:${x.done ? .55 : 1}"><b>${esc(x.title)}</b><div style="white-space:pre-wrap;margin:4px 0">${esc(x.message)}</div><div class="hint">${esc(x.name || '')} · ${new Date(x.created_at).toLocaleString('de-DE')}</div><button type="button" class="btn xs ghost" data-sup="${x.id}" data-done="${x.done ? 1 : 0}">${x.done ? 'Wieder öffnen' : '✓ Erledigt'}</button>${x.user_id !== me.u && USERS[x.user_id] ? ` <button type="button" class="btn xs" data-reply="${x.user_id}" data-title="${esc(x.title)}">↩ Antworten</button>` : ''}</div>`).join('') || '<div class="hint">Keine Meldungen.</div>');
+    const drafts = {}; box.querySelectorAll('[data-text]').forEach(t => drafts[t.dataset.text] = t.value);
+    box.innerHTML = '<div class="dm-sec" style="margin:16px 2px 6px">' + (admin() ? 'Meldungen' : 'Meine Anfragen') + '</div>' + (data.map(ticketHTML).join('') || '<div class="hint">Keine Meldungen.</div>');
+    box.querySelectorAll('[data-text]').forEach(t => t.value = drafts[t.dataset.text] || '');
   }
 
   fab.onclick = () => { q('#superr').textContent = ''; q('#supok').hidden = true; m.hidden = false; loadList(); };
   m.addEventListener('click', async e => {
     if (e.target === m || e.target.closest('.x')) { m.hidden = true; return; }
-    const r = e.target.closest('[data-reply]');
-    if (r) {
-      if (!dmOn()) { toast('Chat ist nicht verfügbar.'); return; }
-      m.hidden = true; await dmOpen(r.dataset.reply);
-      const t = $('#dmtext'); if (!t.value) t.value = 'Zu deiner Meldung „' + r.dataset.title + '“: ';
-      t.focus(); return;
+    const send = e.target.closest('[data-send]');
+    if (send) {
+      const field = m.querySelector(`[data-text="${send.dataset.send}"]`), message = field.value.trim();
+      if (!message) { field.focus(); return; }
+      send.disabled = true;
+      const { error } = await sb.from('support_msgs').insert({ ticket_id: send.dataset.send, message, name: me.name || '' });
+      send.disabled = false;
+      if (error) { toast('Nicht gesendet: ' + error.message); return; }
+      field.value = ''; loadList(); loadCount(); return;
     }
     const b = e.target.closest('[data-sup]'); if (!b) return;
-    const { error } = await sb.from('support').update({ done: b.dataset.done !== '1' }).eq('id', b.dataset.sup);
+    const { error } = await sb.rpc('support_set_done', { p_id: b.dataset.sup, p_done: b.dataset.done !== '1' });
     if (error) { toast('Fehler: ' + error.message); return; }
     loadList(); loadCount();
   });
@@ -5492,7 +5513,7 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
     // Bei Fehler bleibt der Text stehen
     if (error) { er.textContent = 'Nicht gesendet: ' + error.message; return; }
     q('#suptitle').value = ''; q('#supmsg').value = ''; q('#supok').hidden = false;
-    if (admin()) { loadList(); loadCount(); }
+    loadList(); loadCount();
   };
 
   let was = '';
