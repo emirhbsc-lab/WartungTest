@@ -2663,6 +2663,7 @@ function userCardHTML(p) {
       <div class="u-row-acts">
         ${stBadge}
         ${isPend ? `<button type="button" class="btn xs ok" data-uact="approve" title="Freigeben">✓</button><button type="button" class="btn xs danger" data-uact="reject" title="Ablehnen">✕</button>` : ''}
+        ${isRej ? `<button type="button" class="btn xs danger" data-uact="remove" title="Aus der Liste löschen">🗑</button>` : ''}
         <button type="button" class="btn ghost xs" data-uact="toggle" title="Bearbeiten">${isOpen ? '▲' : '✎'}</button>
       </div>
     </div>
@@ -2735,6 +2736,19 @@ $('#usersBody').addEventListener('click', async e => {
   const actEl = e.target.closest('[data-uact]'); if (!actEl || !USE_SUPABASE || !sb || !me || me.role !== 'admin') return;
   const card = actEl.closest('.u-card'), uid = card.dataset.uid, act = actEl.dataset.uact;
   if (act === 'toggle') { if (expandedUserCards.has(uid)) expandedUserCards.delete(uid); else expandedUserCards.add(uid); renderUsersModal(); return; }
+  if (act === 'remove') {
+    const t = ALL_PROFILES.find(p => String(p.id) === uid);
+    if (!t || t.status !== 'rejected') return;
+    if (!confirm('„' + (t.name || t.email) + '“ (' + t.email + ') endgültig löschen?\n\nDas Konto wird entfernt und kann nicht wiederhergestellt werden.')) return;
+    actEl.disabled = true;
+    const { error } = await sb.rpc('delete_rejected_user', { p_uid: uid });
+    actEl.disabled = false;
+    if (error) { toast('Fehler beim Löschen: ' + error.message); return; }
+    expandedUserCards.delete(uid);
+    if (S.userMeta && S.userMeta[uid]) { delete S.userMeta[uid]; await save(); }
+    await loadProfilesFromSupabase(); renderUsersModal(); refresh(); toast('Benutzer gelöscht.', true);
+    return;
+  }
   const btn = actEl, nameVal = card.querySelector('.u-name-inp').value.trim(), checkedCats = Array.from(card.querySelectorAll('.u-spec-cb:checked')).map(cb => cb.value);
   const { role, spec } = presetToRoleSpec(card.querySelector('.u-role-sel').value, checkedCats), teamVal = card.querySelector('.u-reg-sel').value;
   const regionVal = (teamVal && TEAMS[teamVal]) ? teamRegion(teamVal) : 'HH', finalSpec = teamVal ? spec.concat('TEAM:' + teamVal) : spec;
