@@ -5461,29 +5461,36 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
     const { data, error } = await req;
     if (error) return;
     const n = data.filter(x => x.user_id === me.u ? x.last_from === 'support' : x.last_from === 'user').length;
-    const changed = n !== count; count = n; label();
-    const typing = [...m.querySelectorAll('[data-text]')].some(t => t.value.trim() || t === document.activeElement);
-    if (changed && !m.hidden && !typing) loadList();
+    count = n; label();
   }
+  const opened = new Set();
+  let shown = '';
   function ticketHTML(x) {
-    const own = x.user_id === me.u, when = t => new Date(t).toLocaleString('de-DE');
-    const state = x.done ? 'Erledigt' : x.last_from === 'support' ? 'Beantwortet' : 'Wartet auf Support';
-    const msgs = (x.support_msgs || []).sort((p, n) => new Date(p.created_at) - new Date(n.created_at)).map(r => `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;border-left:3px solid ${r.is_support ? '#009999' : 'var(--line)'};background:var(--soft)"><div class="hint">${esc(r.is_support ? 'Support' : r.name || '')} · ${when(r.created_at)}</div><div style="white-space:pre-wrap">${esc(r.message)}</div></div>`).join('');
+    const own = x.user_id === me.u, when = t => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const [state, color] = x.done ? ['Erledigt', '#64748b'] : x.last_from === 'support' ? ['Beantwortet', '#24754a'] : ['Wartet auf Support', '#92610a'];
+    const all = [{ name: x.name, message: x.message, created_at: x.created_at }].concat((x.support_msgs || []).sort((p, n) => new Date(p.created_at) - new Date(n.created_at)));
+    const msgs = all.map(r => `<div style="margin:6px ${r.is_support ? '0 0 28px' : '28px 0 0'};padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:${r.is_support ? 'rgba(0,153,153,.12)' : 'var(--soft)'}"><div class="hint" style="border:0;margin:0;padding:0;font-size:11px"><b>${esc(r.is_support ? 'Support' : r.name || '')}</b> · ${when(r.created_at)}</div><div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px">${esc(r.message)}</div></div>`).join('');
     const form = x.done ? '' : `<textarea data-text="${x.id}" rows="2" maxlength="4000" aria-label="Antwort" placeholder="Antwort schreiben …" style="width:100%;margin-top:8px;padding:8px"></textarea>`;
     const send = x.done ? '' : `<button type="button" class="btn xs" data-send="${x.id}">↩ Antworten</button> `;
-    const close = own ? `<button type="button" class="btn xs ghost" data-sup="${x.id}" data-done="${x.done ? 1 : 0}">${x.done ? 'Wieder öffnen' : '✓ Erledigt'}</button>` : '';
-    return `<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:6px;opacity:${x.done ? .55 : 1}"><b>${esc(x.title)}</b> <span class="hint">${state}</span><div style="white-space:pre-wrap;margin:4px 0">${esc(x.message)}</div><div class="hint">${esc(x.name || '')} · ${when(x.created_at)}</div>${msgs}${form}<div style="margin-top:6px">${send}${close}</div></div>`;
+    const close = own || (admin() && x.done) ? `<button type="button" class="btn xs ghost" data-sup="${x.id}" data-own="${own ? 1 : 0}" data-done="${x.done ? 1 : 0}">${x.done ? 'Wieder öffnen' : '✓ Erledigt'}</button>` : '';
+    return `<details data-id="${x.id}"${opened.has(String(x.id)) ? ' open' : ''} style="border:1px solid var(--line);border-left:4px solid ${color};border-radius:8px;margin-bottom:6px"><summary style="cursor:pointer;padding:7px 10px"><b style="overflow-wrap:anywhere">${esc(x.title)}</b> <span style="float:right;font-size:11px;font-weight:700;color:${color}">${state}</span><div style="font-size:12px;color:var(--mut)">${esc(x.name || '')} · ${when(x.created_at)} · ${all.length} ${all.length === 1 ? 'Nachricht' : 'Nachrichten'}</div></summary><div style="padding:0 10px 10px">${msgs}${form}<div style="margin-top:6px">${send}${close}</div></div></details>`;
   }
   async function loadList() {
     const box = q('#suplist');
     let req = sb.from('support').select('*, support_msgs(*)').order('done').order('created_at', { ascending: false }).limit(100);
     if (!admin()) req = req.eq('user_id', me.u);
     const { data, error } = await req;
-    if (error) { box.innerHTML = '<div class="hint">Meldungen konnten nicht geladen werden: ' + esc(error.message) + '</div>'; return; }
-    const drafts = {}; box.querySelectorAll('[data-text]').forEach(t => drafts[t.dataset.text] = t.value);
-    box.innerHTML = '<div class="dm-sec" style="margin:16px 2px 6px">' + (admin() ? 'Meldungen' : 'Meine Anfragen') + '</div>' + (data.map(ticketHTML).join('') || '<div class="hint">Keine Meldungen.</div>');
-    box.querySelectorAll('[data-text]').forEach(t => t.value = drafts[t.dataset.text] || '');
+    if (error) { shown = ''; box.innerHTML = '<div class="hint">Meldungen konnten nicht geladen werden: ' + esc(error.message) + '</div>'; return; }
+    const html = '<div class="dm-sec" style="margin:12px 2px 6px">' + (admin() ? 'Meldungen' : 'Meine Anfragen') + '</div>' + (data.map(ticketHTML).join('') || '<div class="hint">Keine Meldungen.</div>');
+    if (html === shown && box.innerHTML) return;
+    shown = html;
+    // Entwurf und Cursor beim Aktualisieren behalten
+    const drafts = {}, act = document.activeElement, focus = act && box.contains(act) && act.dataset.text ? { id: act.dataset.text, a: act.selectionStart, b: act.selectionEnd } : null;
+    box.querySelectorAll('[data-text]').forEach(t => drafts[t.dataset.text] = t.value);
+    box.innerHTML = html;
+    box.querySelectorAll('[data-text]').forEach(t => { t.value = drafts[t.dataset.text] || ''; if (focus && focus.id === t.dataset.text) { t.focus(); t.setSelectionRange(focus.a, focus.b); } });
   }
+  m.addEventListener('toggle', e => { const id = e.target.dataset && e.target.dataset.id; if (id) e.target.open ? opened.add(id) : opened.delete(id); }, true);
 
   fab.onclick = () => { q('#superr').textContent = ''; q('#supok').hidden = true; m.hidden = false; loadList(); };
   m.addEventListener('click', async e => {
@@ -5499,7 +5506,9 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
       field.value = ''; loadList(); loadCount(); return;
     }
     const b = e.target.closest('[data-sup]'); if (!b) return;
-    const { error } = await sb.rpc('support_set_done', { p_id: b.dataset.sup, p_done: b.dataset.done !== '1' });
+    const { error } = b.dataset.own === '1'
+      ? await sb.rpc('support_set_done', { p_id: b.dataset.sup, p_done: b.dataset.done !== '1' })
+      : await sb.from('support').update({ done: false }).eq('id', b.dataset.sup);
     if (error) { toast('Fehler: ' + error.message); return; }
     loadList(); loadCount();
   });
@@ -5523,7 +5532,9 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
     if (!now) m.hidden = true;
     if (now !== was) { was = now; q('#suptitle').value = ''; q('#supmsg').value = ''; q('#suplist').innerHTML = ''; loadCount(); label(); }
   }, 1000);
-  setInterval(() => { if (me && !document.hidden) loadCount(); }, 60000);
+  // Bei offenem Fenster alle 5 s aktualisieren, sonst alle 30 s nur den Zähler
+  let tick = 0;
+  setInterval(() => { if (!me || !sb || document.hidden) return; tick++; if (!m.hidden) { loadList(); loadCount(); } else if (tick % 6 === 0) loadCount(); }, 5000);
 })();
 </script>
 </body></html>
