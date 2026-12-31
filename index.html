@@ -35,7 +35,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:9px 0 3px}
 .spec-chk input{width:auto;margin:0}
 #app{height:100%;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
+header .sp{flex:1}#syncdot::after{content:'';position:absolute;inset:-12px}#syncdot[hidden]{display:none}.who{font-size:12px;color:var(--mut);font-weight:600}
 .tag{font-size:12px;font-weight:700;border:1px solid #99dfe3;background:linear-gradient(135deg,#f0fdfa 0%,#eff6ff 100%);color:var(--ink);border-radius:99px;padding:2px 10px;letter-spacing:.2px;box-shadow:0 1px 2px rgba(0,127,134,.1)}
 .pill-cnt{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:0 5px;font-size:11.5px;margin-left:4px}
 .bell-btn{position:relative;display:inline-flex;align-items:center;gap:2px}
@@ -3857,7 +3857,7 @@ function syncElements() {
   let dot = $('#syncdot');
   if (dot) return [dot, $('#syncpanel')];
   dot = document.createElement('button'); dot.type = 'button'; dot.id = 'syncdot'; dot.hidden = true;
-  dot.style.cssText = 'min-width:30px;height:30px;padding:0 6px;border-radius:15px;border:2px solid #fff;color:#fff;font:700 13px system-ui;cursor:pointer;flex:none';
+  dot.style.cssText = 'position:relative;min-width:12px;height:12px;padding:0;border-radius:7px;border:0;color:#fff;font:700 9px/12px system-ui;cursor:pointer;flex:none';
   $('#who').after(dot);
   const p = document.createElement('div'); p.id = 'syncpanel'; p.hidden = true;
   p.style.cssText = 'position:fixed;top:58px;right:8px;width:min(400px,calc(100% - 16px));max-height:60vh;overflow:auto;z-index:10003;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:13px system-ui';
@@ -3898,6 +3898,8 @@ async function netBar() {
   dot.hidden = false;
   dot.style.background = red ? '#d32f2f' : yellow ? '#c77700' : '#1e8e3e';
   dot.textContent = red ? '!' : yellow ? String(list.length || '') : '';
+  // mit Zahl oder ! etwas größer, damit man es lesen kann
+  dot.style.minWidth = dot.style.height = dot.textContent ? '15px' : '12px'; dot.style.lineHeight = dot.style.height; dot.style.padding = dot.textContent.length > 1 ? '0 3px' : '0';
   dot.title = red ? 'Nicht alles wurde gespeichert' : yellow ? (off ? 'Offline' : 'Wird noch hochgeladen') : 'Alles gespeichert';
   dot.setAttribute('aria-label', dot.title);
   p.hidden = !syncOpen;
