@@ -1040,7 +1040,7 @@ async function syncHours() {
     if (res.error && res.error.code === '23505') res = await upd();
     const c = res.error && res.error.code;
     if (res.error && !['23P01', '42501', '23514'].includes(c)) { toast('Sync-Fehler: ' + res.error.message); return false; }
-    if (res.error || !res.data.length) rejected = c === '23P01' ? 'Zeit überschneidet sich mit einer anderen Buchung.' : 'Keine Berechtigung oder ungültige Zeit.';
+    if (res.error || !res.data.length) { rejected = c === '23P01' ? 'Zeit überschneidet sich mit einer anderen Buchung.' : 'Keine Berechtigung oder ungültige Zeit.'; syncReject(r, rejected); }
     else { SRV.set(id, JSON.parse(JSON.stringify(r))); keepSrv(); }
   }
   for (const id of d.del) {
@@ -3811,61 +3811,110 @@ forceTimeoutLogout = async () => { await beforeLogout(false); await timeoutLogou
 const setMenu = open => { document.querySelector('header').classList.toggle('m-open', open); $('#menubtn').setAttribute('aria-expanded', String(open)); };
 $('#menubtn').onclick = () => setMenu(!document.querySelector('header').classList.contains('m-open'));
 document.querySelector('header').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id !== 'menubtn') setMenu(false); });
-// ---- Statusleiste: was ist noch nicht auf dem Server? ----
-const SYNC_NAMES = { wartungen:'Wartung', anlagen:'Anlage', kunden:'Kunde', auftraege:'Auftrag', notifications:'Mitteilung' };
-let syncError = '', syncRejected = [], syncOpen = false, syncSince = 0, syncFiles = [], syncBusy = false;
+// ---- Statuspunkt: was ist noch nicht auf dem Server? ----
+let syncError = '', syncFiles = [], syncOpen = false, syncSince = 0, syncBusy = false, syncRows = [], syncDrawn = '';
+const rejKey = () => KEY + '_rejected_' + (me ? me.u : '');
+const rejList = () => { try { return JSON.parse(localStorage.getItem(rejKey())) || []; } catch (e) { return []; } };
+const rejStore = l => { try { localStorage.setItem(rejKey(), JSON.stringify(l.slice(-20))); } catch (e) {} };
+// Ziel auf der Karte: Kunde, Anlage oder Auftrag
+function syncPlace(item, aid, kid) {
+  if (aid != null) { const a = (S.ibs || []).find(v => v.id === aid), o = a && byId(a.o); return o ? { text: o.n + ' · ' + (a.title || 'Auftrag'), o: o.id, aid } : { text: 'Auftrag' }; }
+  if (item != null) { const x = ALLI.find(v => v.id === item), o = x && byId(x.o); return o ? { text: o.n + ' · ' + (x.name || 'Anlage'), o: o.id, item } : { text: 'Anlage' }; }
+  const o = byId(kid); return o ? { text: o.n, o: o.id } : { text: 'Kunde' };
+}
+function syncTimes(e) {
+  const f = t => t ? new Date(t).toLocaleString('de-DE', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
+  const a = e.tw0 || e.d, out = [a ? f(a) + (e.tw1 ? ' – ' + f(e.tw1) : '') : '', e.h ? e.h + ' h' : ''];
+  if (e.tf0) out.push('Fahrt ' + f(e.tf0) + ' – ' + f(e.tf1));
+  if (e.note) out.push('Notiz: ' + e.note);
+  return out.filter(Boolean).join(' · ');
+}
+// Abgelehnte Buchung merken, damit man sie neu eingeben kann
+function syncReject(r, reason) {
+  const l = rejList().filter(x => x.id !== r.e.id);
+  l.push({ id: r.e.id, item: r.item, aid: r.aid, reason, info: syncTimes(r.e) });
+  rejStore(l);
+}
 function syncPendingList() {
   const list = [];
   try {
     if (localStorage.getItem(KEY + '_pending')) {
-      const h = hourDiff(), n = [...h.up].length + [...h.del].length;
-      if (n) list.push(n + ' × Stundenbuchung');
-      dataDiff().forEach((d, i) => { const c = d.up.length + [...d.del].length; if (c) list.push(c + ' × ' + (SYNC_NAMES[COLLS[i].table] || COLLS[i].table)); });
-      if (!list.length) list.push('Sonstige Änderungen');
+      const h = hourDiff();
+      h.up.forEach(([, r]) => { const p = syncPlace(r.item, r.aid); list.push(Object.assign(p, { text: 'Stunden · ' + p.text, info: syncTimes(r.e) })); });
+      [...h.del].forEach(() => list.push({ text: 'Gelöschte Stundenbuchung' }));
+      dataDiff().forEach((d, i) => {
+        const t = COLLS[i].table;
+        d.up.forEach(([id, a]) => list.push(t === 'auftraege' ? syncPlace(null, id) : t === 'anlagen' || t === 'wartungen' ? syncPlace(id) : t === 'kunden' ? syncPlace(null, null, id) : { text: 'Mitteilung' }));
+        [...d.del].forEach(() => list.push({ text: 'Gelöschter Eintrag' }));
+      });
+      if (!list.length) list.push({ text: 'Sonstige Änderungen' });
     }
   } catch (e) { console.warn(e); }
-  syncFiles.forEach(f => list.push('Datei: ' + f.name));
+  syncFiles.forEach((f, i) => list.push({ text: 'Datei · ' + f.name, file: i }));
   return list;
 }
+function syncElements() {
+  let dot = $('#syncdot');
+  if (dot) return [dot, $('#syncpanel')];
+  dot = document.createElement('button'); dot.type = 'button'; dot.id = 'syncdot'; dot.hidden = true;
+  dot.style.cssText = 'min-width:30px;height:30px;padding:0 6px;border-radius:15px;border:2px solid #fff;color:#fff;font:700 13px system-ui;cursor:pointer;flex:none';
+  $('#who').after(dot);
+  const p = document.createElement('div'); p.id = 'syncpanel'; p.hidden = true;
+  p.style.cssText = 'position:fixed;top:58px;right:8px;width:min(400px,calc(100% - 16px));max-height:60vh;overflow:auto;z-index:10003;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:13px system-ui';
+  document.body.appendChild(p);
+  dot.onclick = () => { syncOpen = !syncOpen; netBar(); };
+  p.addEventListener('click', async e => {
+    const ack = e.target.closest('[data-ack]');
+    if (ack) { rejStore(rejList().filter(x => String(x.id) !== ack.dataset.ack)); netBar(); return; }
+    if (e.target.closest('[data-retry]')) {
+      if (syncBusy) return;
+      syncBusy = true; syncError = ''; netBar();
+      try { await save(); await flushFiles(); } finally { syncBusy = false; netBar(); }
+      return;
+    }
+    const row = e.target.closest('[data-row]'), x = row && syncRows[+row.dataset.row];
+    if (!x) return;
+    if (x.file != null) {
+      const f = syncFiles[x.file]; if (!f) return;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.target = '_blank'; a.rel = 'noopener'; a.click();
+      return;
+    }
+    if (x.o == null) return;
+    syncOpen = false; netBar();
+    if (x.aid != null) focusIbsOrder(x.o, x.aid); else focus(x.o, x.item != null ? x.item : null, 'war');
+  });
+  return [dot, p];
+}
 async function netBar() {
-  let b = $('#netbar');
-  if (!b) {
-    b = document.createElement('div'); b.id = 'netbar'; b.hidden = true;
-    b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:64px;margin:auto;max-width:460px;max-height:45vh;overflow:auto;z-index:10003;color:#fff;border-radius:10px;padding:8px 12px;font:600 13px system-ui;text-align:center;cursor:pointer';
-    b.addEventListener('click', async e => {
-      if (e.target.closest('[data-sync="ok"]')) syncRejected = [];
-      else if (e.target.closest('[data-sync="retry"]')) {
-        if (syncBusy) return;
-        syncBusy = true; syncError = ''; netBar();
-        try { await save(); await flushFiles(); } finally { syncBusy = false; }
-      } else syncOpen = !syncOpen;
-      netBar();
-    });
-    document.body.appendChild(b);
-  }
-  if (!me || !(USE_SUPABASE && sb)) { b.hidden = true; syncError = ''; syncRejected = []; return; }
+  const [dot, p] = syncElements();
+  if (!me || !(USE_SUPABASE && sb)) { dot.hidden = p.hidden = true; syncOpen = false; syncError = ''; return; }
   try { syncFiles = await fileStore('readonly', q => q.getAll()); } catch (e) { syncFiles = []; }
-  const list = syncPendingList(), off = !navigator.onLine;
+  const list = syncPendingList(), rej = rejList(), off = !navigator.onLine;
   if (!list.length) { syncError = ''; syncSince = 0; }
   else if (!syncSince) syncSince = Date.now();
-  // Kurzes Speichern mit Netz nicht anzeigen
-  const waiting = list.length && Date.now() - syncSince > 4000;
-  const red = syncRejected.length || (syncError && !off);
-  b.hidden = !(off || red || waiting);
-  if (b.hidden) { syncOpen = false; return; }
-  b.style.background = red ? '#b3261e' : '#8a5a00';
-  const count = list.reduce((s, t) => s + (parseInt(t, 10) || 1), 0);
-  const head = red ? '🔴 Nicht alles wurde gespeichert' : off ? '🟡 Offline' + (count ? ' – ' + count + ' Änderung(en) warten auf Upload' : ' – Änderungen werden auf diesem Gerät gespeichert') : '🟡 ' + count + ' Änderung(en) noch nicht hochgeladen';
-  const btn = (key, text) => `<button type="button" data-sync="${key}" style="margin:6px 4px 0;padding:5px 12px;border:0;border-radius:6px;background:#fff;color:#000028;font-weight:700">${text}</button>`;
-  b.innerHTML = head + (syncOpen ? '<div style="font-weight:400;margin-top:6px">' + [...syncRejected, syncError, ...list].filter(Boolean).map(esc).join('<br>') + (off ? '<br>Chat und Dateien ansehen brauchen Netz.' : '') + '</div>' : ' ▾') +
-    '<div>' + (!off && list.length ? btn('retry', syncBusy ? 'Wird gesendet …' : 'Erneut versuchen') : '') + (syncRejected.length ? btn('ok', 'Verstanden') : '') + '</div>';
+  const red = rej.length || (syncError && !off);
+  // Kurzes Speichern mit Netz bleibt grün
+  const yellow = !red && (off || (list.length && Date.now() - syncSince > 4000));
+  dot.hidden = false;
+  dot.style.background = red ? '#d32f2f' : yellow ? '#c77700' : '#1e8e3e';
+  dot.textContent = red ? '!' : yellow ? String(list.length || '') : '';
+  dot.title = red ? 'Nicht alles wurde gespeichert' : yellow ? (off ? 'Offline' : 'Wird noch hochgeladen') : 'Alles gespeichert';
+  dot.setAttribute('aria-label', dot.title);
+  p.hidden = !syncOpen;
+  if (!syncOpen) return;
+  syncRows = list.concat(rej.map(r => { const t = syncPlace(r.item, r.aid); return Object.assign(t, { text: 'Abgelehnt · ' + t.text, info: r.info, reason: r.reason, ack: r.id }); }));
+  const html = '<b>' + esc(dot.title) + (off && !red ? ' – Änderungen bleiben auf diesem Gerät' : '') + '</b>' +
+    (syncError ? '<div style="color:#d32f2f;margin-top:4px">' + esc(syncError) + '</div>' : '') +
+    syncRows.map((x, i) => `<div data-row="${i}" style="margin-top:6px;padding:8px;border:1px solid var(--line);border-left:4px solid ${x.ack != null ? '#d32f2f' : '#c77700'};border-radius:8px;cursor:${x.o != null || x.file != null ? 'pointer' : 'default'}"><b>${esc(x.text)}</b>${x.o != null || x.file != null ? ' ›' : ''}${x.info ? '<div>' + esc(x.info) + '</div>' : ''}${x.reason ? '<div style="color:#d32f2f">' + esc(x.reason) + '</div><button type="button" class="btn xs" data-ack="' + esc(String(x.ack)) + '">Verstanden</button>' : ''}</div>`).join('') +
+    (list.length && !off ? `<button type="button" class="btn sm" data-retry style="margin-top:8px">${syncBusy ? 'Wird gesendet …' : 'Erneut versuchen'}</button>` : '');
+  if (html !== syncDrawn || !p.firstChild) { p.innerHTML = html; syncDrawn = html; }
 }
 // Fehlermeldungen der Synchronisation merken, damit sie nicht mit dem Hinweis verschwinden
 {
   const showToast = toast;
   toast = function (msg, ...rest) {
     const t = String(msg);
-    if (/^Nicht gespeichert|wurde inzwischen gelöscht/.test(t)) syncRejected.push(t);
+    if (/wurde inzwischen gelöscht|Buchung konnte nicht gelöscht/.test(t)) rejStore(rejList().concat({ id: Date.now(), reason: t, info: '' }));
     else if (/^(Sync-Fehler|Sync-Konflikt|Upload fehlgeschlagen)/.test(t)) syncError = t;
     return showToast.call(this, msg, ...rest);
   };
