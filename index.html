@@ -455,6 +455,7 @@ button.prio::before{content:'⚠ '}
 <div class="modebar" id="modebar"><button type="button" data-mode="war">Wartung/Störung</button><button type="button" data-mode="ibs">IBS</button></div>
 <nav class="tabs" aria-label="Bereiche"><button type="button" id="tWar">Suche</button><button type="button" id="tKun" hidden>Kunden</button><button type="button" id="tCus" class="on">Team</button><button type="button" id="tTeam" hidden>Team</button><button type="button" id="tHeu">Buchungen</button><button type="button" id="tChat">Chat</button></nav>
 <div id="techSubTabs" class="tech-subtabs" hidden></div>
+<button type="button" id="sammelbtn" class="btn danger" style="margin:6px 8px" hidden>⚠ Sammelstörung</button>
 <div id="searchbox"><input id="q" aria-label="Suchen" type="search" placeholder="Suchen: Kunde, Vertrag, EQ, Asset-Nr., Tech …" autocomplete="off"><button type="button" id="fltBtn" class="btn xs" hidden title="Kunden filtern (Art, Status, Team)">⏷ Filter</button><button type="button" id="leadAllBtn" class="btn xs" hidden title="Alle Teammitglieder auf der Karte anzeigen">Alle</button><button type="button" id="plAllBtn" class="btn xs" hidden title="Alle Teams voll sichtbar (sonst 30 %)">Alle sichtbar</button></div>
 <div id="filterPanel" hidden></div>
 <div id="list"></div>
@@ -1783,7 +1784,8 @@ function pinList() {
 }
 function drawPins() {
   pinLayer.clearLayers(); if (!placing && sel == null) return;
-  pinList().filter(p => placing || p.o.id === sel).forEach(p => {
+  // Beim geöffneten Kunden nur die Positionen des aktiven Tabs (Wartung oder Störung)
+  pinList().filter(p => placing || (p.o.id === sel && (mode !== 'war' || (p.kind === 'war') === (warDetailTab !== 'stoerung')))).forEach(p => {
     L.polyline([[p.o.la, p.o.lo], [p.pos.la, p.pos.lo]], { color: PIN_COL, weight: 1, opacity: .85, interactive: false }).addTo(pinLayer);
     const isSelPin = p.kind === 'ibs' && p.id === selIbsId && sel === p.o.id, onClick = () => p.kind === 'ibs' ? focusIbsOrder(p.o.id, p.id) : focus(p.o.id, p.id);
     if (isSelPin) L.marker([p.pos.la, p.pos.lo], { icon: L.divIcon({ className: '', html: `<div class="pin-sel-w" style="--c:${p.color}"><i class="pr"></i><i class="pd"></i></div>`, iconSize: [22, 22], iconAnchor: [11, 11] }), zIndexOffset: 1000 }).bindTooltip(esc(p.label), { direction: 'top', offset: [0, -8] }).on('click', onClick).addTo(pinLayer);
@@ -2371,8 +2373,40 @@ function renderSide() {
   const plBtn = $('#plAllBtn'); if (plBtn) { const isPL = !!(me && me.role === 'projektleiter' && !isApm()); plBtn.hidden = !isPL; plBtn.className = 'btn xs' + (plShowAll ? '' : ' off'); plBtn.textContent = plShowAll ? 'Alle sichtbar ✓' : 'Alle sichtbar'; }
   if ($('#q').value !== (tabSearch[qKey()] || '')) $('#q').value = tabSearch[qKey()] || '';
   renderFilterPanel();
+  // Sammelstörung nur anzeigen, wenn ein Störung-Tab geöffnet ist
+  { const st = mode === 'war' && ((tab === 'cus' && !!me && isTechRole(me.role) && techCusTab === 'stoerung') || (tab === 'kun' && kunSub === 'stoerung') || (sel != null && warDetailTab === 'stoerung')); $('#sammelbtn').hidden = !(me && st); }
   if (tab === 'chat') renderChatTab(q); else if (tab === 'heu') renderHeute(q); else if (tab === 'team') renderTeamPeople(q); else if (tab === 'cus') renderCusList(q); else if (tab === 'kun') renderKunden(q); else renderTree(q);
 }
+// ---- Sammelstörung: alle offenen Störungen, nach Team und Mitarbeiter ----
+function openSammel() {
+  if (!me) return;
+  let m = $('#sammelmodal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'sammelmodal'; m.className = 'ov'; document.body.appendChild(m);
+    m.addEventListener('click', e => {
+      if (e.target === m || e.target.closest('.x')) { m.hidden = true; return; }
+      const r = e.target.closest('[data-st]'); if (r) { m.hidden = true; focusIbsOrder(+r.dataset.o, +r.dataset.st); }
+    });
+  }
+  const open = (S.ibs || []).filter(a => kindOf(a) === 'stoerung' && !isIbsDoneStatus(a.status) && byId(a.o));
+  const byUser = new Map(), free = [];
+  open.forEach(a => {
+    const us = ibsMembers(a).filter(u => USERS[u]);
+    if (!us.length) free.push(a);
+    us.forEach(u => { if (!byUser.has(u)) byUser.set(u, []); byUser.get(u).push(a); });
+  });
+  const row = a => { const o = byId(a.o), st = IBS_ST[a.status || 'offen'] || IBS_ST.offen; return `<div class="tl-item" data-st="${a.id}" data-o="${o.id}" style="cursor:pointer;padding:8px;border-left:4px solid ${st[1]}"><span style="flex:1;min-width:0"><b>${esc(o.n)}</b><br>${esc(a.title || '')}</span><span class="tl-d">${esc(st[0])}</span></div>`; };
+  const group = (name, list) => `<details style="margin:4px 0"><summary style="cursor:pointer;padding:8px;border:1px solid var(--line);border-radius:8px"><b>${esc(name)}</b> <span class="pill-cnt">${list.length}</span></summary>${list.map(row).join('')}</details>`;
+  let html = free.length ? group('Nicht übernommen', free) : '', team = null;
+  Array.from(byUser.keys()).sort(compareUsersByTeamAndTitle).forEach(u => {
+    const t = teamName(USERS[u].team) || 'Ohne Team';
+    if (t !== team) { team = t; html += `<div class="dm-sec" style="margin:14px 2px 4px">${esc(t)}</div>`; }
+    html += group(USERS[u].name, byUser.get(u));
+  });
+  m.innerHTML = `<div class="lbox" style="width:min(560px,100%)"><button type="button" class="x">×</button><div class="brand" style="font-size:16px">⚠ Sammelstörung (${open.length})</div>${html || '<div class="hint">Keine offenen Störungen.</div>'}</div>`;
+  m.hidden = false;
+}
+$('#sammelbtn').onclick = openSammel;
 function timeChipsHTML(e) {
   const a = e.tw0 || e.d, [s0, s1] = entSpan(e), day = dayKey(a);
   const tm = t => ftime(t) + (dayKey(t) !== day ? ' <small>(' + new Date(t).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' }) + ')</small>' : '');
