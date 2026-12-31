@@ -161,7 +161,7 @@ header .sp{flex:1}.who{font-size:12px;color:var(--mut);font-weight:600}
 .lbl{background:rgba(255,255,255,.92);color:var(--ink);border:0;border-radius:5px;font-weight:600;font-size:12px;padding:1px 6px;box-shadow:0 1px 3px rgba(15,23,42,.28)}
 .lbl::before{display:none}.nolbl .lbl{display:none}.hiderlbl .reg-lbl{display:none}
 .reg-lbl{background:rgba(255,255,255,.55)!important;border:0!important;box-shadow:none!important;font-size:11.5px!important;padding:0 4px!important;letter-spacing:.5px;font-weight:800;white-space:nowrap;opacity:.85;pointer-events:none}
-#ctl{position:absolute;right:10px;bottom:34px;display:flex;flex-direction:column;gap:4px;z-index:5}
+#ctl{position:absolute;right:10px;bottom:34px;display:flex;align-items:center;flex-direction:column;gap:4px;z-index:5}
 #ctl button{width:32px;height:32px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:15px}
 .map-theme-btn{position:absolute;right:10px;top:10px;z-index:5;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .map-theme-btn:hover{background:var(--soft)}
@@ -5325,13 +5325,13 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
 (() => {
   const fab = document.createElement('button');
   fab.type = 'button'; fab.id = 'supbtn'; fab.hidden = true; fab.title = 'Support kontaktieren'; fab.setAttribute('aria-label', 'Support kontaktieren');
-  fab.style.cssText = 'position:fixed;right:16px;bottom:calc(34px + env(safe-area-inset-bottom,0px));z-index:15;width:56px;height:56px;border-radius:50%;border:2px solid #00ffb9;padding:0;display:grid;place-items:center;cursor:pointer;color:#fff;background:linear-gradient(135deg,#009999,#000028);box-shadow:0 6px 18px rgba(0,0,40,.35)';
-  fab.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8h8M8 12h5"/></svg><span style="position:absolute;top:-6px;right:-6px;min-width:22px;padding:2px 6px;border-radius:11px;background:#00ffb9;color:#000028;font:700 12px system-ui" hidden></span>';
-  document.body.appendChild(fab);
+  fab.style.cssText = 'position:relative;margin-bottom:6px;width:46px;height:46px;border-radius:50%;border:2px solid #00ffb9;padding:0;display:grid;place-items:center;cursor:pointer;color:#fff;background:linear-gradient(135deg,#009999,#000028);box-shadow:0 6px 18px rgba(0,0,40,.35)';
+  fab.innerHTML = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8h8M8 12h5"/></svg><span style="position:absolute;top:-6px;right:-6px;min-width:22px;padding:2px 6px;border-radius:11px;background:#00ffb9;color:#000028;font:700 12px system-ui" hidden></span>';
+  document.getElementById('ctl').prepend(fab);
   const m = document.createElement('div'); m.className = 'ov'; m.id = 'supmodal'; m.hidden = true;
   m.innerHTML = `<div class="lbox" style="width:min(520px,100%)"><button type="button" class="x">×</button><div class="brand" style="font-size:16px">💬 Support kontaktieren</div>
     <input id="suptitle" maxlength="120" placeholder="Titel" style="width:100%;margin-top:12px;padding:8px">
-    <textarea id="supmsg" maxlength="4000" rows="5" placeholder="Was funktioniert nicht oder was fehlt?" style="width:100%;margin-top:8px;padding:8px"></textarea>
+    <textarea id="supmsg" maxlength="4000" rows="5" placeholder="Deine Frage, Idee oder Problemmeldung …" style="width:100%;margin-top:8px;padding:8px"></textarea>
     <div id="superr" class="hint" style="color:#b3261e"></div>
     <div class="btns"><button type="button" class="btn" id="supsend">Senden</button></div>
     <div id="supok" hidden style="margin-top:12px;padding:14px;border-radius:10px;border-left:5px solid #009999;background:rgba(0,153,153,.12)"><b>✓ Vielen Dank für deine Nachricht!</b><div style="margin-top:4px">Deine Meldung wurde gesendet. Falls wir Rückfragen haben, melden wir uns bei dir.</div></div>
