@@ -3862,7 +3862,12 @@ function syncElements() {
   const p = document.createElement('div'); p.id = 'syncpanel'; p.hidden = true;
   p.style.cssText = 'position:fixed;top:58px;right:8px;width:min(400px,calc(100% - 16px));max-height:60vh;overflow:auto;z-index:10003;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);font:13px system-ui';
   document.body.appendChild(p);
-  dot.onclick = () => { syncOpen = !syncOpen; netBar(); };
+  let closeTimer = 0;
+  dot.onclick = () => {
+    syncOpen = !syncOpen; netBar(); clearTimeout(closeTimer);
+    // Ist alles gespeichert, schließt sich das Fenster nach 10 Sekunden von selbst
+    if (syncOpen) closeTimer = setTimeout(() => { if (!syncRows.length && !syncError && navigator.onLine) { syncOpen = false; netBar(); } }, 10000);
+  };
   p.addEventListener('click', async e => {
     const ack = e.target.closest('[data-ack]');
     if (ack) { rejStore(rejList().filter(x => String(x.id) !== ack.dataset.ack)); netBar(); return; }
