@@ -3811,11 +3811,66 @@ forceTimeoutLogout = async () => { await beforeLogout(false); await timeoutLogou
 const setMenu = open => { document.querySelector('header').classList.toggle('m-open', open); $('#menubtn').setAttribute('aria-expanded', String(open)); };
 $('#menubtn').onclick = () => setMenu(!document.querySelector('header').classList.contains('m-open'));
 document.querySelector('header').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id !== 'menubtn') setMenu(false); });
-function netBar() {
-  let b = $('#netbar');
-  if (!b) { b = document.createElement('div'); b.id = 'netbar'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:64px;margin:auto;max-width:460px;z-index:10003;background:#7c2d12;color:#fff;border-radius:10px;padding:8px 12px;font:600 13px system-ui;text-align:center;pointer-events:none'; b.textContent = 'Offline – Stunden werden auf diesem Gerät gespeichert und später übertragen. Chat und Dateien brauchen Netz.'; document.body.appendChild(b); }
-  b.hidden = navigator.onLine;
+// ---- Statusleiste: was ist noch nicht auf dem Server? ----
+const SYNC_NAMES = { wartungen:'Wartung', anlagen:'Anlage', kunden:'Kunde', auftraege:'Auftrag', notifications:'Mitteilung' };
+let syncError = '', syncRejected = [], syncOpen = false, syncSince = 0, syncFiles = [], syncBusy = false;
+function syncPendingList() {
+  const list = [];
+  try {
+    if (localStorage.getItem(KEY + '_pending')) {
+      const h = hourDiff(), n = [...h.up].length + [...h.del].length;
+      if (n) list.push(n + ' × Stundenbuchung');
+      dataDiff().forEach((d, i) => { const c = d.up.length + [...d.del].length; if (c) list.push(c + ' × ' + (SYNC_NAMES[COLLS[i].table] || COLLS[i].table)); });
+      if (!list.length) list.push('Sonstige Änderungen');
+    }
+  } catch (e) { console.warn(e); }
+  syncFiles.forEach(f => list.push('Datei: ' + f.name));
+  return list;
 }
+async function netBar() {
+  let b = $('#netbar');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'netbar'; b.hidden = true;
+    b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:64px;margin:auto;max-width:460px;max-height:45vh;overflow:auto;z-index:10003;color:#fff;border-radius:10px;padding:8px 12px;font:600 13px system-ui;text-align:center;cursor:pointer';
+    b.addEventListener('click', async e => {
+      if (e.target.closest('[data-sync="ok"]')) syncRejected = [];
+      else if (e.target.closest('[data-sync="retry"]')) {
+        if (syncBusy) return;
+        syncBusy = true; syncError = ''; netBar();
+        try { await save(); await flushFiles(); } finally { syncBusy = false; }
+      } else syncOpen = !syncOpen;
+      netBar();
+    });
+    document.body.appendChild(b);
+  }
+  if (!me || !(USE_SUPABASE && sb)) { b.hidden = true; syncError = ''; syncRejected = []; return; }
+  try { syncFiles = await fileStore('readonly', q => q.getAll()); } catch (e) { syncFiles = []; }
+  const list = syncPendingList(), off = !navigator.onLine;
+  if (!list.length) { syncError = ''; syncSince = 0; }
+  else if (!syncSince) syncSince = Date.now();
+  // Kurzes Speichern mit Netz nicht anzeigen
+  const waiting = list.length && Date.now() - syncSince > 4000;
+  const red = syncRejected.length || (syncError && !off);
+  b.hidden = !(off || red || waiting);
+  if (b.hidden) { syncOpen = false; return; }
+  b.style.background = red ? '#b3261e' : '#8a5a00';
+  const count = list.reduce((s, t) => s + (parseInt(t, 10) || 1), 0);
+  const head = red ? '🔴 Nicht alles wurde gespeichert' : off ? '🟡 Offline' + (count ? ' – ' + count + ' Änderung(en) warten auf Upload' : ' – Änderungen werden auf diesem Gerät gespeichert') : '🟡 ' + count + ' Änderung(en) noch nicht hochgeladen';
+  const btn = (key, text) => `<button type="button" data-sync="${key}" style="margin:6px 4px 0;padding:5px 12px;border:0;border-radius:6px;background:#fff;color:#000028;font-weight:700">${text}</button>`;
+  b.innerHTML = head + (syncOpen ? '<div style="font-weight:400;margin-top:6px">' + [...syncRejected, syncError, ...list].filter(Boolean).map(esc).join('<br>') + (off ? '<br>Chat und Dateien ansehen brauchen Netz.' : '') + '</div>' : ' ▾') +
+    '<div>' + (!off && list.length ? btn('retry', syncBusy ? 'Wird gesendet …' : 'Erneut versuchen') : '') + (syncRejected.length ? btn('ok', 'Verstanden') : '') + '</div>';
+}
+// Fehlermeldungen der Synchronisation merken, damit sie nicht mit dem Hinweis verschwinden
+{
+  const showToast = toast;
+  toast = function (msg, ...rest) {
+    const t = String(msg);
+    if (/^Nicht gespeichert|wurde inzwischen gelöscht/.test(t)) syncRejected.push(t);
+    else if (/^(Sync-Fehler|Sync-Konflikt|Upload fehlgeschlagen)/.test(t)) syncError = t;
+    return showToast.call(this, msg, ...rest);
+  };
+}
+setInterval(netBar, 3000);
 window.addEventListener('offline', netBar);
 window.addEventListener('online', async () => { netBar(); if (!me || !sb) return; try { await loadProfilesFromSupabase(); await loadAppStateFromSupabase(); setupRealtime(me.u); syncObj(); refresh(); } catch (e) { console.warn(e); } });
 setTimeout(netBar, 0);
