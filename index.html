@@ -1183,7 +1183,9 @@ document.addEventListener('visibilitychange', async () => {
   if (document.hidden) { _hiddenAt = Date.now(); return; }
   if (!_hiddenAt || Date.now() - _hiddenAt < 30000 || !me || !sb || !navigator.onLine) return;
   _hiddenAt = 0;
-  try { await loadAppStateFromSupabase(); syncObj(); refresh(); } catch (e) { console.warn(e); }
+  const reload = async () => { try { await sb.auth.getSession(); await loadProfilesFromSupabase(); if (me && USERS[me.u]) me = Object.assign({}, USERS[me.u], { u: me.u }); await loadAppStateFromSupabase(); syncObj(); refresh(); } catch (e) { console.warn(e); } };
+  await reload(); setupRealtime(me.u);
+  setTimeout(() => { if (me && !document.hidden) reload(); }, 4000); // zweiter Versuch, falls das Netz beim Aufwachen noch nicht bereit war
 });
 async function syncToSupabase() {
   if (!(await syncData()) || !(await syncHours())) return false;
