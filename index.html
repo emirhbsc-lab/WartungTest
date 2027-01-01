@@ -315,7 +315,8 @@ header .btn.ghost:hover{background:#2f4864}
 header .btn.ghost{background-color:#24384f}
 #mapwrap:not(.map-dark) .leaflet-tile-pane{filter:saturate(.7) brightness(calc(.9 * var(--mapb,1)))}
 #mapwrap.map-dark .leaflet-tile-pane{filter:brightness(var(--mapb,1))}
-.map-bright{position:absolute;right:10px;top:46px;z-index:5;width:104px;margin:0;accent-color:#008a91;cursor:pointer}
+.map-bright{position:absolute;right:46px;top:51px;z-index:5;width:110px;margin:0;accent-color:#008a91;cursor:pointer}.map-bright[hidden]{display:none}
+.map-bright-btn{position:absolute;right:10px;top:46px;z-index:5;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);opacity:.7;cursor:pointer}
 #detail,.lbox,#docdrawer{box-shadow:0 10px 34px rgba(12,28,44,.35)}
 .acc-item.st-normal[class*="due-"]{opacity:1}
 .acc-item.due-over{border-left-color:#dc2626!important}.acc-item.due-urg{border-left-color:#ea580c!important}.acc-item.due-soon{border-left-color:#ca8a04!important}
@@ -481,7 +482,8 @@ try { if (Object.keys(localStorage).some(k => /auth-token|_offline$/.test(k))) {
 <div id="mapwrap">
 <div id="map"><div id="lmap"></div></div>
 <button type="button" id="mapthemebtn" data-act="maptheme" class="map-theme-btn" title="Karte: Dunkel / Hell wechseln">☾ Dunkel</button>
-<input type="range" id="mapbright" class="map-bright" min="30" max="115" step="5" value="100" aria-label="Helligkeit der Karte" title="Helligkeit der Karte">
+<button type="button" id="mapbrightbtn" class="map-bright-btn" aria-label="Helligkeit der Karte" title="Helligkeit der Karte">☀</button>
+<input type="range" hidden id="mapbright" class="map-bright" min="30" max="115" step="5" value="100" aria-label="Helligkeit der Karte" title="Helligkeit der Karte">
 <div id="detail" hidden></div>
 <div id="legendWrap"><button id="legendBtn" type="button" title="Legende (Farben der Karte)" aria-label="Legende">ⓘ</button><div id="legend"></div></div>
 <div id="placebar" class="placebar" hidden><span id="placetxt"></span><button type="button" class="btn sm" id="placecancel">Abbrechen (Esc)</button></div>
@@ -5697,7 +5699,10 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
   const r = document.getElementById('mapbright'), set = v => document.getElementById('mapwrap').style.setProperty('--mapb', v / 100);
   try { const v = +localStorage.getItem('mapBright'); if (v) r.value = v; } catch (e) {}
   set(r.value);
-  r.addEventListener('input', () => { set(r.value); try { localStorage.setItem('mapBright', r.value); } catch (e) {} });
+  let timer;
+  const later = () => { clearTimeout(timer); timer = setTimeout(() => { r.hidden = true; }, 5000); };
+  document.getElementById('mapbrightbtn').addEventListener('click', () => { r.hidden = !r.hidden; if (!r.hidden) later(); });
+  r.addEventListener('input', () => { later(); set(r.value); try { localStorage.setItem('mapBright', r.value); } catch (e) {} });
 })();
 </script>
 </body></html>
