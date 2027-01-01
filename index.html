@@ -366,6 +366,14 @@ button.prio::before{content:'⚠ '}
 }
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+/* Tablet: Kopfzeile in einer Reihe */
+@media (min-width:701px) and (max-width:1366px){
+  header{flex-wrap:nowrap;gap:5px;padding-left:8px;padding-right:8px}
+  header .btn{flex:none;white-space:nowrap;padding-left:8px;padding-right:8px}
+  header .slogo{flex:none;zoom:.82}
+  header .who{min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (min-width:701px) and (max-width:1024px){header .slogo span{display:none}}
 </style>
 </head>
 <body>
