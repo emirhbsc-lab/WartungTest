@@ -4023,7 +4023,7 @@ const canEditCusObj = o => { if (!me || !o) return false; if (me.role === 'lead'
 const isIbsManager = u => !!u && (u.role === 'admin' || u.role === 'projektleiter' || u.role === 'bauleiter' || u.role === 'lead');
 const canIbsCreate = () => isIbsManager(me);
 const canIbsManagePeople = a => { if (me && (me.role === 'projektleiter' || me.role === 'lead') && a && !canEditCusObj(byId(a.o))) return false; return isIbsManager(me) || (!!me && !!a && a.by === me.u); };
-// Inbetriebsetzer darf auf seinen eigenen offenen IBS-Aufträgen Kollegen dazuholen (nur hinzufügen)
+// Inbetriebsetzer darf auf seinen eigenen offenen IBS-Aufträgen die Mitarbeiter ändern (sich selbst nicht entfernen)
 const canIbsAddHelper = a => !!me && me.role === 'inbetriebsetzer' && !!a && kindOf(a) === 'ibs' && !isIbsDoneStatus(a.status) && isOnIbs(a, me.u);
 const curKind = () => mode === 'ibs' ? 'ibs' : 'stoerung';
 
@@ -4147,7 +4147,7 @@ ${isOpen ? `${timeLine}${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.
 ${memChips}${eqLine}${(!isSt && (a.bevoll || a.projekt || a.aussteller)) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
 <div style="margin-top:6px"><button type="button" class="btn ghost sm" data-docs="${a.id}">📁 Dateien (${docsOf(a).length})</button></div>
 ${hoursHtml}${wipHTML}
-<div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button>${(!isSt && (canMgr || isAssigned)) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}${canIbsAddHelper(a) ? `<button class="btn sm ghost" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}">👥 Mitarbeiter hinzufügen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button>${(canMgr || isAssigned) ? `<button class="btn sm ghost" data-act="pinset" data-k="ibs" data-id="${a.id}" title="${isSt ? 'Störung auf der Karte platzieren' : 'Auftrag auf der Karte platzieren'}">📍 ${a.pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${a.pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="ibs" data-id="${a.id}" title="Position entfernen">✕</button>` : ''}` : ''}${acts}</div>${(statusSel || canDel) ? `<div style="display:flex;gap:6px;margin-top:7px;align-items:center;justify-content:space-between">${statusSel || '<span></span>'}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div>` : ''}` : ''}</div>`;
+<div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button>${(!isSt && (canMgr || isAssigned)) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button>${(canMgr || isAssigned) ? `<button class="btn sm ghost" data-act="pinset" data-k="ibs" data-id="${a.id}" title="${isSt ? 'Störung auf der Karte platzieren' : 'Auftrag auf der Karte platzieren'}">📍 ${a.pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${a.pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="ibs" data-id="${a.id}" title="Position entfernen">✕</button>` : ''}` : ''}${acts}</div>${(statusSel || canDel) ? `<div style="display:flex;gap:6px;margin-top:7px;align-items:center;justify-content:space-between">${statusSel || '<span></span>'}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div>` : ''}` : ''}</div>`;
   }).join('');
 }
 function ibsNotify(a, txt) { const o = byId(a.o); if (!o) return; const isSt = kindOf(a) === 'stoerung'; ibsAllParticipants(a).forEach(to => { if (to && (!me || to !== me.u)) pushNotif(to, isSt ? 'stoerung_upd' : 'ibs_upd', o.id, null, isSt ? 'Störung' : 'IBS-Auftrag', `${o.n} · ${a.title} · ${txt}`, a.id); }); }
@@ -4526,6 +4526,7 @@ function openIbsModal(oid, aid = null, forceKind = null) {
   ['#ibsbevoll', '#ibsprojekt', '#ibsaussteller'].forEach(id => { $(id).readOnly = !editable; });
   $('#ibsinfo').value = a ? (a.info || '') : ''; $('#ibskom').value = a ? (a.kommentar || '') : '';
   renderIbsCat((a && a.cat) || '', editable); $('#ibsnr').readOnly = !editable; $('#ibseq').readOnly = !editable; $('#ibssttime').readOnly = !editable; $('#ibsterm').readOnly = !editable; $('#ibstermend').readOnly = !editable; $('#ibssoll').readOnly = !editable; $('#ibstitle').readOnly = !editable; $('#ibsinfo').readOnly = !editable; $('#ibskom').readOnly = !canKom;
+  if (canIbsAddHelper(a)) ['#ibstitle', '#ibseq', '#ibsbevoll', '#ibsprojekt', '#ibsaussteller'].forEach(id => { $(id).readOnly = false; });
   $('#ibseshareadd').hidden = !editable; $('#ibsmemberadd').hidden = !(editable || canIbsAddHelper(a)); $('#ibsfilewrap').hidden = !editable || ibsKind === 'stoerung';
   ibsFileRemove = false; renderIbsFileCur(a, editable);
   const links = a ? ibsEshareLinks(a) : [];
@@ -4534,7 +4535,7 @@ function openIbsModal(oid, aid = null, forceKind = null) {
   else { $('#ibsesharelist').hidden = false; $('#ibsesharelinks').hidden = true; if (links.length) links.forEach(lk => addIbsEshareRow(lk, false, true)); else addIbsEshareRow('', false, true); }
   const defaultPl = (!a && ibsKind === 'ibs') ? ((o && o.pl && USERS[o.pl] && !USERS[o.pl].hidden && USERS[o.pl].role !== 'admin') ? o.pl : (me && me.role !== 'admin' && !USERS[me.u].hidden ? me.u : '')) : '';
   const mems = a ? ibsMembers(a).filter(u => !isGhost(u)) : (defaultPl ? [defaultPl] : []);
-  if (mems.length) mems.forEach(u => addIbsMemberRow(u, false, editable)); else addIbsMemberRow('', false, editable);
+  if (mems.length) mems.forEach(u => addIbsMemberRow(u, false, editable || (canIbsAddHelper(a) && u !== me.u))); else addIbsMemberRow('', false, editable || canIbsAddHelper(a));
   $('#ibsmemberlist').hidden = !(editable || canIbsAddHelper(a)); $('#ibssave').hidden = !(editable || canKom);
   $('#ibssave').textContent = !a ? (ibsKind === 'stoerung' ? (isNew ? 'Kunde & Störung anlegen' : 'Störung anlegen & Mitarbeiter informieren') : (isNew ? 'Kunde & Auftrag anlegen' : 'Auftrag anlegen & Mitarbeiter informieren')) : (editable ? 'Änderungen speichern' : 'Kommentar speichern');
   $('#ibscancel').textContent = (editable || canKom) ? 'Abbrechen' : 'Schließen';
@@ -4573,9 +4574,18 @@ $('#ibssave').onclick = async () => {
   if (!editable && !canKom) return;
   if (existing && !editable && canKom) {
     existing.kommentar = $('#ibskom').value.trim();
-    const had = ibsMembers(existing), added = canIbsAddHelper(existing) ? Array.from(new Set(Array.from($('#ibsmemberlist').querySelectorAll('.ibs-member-sel')).map(s => s.value).filter(u => u && !had.includes(u)))) : [];
-    if (added.length) { existing.members = Array.from(new Set((existing.members || []).concat(had, added))); added.forEach(u => pushNotif(u, 'new_ibs', o.id, null, 'Neuer IBS-Auftrag', `${o.n} · ${existing.title}`, existing.id)); }
-    ibsNotify(existing, added.length ? 'Mitarbeiter hinzugefügt' : 'Kommentar aktualisiert'); ibsEditId = null; save(); $('#ibsmodal').hidden = true; refresh(); toast(added.length ? 'Mitarbeiter hinzugefügt.' : 'Kommentar gespeichert.', true); return; }
+    const had = ibsMembers(existing); let changed = false;
+    if (canIbsAddHelper(existing)) {
+      const title = $('#ibstitle').value.trim();
+      if (!title) { er.textContent = 'Bitte eine Bezeichnung eingeben.'; return; }
+      Object.assign(existing, { title, eq: $('#ibseq').value.trim(), bevoll: $('#ibsbevoll').value.trim(), projekt: $('#ibsprojekt').value.trim(), aussteller: $('#ibsaussteller').value.trim() });
+      const sel = Array.from($('#ibsmemberlist').querySelectorAll('.ibs-member-sel')).map(s => s.value).filter(Boolean);
+      const next = Array.from(new Set(sel.concat(had.filter(u => isGhost(u) || u === me.u))));
+      const added = next.filter(u => !had.includes(u));
+      changed = added.length > 0 || had.some(u => !next.includes(u));
+      if (changed) { existing.members = next; existing.tech = next[0] || ''; added.forEach(u => pushNotif(u, 'new_ibs', o.id, null, 'Neuer IBS-Auftrag', `${o.n} · ${existing.title}`, existing.id)); }
+    }
+    ibsNotify(existing, changed ? 'Mitarbeiter geändert' : canIbsAddHelper(existing) ? 'Auftrag aktualisiert' : 'Kommentar aktualisiert'); ibsEditId = null; save(); $('#ibsmodal').hidden = true; refresh(); toast(canIbsAddHelper(existing) ? 'Auftrag gespeichert.' : 'Kommentar gespeichert.', true); return; }
   const isSt = ibsKind === 'stoerung', title = $('#ibstitle').value.trim(), eq = $('#ibseq').value.trim(), tS = $('#ibsterm').value, tEndS = $('#ibstermend').value, f = $('#ibsfile').files[0];
   const soll = isSt ? 0 : Math.max(0, parseFloat($('#ibssoll').value) || 0);
   const stTs = isSt ? tv('#ibssttime') : 0;
