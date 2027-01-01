@@ -4125,8 +4125,15 @@ function ibsActions(a) {
   if (isIbsDoneStatus(st) && isPL) r.push(['offen', 'Wieder öffnen']);
   return r;
 }
+// IBS abschließen (Erledigt/Abgebrochen) und wieder öffnen: nur Admin, Projektleiter, Bauleiter, Lead und Vertretung
+const canIbsClose = a => !!me && ((isIbsManager(me) && canEditCusObj(byId(a.o))) || isDeputyIbs(a));
 function ibsAllowedStatusKeys(a) {
-  if ((isIbsManager(me) && canEditCusObj(byId(a.o))) || (me && (isOnIbs(a, me.u) || isDeputyIbs(a)))) return kindOf(a) === 'stoerung' ? ['offen', 'bearb', 'erledigt', 'abgebr'] : IBS_ST_KEYS.filter(k => k !== 'ibs' || a.status === 'ibs' || ibsMembers(a).includes(me.u));
+  if ((isIbsManager(me) && canEditCusObj(byId(a.o))) || (me && (isOnIbs(a, me.u) || isDeputyIbs(a)))) {
+    if (kindOf(a) === 'stoerung') return ['offen', 'bearb', 'erledigt', 'abgebr'];
+    const close = canIbsClose(a);
+    if (!close && isIbsDoneStatus(a.status)) return [a.status]; // gesperrt: nur Anzeige
+    return IBS_ST_KEYS.filter(k => (close || !isIbsDoneStatus(k)) && (k !== 'ibs' || a.status === 'ibs' || ibsMembers(a).includes(me.u)));
+  }
   return [];
 }
 function visibleIbsHistEvents(o, forceKind = null) {
@@ -4238,6 +4245,7 @@ ${hoursHtml}${wipHTML}
 function ibsNotify(a, txt) { const o = byId(a.o); if (!o) return; const isSt = kindOf(a) === 'stoerung'; ibsAllParticipants(a).forEach(to => { if (to && (!me || to !== me.u)) pushNotif(to, isSt ? 'stoerung_upd' : 'ibs_upd', o.id, null, isSt ? 'Störung' : 'IBS-Auftrag', `${o.n} · ${a.title} · ${txt}`, a.id); }); }
 function ibsSetStatus(a, k) {
   if ((a.status || 'offen') === k) return;
+  if (kindOf(a) !== 'stoerung' && (isIbsDoneStatus(k) || isIbsDoneStatus(a.status)) && !canIbsClose(a)) { toast('Nur Projektleiter, Bauleiter, Lead oder Admin.'); refresh(); return; }
   if (k === 'abnahme') { openIbsBack(a.id); return; }
   if (!confirm('Status von „' + a.title + '“ wirklich auf „' + (IBS_ST[k] || ['Offen'])[0] + '“ ändern?')) { renderDetail(); return; }
   const reopen = kindOf(a) === 'stoerung' && isIbsDoneStatus(a.status) && !isIbsDoneStatus(k);
@@ -5720,13 +5728,13 @@ document.addEventListener('click', e => {
   $$('#calmodal [data-stab]').forEach(x => x.classList.toggle('on', x.dataset.stab === t));
 });
 
-// Ohne Internet: Kunden, Verträge, Anlagen und Zuweisungen sind gesperrt. Stunden, Wartung, Störung, Stundenzettel bleiben möglich.
+// Ohne Internet: Kunden, Verträge, Anlagen, Zuweisungen und IBS-Aufträge sind gesperrt. Stunden, Wartung, Störung, IBS-Stunden, Stundenzettel bleiben möglich.
 function offlineLocked() {
   if (!USE_SUPABASE || navigator.onLine) return false;
   toast('Keine Verbindung, Änderung nicht möglich.'); return true;
 }
 (() => {
-  const sel = '#newcusbtn, #csave, #cdel, #ctsave, [data-act="setcusteam"], [data-act="setcustech"], [data-act="settech"], [data-act="pinset"][data-k="cus"], [data-act="cusreset"]';
+  const sel = '#newcusbtn, #csave, #cdel, #ctsave, [data-act="setcusteam"], [data-act="setcustech"], [data-act="settech"], [data-act="pinset"][data-k="cus"], [data-act="cusreset"], #ibssave, [data-act="ibsnew"], [data-act="ibsdel"]';
   const guard = e => {
     const el = e.target.closest && e.target.closest(sel);
     if (!el || (e.type === 'click' && el.tagName === 'SELECT') || !offlineLocked()) return;
