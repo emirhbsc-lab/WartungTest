@@ -316,6 +316,9 @@ header .btn.ghost{background-color:#24384f}
 #mapwrap:not(.map-dark) .leaflet-tile-pane{filter:saturate(.7) brightness(calc(.9 * var(--mapb,1)))}
 #mapwrap.map-dark .leaflet-tile-pane{filter:brightness(var(--mapb,1))}
 .map-bright{position:absolute;right:46px;top:51px;z-index:5;width:110px;margin:0;accent-color:#008a91;cursor:pointer}.map-bright[hidden]{display:none}
+.stbox{width:min(620px,100%)!important;height:86vh;max-height:86vh;overflow:auto}
+.st-tabs{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}.st-tabs button{flex:1;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 6px;font-weight:700;font-size:13px;cursor:pointer}.st-tabs button.on{background:var(--petrol);border-color:var(--petrol);color:#fff}
+@media (max-width:700px){.stbox{height:100%;max-height:100%;border-radius:0}}
 .map-bright-btn{position:absolute;right:10px;top:46px;z-index:5;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);opacity:.7;cursor:pointer}
 #detail,.lbox,#docdrawer{box-shadow:0 10px 34px rgba(12,28,44,.35)}
 .acc-item.st-normal[class*="due-"]{opacity:1}
@@ -464,7 +467,7 @@ try { if (Object.keys(localStorage).some(k => /auth-token|_offline$/.test(k))) {
 <button type="button" class="btn sm" id="newcusbtn" hidden>+ Neuer Kunde</button>
 <button type="button" class="btn ghost sm" id="usersbtn" hidden>Benutzer</button>
 <button type="button" class="btn ghost sm" id="calbtn" title="Mein Profil &amp; Kalender" hidden>⚙</button>
-<button type="button" class="btn ghost sm" id="settingsbtn" hidden>Einstellungen</button>
+<button type="button" class="btn ghost sm" id="settingsbtn" hidden>⚙ Einstellungen</button>
 <button type="button" class="btn ghost sm" id="syncbtn" hidden title="Daten neu laden">↻ Sync</button>
 
 <button type="button" class="btn ghost sm" id="out">Abmelden</button>
@@ -498,7 +501,7 @@ try { if (Object.keys(localStorage).some(k => /auth-token|_offline$/.test(k))) {
 <div id="notifbody"></div>
 </div></div>
 
-<div id="calmodal" class="ov" hidden><div class="lbox" style="width:min(460px,100%)"><button type="button" class="x" id="calx">×</button><div class="brand" style="font-size:16px">Mein Profil &amp; Kalender</div><div class="cust-info" style="margin:8px 0 10px"><div class="kv"><span>E-Mail:</span> <b id="mpmail"></b></div><div class="kv"><span>Team:</span> <b id="mpteam"></b></div><div class="kv"><span>GID:</span> <b id="mpgid"></b></div><div class="mp-row"><span style="color:var(--mut)">Telefon:</span><input id="mptel" aria-label="Telefonnummer" type="tel" placeholder="+49 …"><button type="button" class="btn ghost xs" id="mptelsave">Speichern</button></div></div><div id="calbody" style="margin-top:8px"></div></div></div>
+<div id="calmodal" class="ov" hidden><div class="lbox stbox"><button type="button" class="x" id="calx">×</button><div class="brand" style="font-size:16px;margin-bottom:6px">Einstellungen</div><div class="st-tabs"><button type="button" data-stab="dep">Vertretung &amp; Abwesenheit</button><button type="button" data-stab="cal" class="on">Kalender</button><button type="button" data-stab="pro">Profil</button></div><div id="mpbox" hidden class="cust-info" style="margin:8px 0 10px"><div class="kv"><span>E-Mail:</span> <b id="mpmail"></b></div><div class="kv"><span>Team:</span> <b id="mpteam"></b></div><div class="kv"><span>GID:</span> <b id="mpgid"></b></div><div class="mp-row"><span style="color:var(--mut)">Telefon:</span><input id="mptel" aria-label="Telefonnummer" type="tel" placeholder="+49 …"><button type="button" class="btn ghost xs" id="mptelsave">Speichern</button></div></div><div id="calbody" style="margin-top:8px"></div></div></div>
 
 <div id="usersmodal" class="ov" hidden><div class="lbox ubox">
 <button type="button" class="x" id="uxclose">×</button>
@@ -661,8 +664,8 @@ try { if (Object.keys(localStorage).some(k => /auth-token|_offline$/.test(k))) {
 <div id="aktemodal" class="ov" hidden><div class="lbox" style="width:min(800px,100%)"><button type="button" class="x" id="aktex">×</button><div id="aktebody"></div></div></div>
 <div id="wdetailmodal" class="ov" hidden><div class="lbox wdbox"><button type="button" class="x" id="wdclose">×</button><div id="wdbody"></div></div></div>
 
-<div id="depmodal" class="ov" hidden><div class="lbox settings-box">
-<div class="brand" style="font-size:16px;margin-bottom:6px">Einstellungen</div><div class="hint" id="depinfo" style="border:0;margin:0 0 6px;padding:0"></div>
+<div id="depmodal" class="ov" hidden><div class="lbox settings-box stbox">
+<div class="brand" style="font-size:16px;margin-bottom:6px">Einstellungen</div><div class="st-tabs"><button type="button" data-stab="dep" class="on">Vertretung &amp; Abwesenheit</button><button type="button" data-stab="cal">Kalender</button><button type="button" data-stab="pro">Profil</button></div><div class="hint" id="depinfo" style="border:0;margin:0 0 6px;padding:0"></div>
 <div id="depCurrent" style="font-size:12px;font-weight:600;color:var(--acc);margin-bottom:10px"></div>
 <div id="absBox" style="margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)">
 <div class="rep-sec-t">Abwesenheit</div>
@@ -2661,7 +2664,7 @@ function enterAppWithUser(userObj) {
   startSessionWatch(userObj.u);
   const sInfo = getLoginTs();
   if (sInfo && $('#out')) $('#out').title = 'Automatische Abmeldung nach 6 Stunden ohne Nutzung';
-  $('#newcusbtn').hidden = !(isAdm() || me.role === 'projektleiter'); $('#settingsbtn').hidden = me.role === 'admin'; $('#calbtn').hidden = me.role === 'admin'; $('#syncbtn').hidden = !USE_SUPABASE; mode = (me.role === 'projektleiter' || me.role === 'inbetriebsetzer') ? 'ibs' : 'war'; techCusTab = mode === 'war' ? 'war' : 'ibs'; sel = null; dmStart();
+  $('#newcusbtn').hidden = !(isAdm() || me.role === 'projektleiter'); $('#settingsbtn').hidden = me.role === 'admin'; $('#calbtn').hidden = true; $('#syncbtn').hidden = !USE_SUPABASE; mode = (me.role === 'projektleiter' || me.role === 'inbetriebsetzer') ? 'ibs' : 'war'; techCusTab = mode === 'war' ? 'war' : 'ibs'; sel = null; dmStart();
   expandedU.clear(); expandedCat.clear(); expandedDetailItems.clear(); expandedUserInfo.clear(); if (me.u) expandedU.add(me.u); requestAnimationFrame(() => { lmap.invalidateSize(); home(); refresh(); });
 }
 function showSetPwScreen(session) { showAuthScreen('#setpw'); const meta = (session && session.user && session.user.user_metadata) || {}; $('#spfname').value = meta.first_name || ''; $('#splname').value = meta.last_name || ''; $('#sppw1').value = ''; $('#sppw2').value = ''; $('#sperr').textContent = ''; }
@@ -5146,6 +5149,7 @@ new MutationObserver(() => { ciSearch.value = ''; ciFilter(); }).observe($('#cit
 new MutationObserver(() => { if ($('#cerr').textContent) { ciSearch.value = ''; ciFilter(); } if ($('#cerr').textContent) $('#citems').querySelectorAll('.ci-card.closed .ci-head').forEach(h => h.click()); }).observe($('#cerr'), { childList:true, characterData:true, subtree:true });
 function setCoordsForRegion(regKey) { const r = REGIONS[regKey]; if (!r) return; $('#cla').value = (r.center[0] + (Math.random()-0.5)*0.04).toFixed(4); $('#clo').value = (r.center[1] + (Math.random()-0.5)*0.04).toFixed(4); }
 function openCustomerModal(oid = null, addCat = '') {
+  if (offlineLocked()) return;
   if (!me || (!isAdm() && !(me.role === 'lead' && oid && canEditCusObj(byId(oid))) && !(me.role === 'projektleiter' && !oid))) return; syncObj(); editCustId = oid; $('#cdel').hidden = !oid || !isAdm(); cFailed = ''; cGeoAddr = oid && byId(oid) ? (byId(oid).a || '').trim() : '';
   const nkBox = $('#cmodal .nk-tabs');
   if (!oid && mode === 'war' && canIbsCreate()) { nkBox.hidden = false; nkBox.querySelector('[data-nk="ibs"]').textContent = 'Mit Störung (ohne Wartung)'; }
@@ -5703,6 +5707,33 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
   const later = () => { clearTimeout(timer); timer = setTimeout(() => { r.hidden = true; }, 5000); };
   document.getElementById('mapbrightbtn').addEventListener('click', () => { r.hidden = !r.hidden; if (!r.hidden) later(); });
   r.addEventListener('input', () => { later(); set(r.value); try { localStorage.setItem('mapBright', r.value); } catch (e) {} });
+})();
+
+// Einstellungen: ein Fenster mit drei Reitern (Vertretung, Kalender, Profil)
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-stab]'); if (!b) return;
+  const t = b.dataset.stab, dep = t === 'dep';
+  $('#depmodal').hidden = !dep; $('#calmodal').hidden = dep;
+  if (dep) return;
+  renderCalModal(); renderMyProfile();
+  $('#mpbox').hidden = t !== 'pro'; $('#calbody').hidden = t !== 'cal';
+  $$('#calmodal [data-stab]').forEach(x => x.classList.toggle('on', x.dataset.stab === t));
+});
+
+// Ohne Internet: Kunden, Verträge, Anlagen und Zuweisungen sind gesperrt. Stunden, Wartung, Störung, Stundenzettel bleiben möglich.
+function offlineLocked() {
+  if (!USE_SUPABASE || navigator.onLine) return false;
+  toast('Keine Verbindung, Änderung nicht möglich.'); return true;
+}
+(() => {
+  const sel = '#newcusbtn, #csave, #cdel, #ctsave, [data-act="setcusteam"], [data-act="setcustech"], [data-act="settech"], [data-act="pinset"][data-k="cus"], [data-act="cusreset"]';
+  const guard = e => {
+    const el = e.target.closest && e.target.closest(sel);
+    if (!el || (e.type === 'click' && el.tagName === 'SELECT') || !offlineLocked()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.type === 'change') refresh();
+  };
+  window.addEventListener('click', guard, true); window.addEventListener('change', guard, true);
 })();
 </script>
 </body></html>
