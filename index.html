@@ -1773,13 +1773,45 @@ function drawMap() {
   OBJ.forEach(o => {
     if (mapFlt && !custPassesFilter(o)) return;
     seen.add(o.id); const st = tabState(o), sig = [st.mode, st.color, st.blink, sel === o.id, o.la, o.lo, o.n].join('|'); let r = markers.get(o.id);
-    if (!r) { const m = L.marker([o.la, o.lo], { icon: iconFor(o), keyboard:false }).on('click', () => focus(o.id)).bindTooltip(esc(lblText(o)), { permanent:true, interactive:true, direction:'right', offset:[10,0], className:'lbl' }).addTo(layer); r = { m, sig:'' }; markers.set(o.id, r); }
+    if (!r) { const m = L.marker([o.la, o.lo], { icon: iconFor(o), keyboard:false }).on('click', () => focus(o.id)).addTo(layer); r = { m, sig:'' }; markers.set(o.id, r); }
     if (r.sig !== sig) { r.m.setIcon(iconFor(o)); r.m.setLatLng([o.la, o.lo]); r.m.setTooltipContent(esc(lblText(o))); r.m.setZIndexOffset(sel === o.id ? 1000 : st.mode === 'full' ? 500 : st.mode === 'faded' ? 200 : 0); r.sig = sig; }
   });
   markers.forEach((r, id) => { if (!seen.has(id)) { layer.removeLayer(r.m); markers.delete(id); } });
-  markers.forEach((r, id) => { const o = byId(id), i = o && tabInfo(o), rank = o ? mapRank(o) : '', v = !i || !i.has || sel === id || rank === 'assigned' ? 1 : rank === 'team' ? 0.8 : i.mine ? 1 : 0.35, t = r.m.getTooltip(); r.m.setOpacity(v); if (rank && sel !== id) r.m.setZIndexOffset(rank === 'assigned' ? 800 : 600); if (t) t.setOpacity(v === 1 ? 0.9 : v); });
-  updateZoomClasses(); if (typeof drawPins === 'function') drawPins();
+  markers.forEach((r, id) => { const o = byId(id), i = o && tabInfo(o), rank = o ? mapRank(o) : '', v = !i || sel === id || rank === 'assigned' ? 1 : !i.has ? (!me || me.role === 'admin' || (o.team && myTeams().includes(o.team)) || isDeputyCustomer(o) ? 1 : 0.4) : rank === 'team' ? 0.8 : i.mine ? 1 : 0.35, t = r.m.getTooltip(); r.m.setOpacity(v); if (rank && sel !== id) r.m.setZIndexOffset(rank === 'assigned' ? 800 : 600); if (t) t.setOpacity(v === 1 ? 0.9 : v); r.v = v; r.stoer = mode === 'war' && !!i && i.ords.length > 0; r.st = o ? tabState(o) : null; });
+  arrangeMap(); updateZoomClasses(); if (typeof drawPins === 'function') drawPins();
 }
+// Clustering (unter Zoom 12) und Namen nur für sichtbare Kunden (ab Zoom 12)
+const clusterLayer = L.layerGroup().addTo(lmap);
+function arrangeMap() {
+  if (!lmap._loaded) return;
+  const z = lmap.getZoom(), area = lmap.getBounds().pad(0.2), cells = new Map(), single = new Set();
+  clusterLayer.clearLayers();
+  markers.forEach((r, id) => {
+    // offene Störungen und der geöffnete Kunde bleiben immer einzeln sichtbar
+    if (z >= 12 || r.stoer || sel === id) { single.add(r); return; }
+    const pt = lmap.project(r.m.getLatLng(), z), key = Math.floor(pt.x / 48) + ':' + Math.floor(pt.y / 48);
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(r);
+  });
+  cells.forEach(list => {
+    if (list.length < 2) { single.add(list[0]); return; }
+    list.forEach(r => layer.removeLayer(r.m));
+    const rank = r => !r.st ? 0 : r.st.blink === 'blink' ? 3 : r.st.blink ? 2 : r.st.color !== '#9ca3af' ? 1 : 0;
+    const top = list.reduce((a, b) => rank(b) > rank(a) || (rank(b) === rank(a) && b.v > a.v) ? b : a);
+    const pts = list.map(r => r.m.getLatLng()), bounds = L.latLngBounds(pts);
+    const html = `<div style="width:30px;height:30px;border-radius:50%;background:${top.st ? top.st.color : '#9ca3af'};border:3px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.45);color:#fff;font:700 12px/24px sans-serif;text-align:center;box-sizing:border-box;text-shadow:0 0 3px #000">${list.length}</div>`;
+    L.marker(bounds.getCenter(), { icon: L.divIcon({ className: '', html, iconSize: [30, 30], iconAnchor: [15, 15] }), opacity: Math.max(...list.map(r => r.v)), keyboard: false })
+      .on('click', () => lmap.fitBounds(bounds, { maxZoom: 14, padding: [40, 40] })).addTo(clusterLayer);
+  });
+  markers.forEach((r, id) => {
+    const on = single.has(r);
+    if (on && !layer.hasLayer(r.m)) layer.addLayer(r.m);
+    const o = byId(id), label = on && !!o && z >= 12 && area.contains(r.m.getLatLng());
+    if (label && !r.m.getTooltip()) { r.m.bindTooltip(esc(lblText(o)), { permanent: true, interactive: true, direction: 'right', offset: [10, 0], className: 'lbl' }); r.m.getTooltip().setOpacity(r.v === 1 ? 0.9 : r.v); }
+    else if (!label && r.m.getTooltip()) r.m.unbindTooltip();
+  });
+}
+lmap.on('moveend', arrangeMap);
 // Mobitel: dodir na točku ili ime kupca otvara ga izravno, i kad preglednik/Leaflet ne prijavi klik
 (() => {
   const box = lmap.getContainer(); let tap = null;
