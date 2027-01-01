@@ -894,7 +894,7 @@ const absSuffix = u => { const a = absNow(u); return a ? ' · ' + ABSENCE_TYPES[
 function nameHTML(u, name) { const a = absNow(u), n = esc(name == null ? tnm(u) : name); if (!a) return n + onlineDot(u); const t = ABSENCE_TYPES[a.type]; return `<span class="abs-name" style="color:${t.color}" title="${esc(t.label)} bis ${fdate2(a.to)}">${n}</span>` + onlineDot(u); }
 let onlineSet = new Set(), _presT = null;
 const onlineDot = u => (!me || !onlineSet.size) ? '' : onlineSet.has(String(u)) ? '<span class="on-dot" title="online"></span>' : '<span class="on-dot off" title="offline"></span>';
-function presRender() { if (!me) return; clearTimeout(_presT); _presT = setTimeout(() => { const b = $('#usersbtn'); if (b && me.role === 'admin') b.title = 'Benutzer & Freigaben · ' + onlineSet.size + ' online'; renderSide(); if (me.role === 'admin' && !$('#usersmodal').hidden) renderUsersModal(); }, 400); }
+function presRender() { if (!me) return; clearTimeout(_presT); _presT = setTimeout(() => { if (!$('#dmmodal').hidden) { dmRenderList(); if (DM.open) dmWho(DM.open); } const b = $('#usersbtn'); if (b && me.role === 'admin') b.title = 'Benutzer & Freigaben · ' + onlineSet.size + ' online'; renderSide(); if (me.role === 'admin' && !$('#usersmodal').hidden) renderUsersModal(); }, 400); }
 let hCtx = null, editCtx = null, pendingEditPayload = null, wdCtx = null, vCtx = 0, editCustId = null, rtChannels = [], ibsEditId = null, ibsChatId = null, activeChatMentions = [], mentionSelIdx = 0;
 const expandedU = new Set(), expandedCat = new Set(), detailClosedCats = new Set(), expandedDetailItems = new Set(), closedHeuteCats = new Set(), expandedUserCards = new Set(), expandedUserInfo = new Set(), expandedIbsMembers = new Set();
 
@@ -2305,7 +2305,7 @@ function dmRenderThread() {
 }
 async function dmOpen(p) {
   if (!dmOn() || !p || p === me.u) return; const team = isTeamKey(p); DM.open = p; $('#dmmodal').hidden = false; $('#dmgrid').classList.add('open');
-  $('#dmwho').innerHTML = team ? `👥 ${esc(teamName(p.slice(5)))} <span style="font-weight:400;color:var(--mut);font-size:12px">· Team-Chat · alle im Team lesen mit</span>` : `${nameHTML(p)}${esc(absSuffix(p))} <span style="font-weight:400;color:var(--mut);font-size:12px">· ${esc(userPositionLabel(p))}${USERS[p] && USERS[p].team ? ' · ' + esc(teamName(USERS[p].team)) : ''}</span>`;
+  dmWho(p);
   $('#dmcomp').hidden = false; dmRenderList(); dmRenderThread(); if (tab === 'chat') renderSide();
   try {
     const q = team ? sb.from('team_messages').select('*').eq('team', p.slice(5)).order('created_at', { ascending: false }).limit(200)
@@ -2314,6 +2314,19 @@ async function dmOpen(p) {
   } catch (e) {}
   dmMarkRead(p); if (tab === 'chat') renderSide(); setTimeout(() => $('#dmtext').focus(), 50);
 }
+function dmWho(p) { const team = isTeamKey(p); $('#dmwho').innerHTML = team ? `👥 ${esc(teamName(p.slice(5)))} <span style="font-weight:400;color:var(--mut);font-size:12px">· Team-Chat · alle im Team lesen mit</span>` : `${nameHTML(p)}${esc(absSuffix(p))} <span style="font-weight:400;color:var(--mut);font-size:12px">· ${esc(userPositionLabel(p))}${USERS[p] && USERS[p].team ? ' · ' + esc(teamName(USERS[p].team)) : ''}</span>`; }
+// solange der Chat offen ist: Online-Status und Verlauf nachladen, falls Live-Meldungen fehlen
+setInterval(async () => {
+  if (!me || !dmOn() || document.hidden || $('#dmmodal').hidden) return;
+  dmRenderList(); const p = DM.open; if (!p) return; dmWho(p);
+  const team = isTeamKey(p);
+  try {
+    const q = team ? sb.from('team_messages').select('*').eq('team', p.slice(5)).order('created_at', { ascending: false }).limit(30)
+      : sb.from('dm_messages').select('*').or(`and(sender.eq.${me.u},recipient.eq.${p}),and(sender.eq.${p},recipient.eq.${me.u})`).order('created_at', { ascending: false }).limit(30);
+    const { data } = await q, have = new Set((DM.msgs.get(p) || []).map(m => m.id));
+    (data || []).reverse().filter(m => !have.has(m.id)).forEach(dmIncoming);
+  } catch (e) { /* offline: später erneut */ }
+}, 15000);
 async function dmSend() {
   const t = $('#dmtext'), body = t.value.trim(), p = DM.open; if (!body || !p || !dmOn()) return; t.value = ''; $('#dmsend').disabled = true;
   try {
