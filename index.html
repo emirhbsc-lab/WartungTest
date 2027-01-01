@@ -6,6 +6,7 @@
 <meta name="description" content="Interne App für IBS, Wartung und Störungen.">
 <meta name="robots" content="noindex, nofollow">
 <title>SIEMENS IBS und Wartung</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2048%2048%27%3E%3Crect%20width%3D%2748%27%20height%3D%2748%27%20rx%3D%2711%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M11%2034L24%2013L37%2034Z%27%20fill%3D%27none%27%20stroke%3D%27%2317273b%27%20stroke-width%3D%273.5%27%20stroke-linejoin%3D%27round%27/%3E%3Ccircle%20cx%3D%2724%27%20cy%3D%2713%27%20r%3D%278%27%20fill%3D%27%23b3261e%27/%3E%3Ccircle%20cx%3D%2711.5%27%20cy%3D%2734%27%20r%3D%278%27%20fill%3D%27%238fd1a8%27/%3E%3Ccircle%20cx%3D%2736.5%27%20cy%3D%2734%27%20r%3D%278%27%20fill%3D%27%23005f6a%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--bg:#f1f4f3;--panel:#fff;--ink:#13222b;--mut:#4b6272;--line:#d3dcd9;--land:#e9eee6;--acc:#007a80;--accink:#fff;--red:#c42a36;--amb:#b45309;--grn:#1e7a47;--soft:#f4f7f6}
@@ -295,7 +296,9 @@ header .sp{flex:1}#syncdot::after{content:'';position:absolute;inset:-12px}#sync
 .slogo{display:inline-flex;align-items:center;gap:11px;background:#000028;border-radius:8px;padding:7px 14px;border-bottom:3px solid #009999;white-space:nowrap}
 .slogo b{color:#00cccc;font-size:17px;font-weight:800;letter-spacing:1.2px}
 .slogo span{color:#fff;font-size:13px;font-weight:600;border-left:1px solid rgba(255,255,255,.3);padding-left:11px}
+.slogo::before{content:"";flex:none;width:30px;height:30px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2048%2048%27%3E%3Crect%20width%3D%2748%27%20height%3D%2748%27%20rx%3D%2711%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M11%2034L24%2013L37%2034Z%27%20fill%3D%27none%27%20stroke%3D%27%2317273b%27%20stroke-width%3D%273.5%27%20stroke-linejoin%3D%27round%27/%3E%3Ccircle%20cx%3D%2724%27%20cy%3D%2713%27%20r%3D%278%27%20fill%3D%27%23b3261e%27/%3E%3Ccircle%20cx%3D%2711.5%27%20cy%3D%2734%27%20r%3D%278%27%20fill%3D%27%238fd1a8%27/%3E%3Ccircle%20cx%3D%2736.5%27%20cy%3D%2734%27%20r%3D%278%27%20fill%3D%27%23005f6a%27/%3E%3C/svg%3E") center/contain no-repeat}
 .lbox .slogo{display:flex;justify-content:center;padding:14px;margin-bottom:8px}
+.lbox .slogo{flex-direction:column;gap:8px}.lbox .slogo::before{width:76px;height:76px}.lbox .slogo span{border-left:0;padding-left:0}
 .lbox .slogo b{font-size:21px}.lbox .slogo span{font-size:14.5px}
 #ibsfilewrap, #ibsfilecur { display: none !important; }
 label[for="vprotfile"], #vprotfile, #vprotfile + .hint { display: none !important; }
