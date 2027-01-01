@@ -5429,42 +5429,48 @@ if (/[?&]dbg=1/.test(location.search)) (() => {
 // Störungen: Meldung bei neuer, Warnung bei nicht übernommener dringender; dazu Speicherstatus
 (() => {
   const WAIT = 30 * 60000; // nach 30 Minuten ohne Übernahme warnen
-  let user = null, known = null; const fresh = new Set(), closed = new Set();
+  // Oblačić dolje desno na karti: stoji dok se smetnja ne dodijeli; lista se sama otvori svakih 30 min
+  let user = null, open = false; const shown = new Map(); // id smetnje -> kad je zadnji put javljena
   const box = css => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;z-index:10001;font:600 13px system-ui;border-radius:10px;' + css; d.hidden = true; document.body.appendChild(d); return d; };
-  const alerts = box('right:10px;top:40%;display:flex;flex-direction:column;align-items:flex-end');
-  let open = false;
-  // tko je zadužen: tim kunde, voditelj i tehničari koji pokrivaju tu vrstu posla
-  const who = a => {
-    const t = teamOf(a), names = l => l.map(u => esc(USERS[u].name)).join(', ') || '–';
-    const techs = t ? techList().filter(u => expandTeam(USERS[u].team).includes(t) && (!a.cat || techCoversCat(u, a.cat))) : [];
-    return `Team: ${t ? esc(teamName(t)) : '–'}<br>Leitung: ${names(leadsForTeam(t))}<br>Techniker: ${names(techs)}`;
-  };
+  const alerts = box('right:52px;bottom:34px;display:none;flex-direction:column;align-items:flex-end');
+  alerts.style.position = 'absolute'; (document.getElementById('mapwrap') || document.body).appendChild(alerts);
   const sync = box('left:8px;bottom:8px;padding:5px 10px;color:#fff;pointer-events:none'); sync.setAttribute('role', 'status');
   const teamOf = a => (byId(a.o) || {}).team;
+  const hide = () => { alerts.hidden = true; alerts.style.display = 'none'; };
   const check = () => {
-    if (!me || !OBJ.length) { alerts.hidden = true; alerts.style.display = 'none'; open = false; user = null; return; }
-    const free = (S.ibs || []).filter(isFreeStoer);
-    if (user !== me.u) { user = me.u; known = new Set(free.map(a => a.id)); fresh.clear(); closed.clear(); }
+    if (!me || !OBJ.length) { hide(); user = null; open = false; return; }
+    if (user !== me.u) { user = me.u; shown.clear(); open = false; }
     const spec = (USERS[me.u] && USERS[me.u].spec) || [];
-    free.forEach(a => { if (known.has(a.id)) return; known.add(a.id); if (isTechRole(me.role) && myTeams().includes(teamOf(a)) && (!spec.length || spec.includes(a.cat))) fresh.add(a.id); });
     const boss = ['projektleiter', 'bauleiter', 'lead', 'admin'].includes(me.role);
-    const list = [];
-    free.forEach(a => {
-      const late = boss && a.prio && a.prio !== 'normal' && a.ts && Date.now() - a.ts > WAIT && (me.role === 'admin' || myTeams().includes(teamOf(a)));
-      const key = (late ? 'l' : 'n') + a.id;
-      if ((late || fresh.has(a.id)) && !closed.has(key)) list.push({ a, key, text: late ? '⏰ Seit ' + Math.round((Date.now() - a.ts) / 60000) + ' Min. nicht übernommen' : '🔔 Neue Störung' });
+    // tehničari (svoj kunde + struka) odmah; šef, PL i BL ako nitko ne preuzme 30 minuta
+    const list = (S.ibs || []).filter(a => {
+      const o = byId(a.o);
+      if (!o || !isFreeStoer(a)) return false;
+      const team = myTeams().includes(o.team), own = customerPeople(o).has(me.u), fach = !spec.length || spec.includes(a.cat);
+      if (me.role === 'tech') return own && fach;
+      if (me.role === 'inbetriebsetzer') return team && fach;
+      if (!boss || !a.ts || Date.now() - a.ts <= WAIT) return false;
+      return me.role === 'admin' || (me.role === 'lead' ? team : own);
     });
-    const items = list.map(({ a, key, text }) => `<div style="display:flex;gap:8px;align-items:center;background:#7a150f;color:#fff;padding:8px 10px;border-radius:10px;margin-top:6px;box-sizing:border-box;width:min(320px,calc(100vw - 20px))"><button type="button" data-open="${a.id}" style="flex:1;background:none;border:0;color:inherit;font:inherit;text-align:left">${text}: ${esc((byId(a.o) || {}).n || '')} · ${esc(a.title)}<span style="display:block;font-weight:400;margin-top:4px">${who(a)}</span></button><button type="button" data-hide="${key}" aria-label="Ausblenden" style="background:none;border:0;color:inherit;font-size:18px">×</button></div>`).join('');
+    if (!list.length) { hide(); open = false; return; }
+    const now = Date.now(), due = me.role === 'inbetriebsetzer' ? [] : list.filter(a => now - (shown.get(a.id) || 0) >= WAIT);
+    if (due.length) { open = true; list.forEach(a => shown.set(a.id, now)); }
+    const card = 'background:#7a150f;color:#fff;border-radius:10px;margin-bottom:6px;box-sizing:border-box;width:min(280px,calc(100vw - 70px))';
+    const items = list.map(a => {
+      const t = teamOf(a), min = a.ts ? Math.round((now - a.ts) / 60000) : 0;
+      return `<button type="button" data-open="${a.id}" style="display:block;${card};border:0;padding:8px 10px;font:inherit;text-align:left">${min >= 30 ? '⏰ Seit ' + min + ' Min. nicht übernommen' : '🔔 Neue Störung'}: ${esc((byId(a.o) || {}).n || '')} · ${esc(a.title)}<span style="display:block;font-weight:400;margin-top:4px">Team: ${t ? esc(teamName(t)) : '–'}</span></button>`;
+    }).join('');
     const bubble = `<button type="button" data-bubble aria-expanded="${open}" aria-label="${list.length} offene Störmeldungen" style="width:46px;height:46px;border-radius:50%;border:2px solid #fff;background:#7a150f;color:#fff;font:700 14px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.35)">🔔 ${list.length}</button>`;
-    const html = bubble + (open ? `<div style="max-height:45vh;overflow:auto">${items}</div>` : '');
+    const panel = open ? `<button type="button" data-close aria-label="Schließen" style="width:30px;height:30px;border-radius:50%;border:0;background:#7a150f;color:#fff;font-size:18px;margin-bottom:4px">×</button><div style="max-height:30vh;overflow:auto">${items}</div>` : '';
+    const html = panel + bubble;
     if (alerts.dataset.h !== html) { alerts.dataset.h = html; alerts.innerHTML = html; }
-    alerts.hidden = !list.length; alerts.style.display = list.length ? 'flex' : 'none';
+    alerts.hidden = false; alerts.style.display = 'flex';
   };
   alerts.onclick = e => {
+    const o = e.target.closest('[data-open]');
     if (e.target.closest('[data-bubble]')) open = !open;
-    const h = e.target.closest('[data-hide]'), o = e.target.closest('[data-open]');
-    if (h) closed.add(h.dataset.hide);
-    if (o) { open = false; const a = ibsById(+o.dataset.open); if (a) { fresh.delete(a.id); closed.add('l' + a.id); focusIbsOrder(a.o, a.id); } }
+    if (e.target.closest('[data-close]')) open = false;
+    if (o) { open = false; const a = ibsById(+o.dataset.open); if (a) focusIbsOrder(a.o, a.id); }
     check();
   };
   let was = false, hideT = 0;
