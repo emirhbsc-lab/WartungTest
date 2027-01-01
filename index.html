@@ -159,7 +159,7 @@ header .sp{flex:1}#syncdot::after{content:'';position:absolute;inset:-12px}#sync
 @keyframes ring{0%{transform:scale(1);opacity:.65}100%{transform:scale(2.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.dot::after{animation:none!important}}
 .lbl{background:rgba(255,255,255,.92);color:var(--ink);border:0;border-radius:5px;font-weight:600;font-size:12px;padding:1px 6px;box-shadow:0 1px 3px rgba(15,23,42,.28)}
-.lbl::before{display:none}.nolbl .lbl{display:none}.hiderlbl .reg-lbl{display:none}
+.lbl::before{display:none}.nolbl .lbl:not(.lbl-hov){display:none}.hiderlbl .reg-lbl{display:none}
 .reg-lbl{background:rgba(255,255,255,.55)!important;border:0!important;box-shadow:none!important;font-size:11.5px!important;padding:0 4px!important;letter-spacing:.5px;font-weight:800;white-space:nowrap;opacity:.85;pointer-events:none}
 #ctl{position:absolute;right:10px;bottom:34px;display:flex;align-items:center;flex-direction:column;gap:4px;z-index:5}
 #ctl button{width:32px;height:32px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:15px}
@@ -1805,12 +1805,26 @@ function arrangeMap() {
     L.marker(bounds.getCenter(), { icon: L.divIcon({ className: '', html, iconSize: [30, 30], iconAnchor: [15, 15] }), opacity: Math.max(...list.map(r => r.v)), keyboard: false })
       .on('click', () => lmap.fitBounds(bounds, { maxZoom: 14, padding: [40, 40] })).addTo(clusterLayer);
   });
-  markers.forEach((r, id) => {
-    const on = single.has(r);
+  // Namen: fest ab Zoom 15 (ab 14, wenn höchstens 10 Kunden sichtbar sind), ohne Überlappung; am PC sonst bei Mauszeiger
+  const canHover = matchMedia('(hover:hover)').matches, placed = [];
+  const fixed = z >= 15 || (z >= 14 && [...single].filter(r => area.contains(r.m.getLatLng())).length <= 10);
+  [...markers].sort((a, b) => (b[0] === sel) - (a[0] === sel) || b[1].v - a[1].v).forEach(([id, r]) => {
+    const on = single.has(r), o = byId(id);
     if (on && !layer.hasLayer(r.m)) layer.addLayer(r.m);
-    const o = byId(id), label = on && !!o && z >= 12;
-    if (label && !r.m.getTooltip()) { r.m.bindTooltip(esc(lblText(o)), { permanent: true, interactive: true, direction: 'right', offset: [10, 0], className: 'lbl' }); r.m.getTooltip().setOpacity(r.v === 1 ? 0.9 : r.v); }
-    else if (!label && r.m.getTooltip()) r.m.unbindTooltip();
+    let want = null;
+    if (on && o) {
+      if (fixed) {
+        const p = lmap.latLngToContainerPoint(r.m.getLatLng());
+        if (!placed.some(q => Math.abs(p.x - q.x) < 130 && Math.abs(p.y - q.y) < 24)) { placed.push(p); want = 'fix'; }
+      }
+      if (!want && canHover) want = 'hover';
+    }
+    if (r.lbl === want && (!want || r.m.getTooltip())) return;
+    if (r.m.getTooltip()) r.m.unbindTooltip();
+    r.lbl = want;
+    if (!want) return;
+    r.m.bindTooltip(esc(lblText(o)), { permanent: want === 'fix', interactive: true, direction: 'right', offset: [10, 0], className: want === 'fix' ? 'lbl' : 'lbl lbl-hov' });
+    r.m.getTooltip().setOpacity(r.v === 1 ? 0.9 : r.v);
   });
 }
 lmap.on('moveend', arrangeMap);
