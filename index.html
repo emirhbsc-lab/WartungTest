@@ -1726,18 +1726,32 @@ function tabInfo(o) {
   return { has, mine, its, ords, sub };
 }
 // Kunden meines Teams bzw. uns zugewiesene Kunden (für Sichtbarkeit auf der Karte)
+function mapOurs(u) {
+  if (!u) return false;
+  if (u === me.u) return true;
+  return !isTechRole(me.role) && !!USERS[u] && myTeams().includes(USERS[u].team);
+}
+// samo ono što pripada otvorenom tabu: Wartung, Störung ili IBS
+function mapAssigned(o) {
+  const war = mode === 'war', sub = war ? tabInfo(o).sub : null;
+  const its = war && sub !== 'stoerung' ? itemsOf(o).filter(x => mapOurs(itemTech(x))) : [];
+  const kinds = !war ? ['ibs'] : sub === 'war' ? [] : ['stoerung'];
+  const ords = ibsOfObj(o.id).filter(a => kinds.includes(kindOf(a)) && !isIbsDoneStatus(a.status) && ibsMembers(a).some(mapOurs));
+  return { its, ords };
+}
 function mapRank(o) {
   if (!me || me.role === 'admin' || !o) return '';
-  const mt = myTeams(), tech = isTechRole(me.role);
-  const ours = u => !!u && (tech ? u === me.u : !!USERS[u] && mt.includes(USERS[u].team));
-  const war = mode === 'war';
-  if ((war && itemsOf(o).some(x => ours(itemTech(x)))) || ibsOfObj(o.id).some(a => (war ? kindOf(a) === 'stoerung' : kindOf(a) === 'ibs') && !isIbsDoneStatus(a.status) && ibsMembers(a).some(ours))) return 'assigned';
-  return o.team && mt.includes(o.team) ? 'team' : '';
+  const a = mapAssigned(o);
+  if (a.its.length || a.ords.length) return 'assigned';
+  return o.team && myTeams().includes(o.team) ? 'team' : '';
 }
 function tabState(o) {
   const st = baseTabState(o);
-  // uns zugewiesen: blinkt immer; dringendes Blinken bleibt wie es ist
-  return !st.blink && mapRank(o) === 'assigned' ? Object.assign({}, st, { blink: 'blink-slow' }) : st;
+  if (!me || me.role === 'admin') return st;
+  // blinka samo ono što je dodijeljeno na otvorenom tabu, sve ostalo je statično
+  let blink = '';
+  if (mapRank(o) === 'assigned') blink = worstState(mapAssigned(o).its.map(istate)) === 'over' ? 'blink' : 'blink-slow';
+  return Object.assign({}, st, { blink });
 }
 function baseTabState(o) {
   const t = tabInfo(o);
@@ -1866,7 +1880,8 @@ function renderLegend() {
   let extra = dot(UNASS_COL, 'nicht zugewiesen (blinkt)') + dot('#ea7e17', 'Störung (offen)') + dot('#0284c7', 'Störung (i. Bearb.)');
   if (me && isTechRole(me.role)) extra = dot('#ea7e17', 'Störung (offen)') + dot('#0284c7', 'Störung (i. Bearb.)') + dot('#9ca3af', 'anderer Techniker / nicht zugewiesen');
   else if (me && (me.role === 'lead' || plLimited())) extra = leadTechFilter ? dot('#9ca3af', 'nicht ausgewählt / nicht zugewiesen') : (dot(TEAM_BLUE, 'eigenes Team') + dot(UNASS_COL, 'nicht zugewiesen') + dot('#ea7e17', 'Störung') + dot('#64748b', 'andere Teams (fade)', '.52'));
-  $('#legend').innerHTML = dot(WCOL.ok, 'alles in Ordnung') + dot(WCOL.soon, 'fällig in ≤ 14 Tg.') + dot(WCOL.urg, 'fällig in ≤ 5 Tg. (blinkt langsam)') + dot(WCOL.over, 'überfällig (blinkt)') + extra;
+  if (me && me.role !== 'admin') extra = extra.replace(' (blinkt)', '');
+  $('#legend').innerHTML = dot(WCOL.ok, 'alles in Ordnung') + dot(WCOL.soon, 'fällig in ≤ 14 Tg.') + dot(WCOL.urg, 'fällig in ≤ 5 Tg.' + (me && me.role !== 'admin' ? '' : ' (blinkt langsam)')) + dot(WCOL.over, 'überfällig' + (me && me.role !== 'admin' ? '' : ' (blinkt)')) + extra + (me && me.role !== 'admin' ? '<span>blinkt = zugewiesen</span>' : '');
 }
 function itemSearchStr(x, o) { const replNames = irepls(x).map(c => c.name).join(' '); return [o.n, o.a, o.eq, teamFull(o.team), x.name, x.bldg, x.cat, x.contractNo, x.eq, x.asset, x.email, x.tel, replNames].concat(Object.values(x.ord || {})).filter(Boolean).join(' ').toLowerCase(); }
 function itemsOwnedBy(u) {
