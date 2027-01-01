@@ -369,6 +369,11 @@ button.prio::before{content:'⚠ '}
 </style>
 </head>
 <body>
+<style>html.booting #login{display:none!important}html.booting body::after{content:"Wird geladen …";position:fixed;inset:0;display:grid;place-items:center;font:600 15px system-ui}</style>
+<script>
+// Schon angemeldet? Dann beim Neuladen nicht erst die Anmeldeseite zeigen
+try { if (Object.keys(localStorage).some(k => /auth-token|_offline$/.test(k))) { document.documentElement.classList.add('booting'); setTimeout(() => document.documentElement.classList.remove('booting'), 15000); } } catch (e) {}
+</script>
 <section id="login"><div class="lbox">
 <div class="slogo"><b>SIEMENS</b><span>IBS und Wartung</span></div>
 <p>Für Servicetechniker, Inbetriebsetzer und Führungskräfte.</p>
@@ -2585,9 +2590,9 @@ $('#rreg').innerHTML = teamOptionsHTML('', true);
 function setAuthTab(which) { const isIn = which === 'in'; $('#tabSignIn').className = isIn ? 'on' : ''; $('#tabSignUp').className = !isIn ? 'on' : ''; $('#signinPane').hidden = !isIn; $('#signupPane').hidden = isIn; $('#err').textContent = ''; $('#rerr').textContent = ''; $('#rok').textContent = ''; }
 $('#tabSignIn').onclick = () => setAuthTab('in'); $('#tabSignUp').onclick = () => setAuthTab('up');
 const AUTH_SCREENS = ['#login', '#pending', '#setpw', '#forgot', '#resetpw'];
-function showAuthScreen(id) { AUTH_SCREENS.forEach(x => { $(x).hidden = x !== id; }); $('#app').hidden = true; }
+function showAuthScreen(id) { document.documentElement.classList.remove('booting'); AUTH_SCREENS.forEach(x => { $(x).hidden = x !== id; }); $('#app').hidden = true; }
 function enterAppWithUser(userObj) {
-  me = userObj; leadTechFilter = null; warDetailTab = 'war'; warSubTab = 'list'; ibsSubTab = 'list'; Object.keys(tabSearch).forEach(k => tabSearch[k] = ''); resetFlt(); if ($('#q')) $('#q').value = '';
+  document.documentElement.classList.remove('booting'); me = userObj; leadTechFilter = null; warDetailTab = 'war'; warSubTab = 'list'; ibsSubTab = 'list'; Object.keys(tabSearch).forEach(k => tabSearch[k] = ''); resetFlt(); if ($('#q')) $('#q').value = '';
   AUTH_SCREENS.forEach(x => { $(x).hidden = true; }); $('#app').hidden = false; updateHeaderWho(); updateUsersBtnBadge(); updateNotifBadge();
   startSessionWatch(userObj.u);
   const sInfo = getLoginTs();
