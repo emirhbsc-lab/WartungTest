@@ -1866,7 +1866,7 @@ function focus(id, openItemId = null, targetMode = null) {
     const hasOpenStoer = ibsOfObj(o.id).some(a => kindOf(a) === 'stoerung' && !isIbsDoneStatus(a.status) && (!me || !isTechRole(me.role) || isOnIbs(a, me.u) || isDeputyIbs(a) || techSeesStoer(a)));
     const hasMyWar = (me && isTechRole(me.role)) ? itemsOf(o).some(x => itemTech(x) === me.u) : itemsOf(o).length > 0;
     if (me && isTechRole(me.role)) warDetailTab = (techCusTab === 'stoerung' || (hasOpenStoer && !hasMyWar)) ? 'stoerung' : 'war';
-    else warDetailTab = (!hasMyWar && hasOpenStoer) ? 'stoerung' : 'war';
+    else warDetailTab = tab === 'kun' ? kunSub : (!hasMyWar && hasOpenStoer) ? 'stoerung' : 'war';
   }
   techCusTab = (mode === 'war' && warDetailTab === 'stoerung') ? 'stoerung' : (mode === 'ibs' ? 'ibs' : 'war');
   if (openItemId) { const it = ALLI.find(v => v.id === openItemId); if (it) { detailClosedCats.delete(o.id + ':' + it.cat); expandedDetailItems.clear(); expandedDetailItems.add(String(it.id)); } }
@@ -2922,7 +2922,7 @@ document.addEventListener('click', e => {
     if (n.kind === 'ibs_chat' && n.ibsId) openIbsChatModal(n.oid, n.ibsId);
   }
   else if (t === 'ibsmemtoggle') { const aid = +a.dataset.a; if (expandedIbsMembers.has(aid)) expandedIbsMembers.delete(aid); else expandedIbsMembers.add(aid); renderDetail(); if (ibsChatId === aid && !$('#ibschatmodal').hidden) renderIbsChatModalLive(); }
-  else if (t === 'wardetailtab') { warDetailTab = a.dataset.t === 'stoerung' ? 'stoerung' : 'war'; if (me && isTechRole(me.role)) techCusTab = warDetailTab; refresh(); }
+  else if (t === 'wardetailtab') { warDetailTab = a.dataset.t === 'stoerung' ? 'stoerung' : 'war'; if (me && isTechRole(me.role)) techCusTab = warDetailTab; kunSub = warDetailTab; refresh(); }
   else if (t === 'techcustab') { techCusTab = a.dataset.t === 'stoerung' ? 'stoerung' : 'war'; warDetailTab = techCusTab; $('#q').value = tabSearch[qKey()] || ''; refresh(); }
   else if (t === 'warsub') { warSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
   else if (t === 'ibssub') { ibsSubTab = a.dataset.t === 'his' ? 'his' : 'list'; renderDetail(); }
@@ -3025,7 +3025,7 @@ $('#calbtn').onclick = () => { renderCalModal(); renderMyProfile(); $('#calmodal
 function qKey() { return tab !== 'cus' || !me ? tab : 'cus:' + (isTechRole(me.role) ? techCusTab : teamViewMode); }
 function switchTab(next) { tab = next; $('#q').value = tabSearch[qKey()] || ''; renderSide(); }
 $('#tWar').onclick = () => switchTab('war'); $('#tCus').onclick = () => switchTab('cus'); $('#tKun').onclick = () => switchTab('kun');
-$('#techSubTabs').addEventListener('click', e => { const b = e.target.closest('[data-act="kunsub"]'); if (b) { kunSub = b.dataset.t; refresh(); } }); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tChat').onclick = () => switchTab('chat');
+$('#techSubTabs').addEventListener('click', e => { const b = e.target.closest('[data-act="kunsub"]'); if (b) { kunSub = b.dataset.t; if (mode === 'war') warDetailTab = kunSub; refresh(); } }); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tChat').onclick = () => switchTab('chat');
 $('#modebar').onclick = e => { const b = e.target.closest('button[data-mode]'); if (!b || b.dataset.mode === mode) return; if (typeof stopPlacing === 'function') stopPlacing(); mode = b.dataset.mode; warDetailTab = 'war'; techCusTab = mode === 'war' ? 'war' : 'ibs'; ibsSubTab = 'list'; refresh(); };
 $('#q').oninput = () => { tabSearch[qKey()] = $('#q').value; renderSide(); };
 $('#fltBtn').onclick = () => { fltOpen = !fltOpen; renderSide(); };
