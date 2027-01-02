@@ -573,7 +573,7 @@ try { if (Object.keys(localStorage).some(k => /auth-token|_offline$/.test(k))) {
 <canvas id="wpSigT" width="600" height="160" style="width:100%;border:1px dashed #888;border-radius:8px;background:#fff;touch-action:none"></canvas>
 <button type="button" class="btn ghost sm" id="wpSigTClear">Unterschrift löschen</button>
 <label class="tgl"><input type="checkbox" id="wpMail"><span class="sl"></span><span>E-Mail an Kunde senden (Kunde unterschreibt per Link)</span></label>
-<div id="wpMailBox" hidden><label for="wpMailTo">E-Mail des Kunden *</label><input type="email" id="wpMailTo"></div>
+<div id="wpMailBox" hidden><label>Empfänger *</label><div id="wpMailList"></div><label for="wpMailTo">Weitere E-Mail-Adresse</label><div style="display:flex;gap:8px"><input type="email" id="wpMailTo" style="flex:1;min-width:0"><button type="button" class="btn ghost sm" id="wpMailAdd">Hinzufügen</button></div></div>
 <div id="wpKBox"><label for="wpSigName">Unterschrift Kunde (optional) – Name</label><input type="text" id="wpSigName" placeholder="Name des Kunden hier eintragen" style="background:#fff;color:#111;border:2px solid var(--acc);padding:10px 12px;margin-bottom:8px">
 <canvas id="wpSig" width="600" height="160" style="width:100%;border:1px dashed #888;border-radius:8px;background:#fff;touch-action:none"></canvas>
 <button type="button" class="btn ghost sm" id="wpSigClear">Unterschrift löschen</button></div>
@@ -3728,7 +3728,7 @@ function openWpModal(x) {
   $('#wpTech').value = me ? tnm(me.u) : ''; $('#wpAnsp').value = o.kontakt || ((x.ord || {}).kontakt) || '';
   $('#wpOrt').value = (REGIONS[o.region] && REGIONS[o.region].name) || ''; $('#wpDat').value = today; $('#wpName').value = me ? tnm(me.u) : '';
   wpQInit(+$('#vq').value); wpSigClear(); $('#wpSigName').value = '';
-  $('#wpMail').checked = false; $('#wpMailTo').value = o.email || ''; wpMailToggle();
+  $('#wpMail').checked = false; $('#wpMailTo').value = ''; $('#wpMailList').innerHTML = ''; splitMails(o.email + ',' + x.email).forEach(wpMailRow); wpMailToggle();
   $('#wpmodal').hidden = false;
 }
 $('#vprotbtn').onclick = () => { const x = ALLI.find(v => v.id === vCtx); if (x) openWpModal(x); };
@@ -3854,11 +3854,25 @@ async function wpDocxToPdf(blob, sig, tag) {
 /* Unterschrift per E-Mail-Link */
 function wpMailToggle() { const on = $('#wpMail').checked; $('#wpMailBox').hidden = !on; $('#wpKBox').hidden = on; $('#wpcreate').textContent = on ? '✉ An Kunden senden' : '📄 Word-Datei erstellen'; }
 $('#wpMail').onchange = wpMailToggle;
+const MAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+const splitMails = v => [...new Set(String(v || '').split(/[\s,;]+/).filter(m => MAIL_RE.test(m)))];
+function wpMailRow(mail) {
+  const have = Array.from($$('#wpMailList input')).find(c => c.value.toLowerCase() === mail.toLowerCase());
+  if (have) { have.checked = true; return; }
+  $('#wpMailList').insertAdjacentHTML('beforeend', `<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" checked value="${esc(mail)}" style="width:auto;margin:0"><span>${esc(mail)}</span></label>`);
+}
+function wpMailAddTyped() {
+  const v = $('#wpMailTo').value.trim(); if (!v) return true;
+  if (!MAIL_RE.test(v)) { $('#wperr').textContent = 'Bitte eine gültige E-Mail-Adresse eingeben.'; return false; }
+  wpMailRow(v); $('#wpMailTo').value = ''; $('#wperr').textContent = ''; return true;
+}
+$('#wpMailAdd').onclick = wpMailAddTyped;
 const hex = bytes => Array.from(new Uint8Array(bytes)).map(v => v.toString(16).padStart(2, '0')).join('');
 async function wpSendToCustomer(x, docx, fname, d) {
-  const to = $('#wpMailTo').value.trim();
+  if (!wpMailAddTyped()) throw new Error('Bitte eine gültige E-Mail-Adresse eingeben.');
+  const to = Array.from($$('#wpMailList input:checked')).map(c => c.value).join(',');
   if (!wpSigned.wpSigT) throw new Error('Bitte zuerst als Techniker unterschreiben.');
-  if (!/^\S+@\S+\.\S+$/.test(to)) throw new Error('Bitte eine gültige E-Mail-Adresse des Kunden eingeben.');
+  if (!to) throw new Error('Bitte mindestens einen Empfänger auswählen.');
   if (!USE_SUPABASE || !sb || !navigator.onLine) throw new Error('Zum Senden wird eine Internetverbindung benötigt.');
   const tech = $('#wpName').value.trim() || $('#wpTech').value.trim() || me.name;
   const pdf = await wpDocxToPdf(docx, [{ img: $('#wpSigT').toDataURL('image/png'), line: `${d.ort || ''}, ${new Date().toLocaleDateString('de-DE')}, ${tech}` }, { img: null, line: d.ort || '' }], d.tag);
@@ -4446,7 +4460,7 @@ $('#ibsmemberadd').onclick = () => {
 };
 
 const cusContact = pre => ({ tel: $('#' + pre + 'tel').value.trim(), email: $('#' + pre + 'mail').value.trim(), vnr: $('#' + pre + 'eq').value.trim(), kontakt: $('#' + pre + 'kon').value.trim() });
-const cusContactErr = c => (c.email && !/^\S+@\S+\.\S+$/.test(c.email)) ? 'Bitte eine gültige E-Mail-Adresse eingeben.' : '';
+const cusContactErr = c => (c.email && !c.email.split(/[\s,;]+/).filter(Boolean).every(m => MAIL_RE.test(m))) ? 'Bitte eine gültige E-Mail-Adresse eingeben.' : '';
 const setCusContact = (pre, o) => { $('#' + pre + 'tel').value = (o && o.tel) || ''; $('#' + pre + 'mail').value = (o && o.email) || ''; $('#' + pre + 'eq').value = (o && o.vnr) || ''; $('#' + pre + 'kon').value = (o && o.kontakt) || ''; };
 async function geoLookup(addr) {
   const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent(addr));
