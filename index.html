@@ -621,6 +621,7 @@ try { if (Object.keys(localStorage).some(k => /auth-token|_offline$/.test(k))) {
 <div class="two" id="ibstermrow"><div><label for="ibsterm">Termin / Beginn (optional)</label><input type="date" id="ibsterm"></div><div><label for="ibstermend">Enddatum / Fertigstellung</label><input type="date" id="ibstermend"></div></div>
 <div class="comp-sec" id="ibseshsec" style="margin-top:9px;padding-top:7px"><div class="comp-sec-hd"><span>eShare</span><button type="button" class="btn ghost comp-plus" id="ibseshareadd" title="Weiteren eShare-Link hinzufügen">+</button></div><div id="ibsesharelist"></div><div id="ibsesharelinks" hidden></div></div>
 <div class="two"><div><label for="ibstitle">Bezeichnung *</label><input type="text" id="ibstitle" placeholder="z. B. IBS BMA Neubau Gebäude C"></div><div><label for="ibseq">Equipment-Nr. (optional)</label><input type="text" id="ibseq" placeholder="optional"></div></div>
+<label for="ibsmail">E-Mail Kunde für Stundenzettel (optional, mehrere mit Komma)</label><input type="text" inputmode="email" autocapitalize="off" autocomplete="off" id="ibsmail" placeholder="ansprechpartner@firma.de">
 <div id="ibscatwrap" hidden><label>Anlagenteil *</label><input type="hidden" id="ibscat"><div id="ibscatchips" class="catpick"></div><div id="ibscatnew" class="catnew" hidden><input type="text" id="ibscatinp" maxlength="20" placeholder="z. B. ZKS" autocomplete="off" aria-label="Neuer Anlagenteil"><button type="button" class="btn sm" id="ibscatok">Hinzufügen</button></div></div>
 <div id="ibsprowrap" hidden><label for="ibsprio">Priorität</label><select id="ibsprio"><option value="normal">Normal</option><option value="hoch">Dringend</option><option value="notfall">Notfall</option></select></div>
 <div class="three" id="ibsmeta" style="margin-top:2px"><div><label for="ibsbevoll">Bevollmächtigter des Kunden</label><input type="text" id="ibsbevoll" autocomplete="off"></div><div><label for="ibsprojekt">Projekt</label><input type="text" id="ibsprojekt" autocomplete="off"></div><div><label for="ibsaussteller">Aussteller</label><input type="text" id="ibsaussteller" autocomplete="off"></div></div>
@@ -4253,8 +4254,8 @@ function openIbsAkte(aid) {
   const links = isSt ? '' : ibsEshareLinks(a).map((lk, i) => `<a class="lnk" href="${esc(safeHref(lk))}" target="_blank" rel="noopener">🔗 Link ${i + 1}</a>`).join(' ');
   const prioTxt = a.prio === 'notfall' ? 'Notfall' : a.prio === 'hoch' ? 'Dringend' : 'Normal';
   const infoRows = isSt
-    ? `${row('Eingangszeit', a.ts ? fdate(a.ts) + ', ' + ftime(a.ts) + ' Uhr' : '')}${row('Anlagenteil', esc(a.cat || ''))}${row('Priorität', prioTxt)}${row('Equipment-Nr.', esc(a.eq || ''))}${row('Termin / Beginn', a.term ? fdate(a.term) : '')}${row('Enddatum', a.termEnd ? fdate(a.termEnd) : '')}${row('Abgeschlossen', end ? fdate(end) : '')}${row('Angelegt von', isGhost(a.by) || !a.by ? '' : esc(tnm(a.by)))}`
-    : `${row('Equipment-Nr.', esc(a.eq || ''))}${row('Termin / Beginn', a.term ? fdate(a.term) : '')}${row('Enddatum', a.termEnd ? fdate(a.termEnd) : '')}${row('Abgeschlossen', end ? fdate(end) : '')}${row('Projekt', esc(a.projekt || ''))}${row('Bevollmächtigter', esc(a.bevoll || ''))}${row('Aussteller', esc(a.aussteller || ''))}${row('Angelegt von', isGhost(a.by) || !a.by ? '' : esc(tnm(a.by)))}${row('eShare', links)}${row('Bauauftrag', a.file ? `<a class="lnk" href="${a.file.data}" download="${esc(a.file.name)}" target="_blank" rel="noopener">📎 ${esc(a.file.name)}</a>` : '')}`;
+    ? `${row('Eingangszeit', a.ts ? fdate(a.ts) + ', ' + ftime(a.ts) + ' Uhr' : '')}${row('Anlagenteil', esc(a.cat || ''))}${row('Priorität', prioTxt)}${row('E-Mail Kunde', esc(a.email || ''))}${row('Equipment-Nr.', esc(a.eq || ''))}${row('Termin / Beginn', a.term ? fdate(a.term) : '')}${row('Enddatum', a.termEnd ? fdate(a.termEnd) : '')}${row('Abgeschlossen', end ? fdate(end) : '')}${row('Angelegt von', isGhost(a.by) || !a.by ? '' : esc(tnm(a.by)))}`
+    : `${row('E-Mail Kunde', esc(a.email || ''))}${row('Equipment-Nr.', esc(a.eq || ''))}${row('Termin / Beginn', a.term ? fdate(a.term) : '')}${row('Enddatum', a.termEnd ? fdate(a.termEnd) : '')}${row('Abgeschlossen', end ? fdate(end) : '')}${row('Projekt', esc(a.projekt || ''))}${row('Bevollmächtigter', esc(a.bevoll || ''))}${row('Aussteller', esc(a.aussteller || ''))}${row('Angelegt von', isGhost(a.by) || !a.by ? '' : esc(tnm(a.by)))}${row('eShare', links)}${row('Bauauftrag', a.file ? `<a class="lnk" href="${a.file.data}" download="${esc(a.file.name)}" target="_blank" rel="noopener">📎 ${esc(a.file.name)}</a>` : '')}`;
   $('#aktebody').innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:24px"><div class="brand" style="font-size:17px">${esc(a.title)}${isSt ? ` <span>ID ${entNr(a.id)}</span>` : (a.nr ? ` <span>Nr. ${esc(a.nr)}</span>` : '')}</div><span class="badge-ibs-st" style="${ibsBadgeStyle(ast[1])}">${esc(ast[0])}</span></div>
 <div style="font-size:12px;color:var(--mut);margin-top:2px">${esc(o.n)} · ${esc(o.a)}</div>
 <div class="rep-sec"><div class="rep-sec-t">${isSt ? 'Störung' : 'Auftrag'}</div><div class="rep-grid">${infoRows}</div>${a.info ? `<div style="margin-top:6px;white-space:pre-line;font-size:12.5px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12.5px"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}</div>
@@ -4699,10 +4700,11 @@ function openIbsModal(oid, aid = null, forceKind = null) {
   $('#ibssoll').value = (a && a.soll > 0) ? a.soll : '';
   $('#ibstitle').value = a ? (a.title || '') : '';
   $('#ibsbevoll').value = a ? (a.bevoll || '') : ''; $('#ibsprojekt').value = a ? (a.projekt || '') : ''; $('#ibsaussteller').value = a ? (a.aussteller || '') : '';
-  ['#ibsbevoll', '#ibsprojekt', '#ibsaussteller'].forEach(id => { $(id).readOnly = !editable; });
+  $('#ibsmail').value = a ? (a.email || '') : '';
+  ['#ibsbevoll', '#ibsprojekt', '#ibsaussteller', '#ibsmail'].forEach(id => { $(id).readOnly = !editable; });
   $('#ibsinfo').value = a ? (a.info || '') : ''; $('#ibskom').value = a ? (a.kommentar || '') : '';
   renderIbsCat((a && a.cat) || '', editable); $('#ibsnr').readOnly = !editable; $('#ibseq').readOnly = !editable; $('#ibssttime').readOnly = !editable; $('#ibsterm').readOnly = !editable; $('#ibstermend').readOnly = !editable; $('#ibssoll').readOnly = !editable; $('#ibstitle').readOnly = !editable; $('#ibsinfo').readOnly = !editable; $('#ibskom').readOnly = !canKom;
-  if (canIbsAddHelper(a)) ['#ibstitle', '#ibseq', '#ibsbevoll', '#ibsprojekt', '#ibsaussteller'].forEach(id => { $(id).readOnly = false; });
+  if (canIbsAddHelper(a)) ['#ibstitle', '#ibseq', '#ibsbevoll', '#ibsprojekt', '#ibsaussteller', '#ibsmail'].forEach(id => { $(id).readOnly = false; });
   $('#ibseshareadd').hidden = !editable; $('#ibsmemberadd').hidden = !(editable || canIbsAddHelper(a)); $('#ibsfilewrap').hidden = !editable || ibsKind === 'stoerung';
   ibsFileRemove = false; renderIbsFileCur(a, editable);
   const links = a ? ibsEshareLinks(a) : [];
@@ -4748,13 +4750,15 @@ $('#ibssave').onclick = async () => {
   const existing = ibsEditId ? (S.ibs || []).find(v => v.id === ibsEditId) : null;
   const editable = existing ? canIbsManagePeople(existing) : canIbsCreate(), canKom = editable || (!!existing && !!me && (isOnIbs(existing, me.u) || isDeputyIbs(existing)));
   if (!editable && !canKom) return;
+  const mailRaw = $('#ibsmail').value.split(/[\s,;]+/).filter(Boolean), email = mailRaw.join(', ');
+  if ((editable || canIbsAddHelper(existing)) && mailRaw.some(m => !MAIL_RE.test(m))) { er.textContent = 'Bitte eine gültige E-Mail-Adresse eingeben.'; return; }
   if (existing && !editable && canKom) {
     existing.kommentar = $('#ibskom').value.trim();
     const had = ibsMembers(existing); let changed = false;
     if (canIbsAddHelper(existing)) {
       const title = $('#ibstitle').value.trim();
       if (!title) { er.textContent = 'Bitte eine Bezeichnung eingeben.'; return; }
-      Object.assign(existing, { title, eq: $('#ibseq').value.trim(), bevoll: $('#ibsbevoll').value.trim(), projekt: $('#ibsprojekt').value.trim(), aussteller: $('#ibsaussteller').value.trim() });
+      Object.assign(existing, { title, eq: $('#ibseq').value.trim(), bevoll: $('#ibsbevoll').value.trim(), projekt: $('#ibsprojekt').value.trim(), aussteller: $('#ibsaussteller').value.trim(), email });
       const sel = Array.from($('#ibsmemberlist').querySelectorAll('.ibs-member-sel')).map(s => s.value).filter(Boolean);
       const next = Array.from(new Set(sel.concat(had.filter(u => isGhost(u) || u === me.u))));
       const added = next.filter(u => !had.includes(u));
@@ -4802,13 +4806,13 @@ $('#ibssave').onclick = async () => {
     const prevMembers = new Set(ibsMembers(existing));
     if (kindOf(existing) === 'stoerung') { existing.prio = $('#ibsprio').value; existing.ts = stTs; existing.cat = cat; }
     existing.nr = nr; existing.eq = eq; existing.eshare = eshare; existing.title = title; existing.term = term; existing.termEnd = termEnd; existing.soll = soll;
-    existing.members = members; existing.tech = members[0] || ''; existing.info = info; existing.kommentar = kommentar; if (existing.file && existing.file.path && (!file || file.path !== existing.file.path)) removeStoredFile(existing.file); existing.file = file; existing.bevoll = bevoll; existing.projekt = projekt; existing.aussteller = aussteller;
+    existing.members = members; existing.tech = members[0] || ''; existing.info = info; existing.kommentar = kommentar; if (existing.file && existing.file.path && (!file || file.path !== existing.file.path)) removeStoredFile(existing.file); existing.file = file; existing.bevoll = bevoll; existing.projekt = projekt; existing.aussteller = aussteller; existing.email = email;
     existing.ent = existing.ent || [];
     members.forEach(u => { if (!prevMembers.has(u)) pushNotif(u, isSt ? 'new_stoerung' : 'new_ibs', o.id, null, isSt ? 'Neue Störung' : 'Neuer IBS-Auftrag', `${o.n} · ${title}${isSt ? ' · Eingang ' + fdate(stTs) + ' ' + ftime(stTs) : ' · Termin ' + fdate(term) + (termEnd ? ' – ' + fdate(termEnd) : '')}`, existing.id); });
     ibsEditId = null; save(); $('#ibsmodal').hidden = true; refresh(); toast((isSt ? 'Störung' : 'IBS-Auftrag') + ' aktualisiert.', true);
   } else {
     S.ibs = S.ibs || []; const newId = newEid();
-    S.ibs.push({ kind: ibsKind, cat: isSt ? cat : undefined, prio: isSt ? $('#ibsprio').value : undefined, id: newId, o: o.id, nr, eq, eshare, title, term, termEnd, soll, ent: [], members, tech: members[0] || '', info, kommentar, file, bevoll, projekt, aussteller, chat: [], by: me.u, pl: cusPl || me.u, ts: isSt ? stTs : Date.now(), status: 'offen' });
+    S.ibs.push({ kind: ibsKind, cat: isSt ? cat : undefined, prio: isSt ? $('#ibsprio').value : undefined, id: newId, o: o.id, nr, eq, eshare, title, term, termEnd, soll, ent: [], members, tech: members[0] || '', info, kommentar, file, bevoll, projekt, aussteller, email, chat: [], by: me.u, pl: cusPl || me.u, ts: isSt ? stTs : Date.now(), status: 'offen' });
     members.forEach(u => pushNotif(u, isSt ? 'new_stoerung' : 'new_ibs', o.id, null, isSt ? 'Neue Störung' : 'Neuer IBS-Auftrag', `${o.n} · ${title}${isSt ? ' · Eingang ' + fdate(stTs) + ' ' + ftime(stTs) : ' · Termin ' + fdate(term) + (termEnd ? ' – ' + fdate(termEnd) : '')}`, newId));
     ibsEditId = null; save(); $('#ibsmodal').hidden = true; if (isNew) { syncObj(); focus(o.id, null, isSt ? 'stoerung' : 'ibs'); } else { if (isSt) warDetailTab = 'stoerung'; refresh(); }
     toast((isNew ? 'Kunde und ' + (isSt ? 'Störung' : 'IBS-Auftrag') + ' angelegt' : (isSt ? 'Störung' : 'IBS-Auftrag') + ' angelegt') + (members.length ? ', ' + members.length + ' Mitarbeiter wurden informiert.' : '.'), true);
@@ -4854,7 +4858,7 @@ function openStundenzettelModal(aid) {
   const a = ibsById(aid), o = a && byId(a.o); if (!a || !o) return;
   const ents = szEnts(a).slice().sort((p, q) => p.d - q.d);
   szCtx = aid; szExtras = []; $('#szerr').textContent = ''; $('#szkon').checked = false; $('#szkbox').hidden = true; $('#szkname').value = '';
-  $('#szMail').checked = false; $('#szMailTo').value = ''; $('#szMailList').innerHTML = ''; splitMails([o.email].concat(itemsOf(o).map(x => x.email)).join(',')).forEach(m => mailRow('sz', m)); szMailToggle();
+  $('#szMail').checked = false; $('#szMailTo').value = ''; $('#szMailList').innerHTML = ''; splitMails(a.email).forEach(m => mailRow('sz', m)); szMailToggle();
   $('#szsub').textContent = o.n + ' · ' + a.title + (a.nr ? ' (' + a.nr + ')' : '');
   const used = a.szDone || {};
   // Status je Buchung: PDF liegt in „Dateien“ (gelb) oder wurde nur heruntergeladen (blau)
