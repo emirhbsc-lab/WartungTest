@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Dokument signieren</title>
+<style>
+  body{margin:0;background:#eef1f3;color:#111;font:16px/1.5 system-ui,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:0 0 4px;overflow-wrap:anywhere}
+  #pages canvas{display:block;width:100%;background:#fff;margin:0 0 12px;box-shadow:0 1px 4px #0003}
+  button,.btn{display:inline-block;border:0;border-radius:8px;padding:12px 18px;font:600 16px system-ui,sans-serif;background:#006e6e;color:#fff;cursor:pointer;text-decoration:none}
+  button.ghost{background:#d5dbdf;color:#111}
+  button:disabled{opacity:.5}
+  input{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #99a;border-radius:8px}
+  #pad{display:block;width:100%;height:180px;background:#fff;border:1px dashed #667;border-radius:8px;touch-action:none}
+  label{display:block;font-weight:600;margin:12px 0 4px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  #msg{font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Dokument</h1>
+  <p id="msg" role="status">Dokument wird geladen …</p>
+  <div id="pages"></div>
+  <p><a id="open" target="_blank" rel="noopener" hidden>PDF in neuem Tab öffnen</a></p>
+  <button id="start" hidden>Dokument signieren</button>
+  <section id="form" hidden>
+    <label for="name">Vor- und Nachname</label>
+    <input id="name" autocomplete="name" maxlength="80">
+    <label for="pad">Unterschrift</label>
+    <canvas id="pad" width="800" height="240"></canvas>
+    <div class="row">
+      <button id="done">Unterschreiben und abschließen</button>
+      <button id="clear" class="ghost" type="button">Unterschrift löschen</button>
+    </div>
+  </section>
+  <p><a id="result" class="btn" hidden>Unterschriebenes PDF herunterladen</a></p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+'use strict';
+// HIER die Project URL aus Supabase (Connect) eintragen, ohne / am Ende
+const SUPABASE_URL = 'https://uwguawwvqkhptfaqkgnb.supabase.co';
+
+const $ = id => document.getElementById(id);
+const token = new URLSearchParams(location.hash.slice(1)).get('t');
+const ERR = {
+  invalid: 'Dieser Link ist ungültig.',
+  signed: 'Dieses Dokument wurde bereits unterschrieben.',
+  expired: 'Dieser Link ist abgelaufen. Bitte fordern Sie einen neuen an.',
+  input: 'Bitte Name und Unterschrift eintragen.'
+};
+
+async function call(body) {
+  const res = await fetch(SUPABASE_URL + '/functions/v1/sign', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(ERR[data.error] || 'Das hat nicht geklappt. Bitte versuchen Sie es erneut.');
+  return data;
+}
+
+async function showPdf(url) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({ url, isEvalSupported: false }).promise;
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const page = await pdf.getPage(n), viewport = page.getViewport({ scale: 2 });
+    const c = document.createElement('canvas');
+    c.width = viewport.width; c.height = viewport.height;
+    $('pages').appendChild(c);
+    await page.render({ canvasContext: c.getContext('2d'), viewport }).promise;
+  }
+}
+
+const pad = $('pad'), g = pad.getContext('2d');
+let down = false, ink = false;
+const pos = e => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height]; };
+pad.onpointerdown = e => { down = true; pad.setPointerCapture(e.pointerId); g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(...pos(e)); };
+pad.onpointermove = e => { if (!down) return; g.lineTo(...pos(e)); g.stroke(); ink = true; };
+pad.onpointerup = pad.onpointercancel = () => { down = false; };
+$('clear').onclick = () => { g.clearRect(0, 0, pad.width, pad.height); ink = false; };
+
+$('start').onclick = () => { $('start').hidden = true; $('form').hidden = false; $('form').scrollIntoView(); };
+
+$('done').onclick = async () => {
+  const name = $('name').value.trim();
+  if (!name || !ink) { $('msg').textContent = ERR.input; $('msg').scrollIntoView(); return; }
+  $('done').disabled = true;
+  $('msg').textContent = 'Wird gespeichert …';
+  try {
+    const data = await call({ action: 'sign', token, name, signature: pad.toDataURL('image/png') });
+    $('form').hidden = $('open').hidden = true;
+    $('pages').textContent = '';
+    $('msg').textContent = 'Vielen Dank, das Dokument ist unterschrieben.';
+    if (data.pdfUrl) { $('result').href = data.pdfUrl; $('result').hidden = false; }
+  } catch (e) {
+    $('msg').textContent = e.message;
+    $('done').disabled = false;
+  }
+  $('msg').scrollIntoView();
+};
+
+(async () => {
+  try {
+    if (!token) throw new Error(ERR.invalid);
+    const info = await call({ action: 'info', token });
+    $('title').textContent = info.docName;
+    $('open').href = info.pdfUrl; $('open').hidden = false;
+    await showPdf(info.pdfUrl);
+    $('msg').textContent = 'Bitte prüfen Sie das Dokument und unterschreiben Sie unten.';
+    $('start').hidden = false;
+  } catch (e) {
+    $('msg').textContent = e.message;
+  }
+})();
+</script>
+</body>
+</html>
