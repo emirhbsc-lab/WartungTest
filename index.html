@@ -464,6 +464,7 @@ try { if (Object.keys(localStorage).some(k => /auth-token|_offline$/.test(k))) {
 <button type="button" class="btn ghost sm" id="menubtn" aria-label="Menü" aria-expanded="false">☰</button>
 <button type="button" class="btn ghost sm" id="donebtn" title="Meine abgeschlossenen Aufträge">✓ Erledigt</button>
 <button type="button" class="btn ghost sm bell-btn" id="dmbtn" hidden title="Nachrichten">💬<span class="pill-cnt" id="dmcnt" hidden>0</span></button>
+<button type="button" class="btn ghost sm bell-btn" id="sigbtn" hidden title="Offene Unterschriften">✍<span class="pill-cnt" id="sigcnt" hidden>0</span></button>
 <button type="button" class="btn ghost sm bell-btn" id="notifbtn" hidden title="Benachrichtigungen">🔔<span class="pill-cnt" id="notifcnt" hidden>0</span></button>
 <button type="button" class="btn sm" id="newcusbtn" hidden>+ Neuer Kunde</button>
 <button type="button" class="btn ghost sm" id="usersbtn" hidden>Benutzer</button>
@@ -3913,7 +3914,7 @@ async function sendForSignature(pdf, fname, sigBox, target, to) {
   if (ins.error) throw new Error('Anfrage konnte nicht gespeichert werden: ' + ins.error.message);
   const sent = await sb.functions.invoke('send', { body: { requestId: ins.data.id, token } });
   if (sent.error) throw new Error('E-Mail konnte nicht gesendet werden. Bitte die Funktion „send“ und die Brevo-Einstellungen prüfen.');
-  toast('E-Mail an ' + to + ' gesendet.', true);
+  toast('E-Mail an ' + to + ' gesendet.', true); sigLoad();
 }
 // Unterschriebene Dokumente beim Absender in den Quartalsordner übernehmen
 let sigBusy = false;
@@ -3941,6 +3942,59 @@ async function sigPickup() {
   } catch (e) { console.warn(e); } finally { sigBusy = false; }
 }
 setTimeout(sigPickup, 8000); setInterval(sigPickup, 30000);
+// Offene Unterschriften: eigene; Leitung zusätzlich die des Teams
+let sigOpen = [], sigSeen = '';
+const sigLead = () => me && ['lead', 'projektleiter', 'bauleiter', 'admin'].includes(me.role);
+function sigUploaded(r) { // unterschriebenes Dokument manuell hochgeladen?
+  const t = r.target || {};
+  if (t.kind === 'stz') { const a = ibsById(t.ibsId), have = new Set(((a && a.docs) || []).flatMap(f => f.szIds || [])); return (t.entIds || []).length > 0 && t.entIds.every(id => have.has(id)); }
+  const list = (S.fdocs || {})['it' + t.itemId] || [], since = Date.parse(r.at) || Infinity;
+  return (t.quarters || []).length > 0 && t.quarters.every(q => list.some(f => f.y === q.y && f.q === q.q && f.at > since));
+}
+function sigVisible() {
+  if (!me) return [];
+  const mine = new Set(myTeams());
+  return sigOpen.filter(r => (r.by === me.u || (sigLead() && (me.role === 'admin' || userOwnTeams(r.by).some(t => mine.has(t))))) && !sigUploaded(r));
+}
+function sigBadge(aid) { return sigVisible().some(r => (r.target || {}).ibsId === aid) ? '<div style="margin-top:4px;font-size:12px;font-weight:700;color:#b45309">✍ Unterschrift offen</div>' : ''; }
+function sigRender() {
+  const list = sigVisible().sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  $('#sigbtn').hidden = !me; $('#sigcnt').hidden = !list.length; $('#sigcnt').textContent = list.length;
+  const box = $('#sigmodal'); if (!box) return;
+  const groups = new Map(); list.forEach(r => groups.set(r.by, (groups.get(r.by) || []).concat(r)));
+  box.querySelector('#siglist').innerHTML = Array.from(groups, ([u, rs]) => `<div style="font-weight:700;margin:10px 0 4px">${esc(tnm(u))} (${rs.length})</div>` + rs.map(r => {
+    const days = r.at ? Math.max(0, Math.floor((Date.now() - Date.parse(r.at)) / 864e5)) : null;
+    return `<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px"><b style="overflow-wrap:anywhere">${esc(r.name)}</b><div>An: ${esc(r.to)}${days === null ? '' : ` · gesendet am ${fdate(Date.parse(r.at))} · wartet ${days} Tg.`}</div><button type="button" class="btn ghost xs" data-sgo="${esc(r.id)}">Auftrag öffnen</button> <button type="button" class="btn ghost xs" data-sclose="${esc(r.id)}">Manuell erledigen</button></div>`;
+  }).join('')).join('') || '<div class="hint">Keine offenen Unterschriften.</div>';
+}
+async function sigLoad() {
+  if (!me || !USE_SUPABASE || !sb || !navigator.onLine) return sigRender();
+  const { data, error } = await sb.rpc('sig_open');
+  if (error) { console.warn(error); return; }
+  sigOpen = data || []; sigRender();
+  const now = sigVisible().map(r => r.id).join();
+  if (now !== sigSeen) { sigSeen = now; refresh(); }
+}
+$('#sigbtn').onclick = () => {
+  document.body.insertAdjacentHTML('beforeend', '<div id="sigmodal" class="ov"><div class="lbox" style="width:min(620px,100%);max-height:88vh;overflow-y:auto"><button type="button" class="x">×</button><div class="brand" style="font-size:16px">Offene Unterschriften</div><div id="siglist"></div></div></div>');
+  const box = $('#sigmodal');
+  box.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.classList.contains('x')) return box.remove();
+    const r = sigOpen.find(v => v.id === (b.dataset.sgo || b.dataset.sclose)); if (!r) return;
+    if (b.dataset.sclose) {
+      if (!confirm('Als erledigt markieren? Der Eintrag verschwindet aus der Liste.')) return;
+      const { error } = await sb.rpc('sig_close', { p_id: r.id });
+      if (error) return toast('Nicht gespeichert: ' + error.message);
+      return sigLoad();
+    }
+    const t = r.target || {}, a = t.kind === 'stz' ? ibsById(t.ibsId) : null, x = a ? null : ALLI.find(v => v.id === t.itemId);
+    box.remove();
+    if (a) focus(a.o, null, kindOf(a) === 'stoerung' ? 'stoerung' : 'ibs'); else if (x) focus(x.o, x.id); else toast('Auftrag nicht gefunden.');
+  };
+  sigRender(); sigLoad();
+};
+setTimeout(sigLoad, 6000); setInterval(sigLoad, 60000);
 const fileHash = async f => { const bytes = new Uint8Array(await f.arrayBuffer());
   if (window.crypto && crypto.subtle) return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('');
   let h = 2166136261; for (const v of bytes) h = Math.imul(h ^ v, 16777619) >>> 0; return bytes.length + '-' + h.toString(16); };
@@ -4331,7 +4385,7 @@ function ibsBody(o, forceKind = null) {
     const eqLine = a.eq ? `<div class="kv" style="margin-top:4px;font-size:12px"><span>Equipment-Nr.:</span> <b>${esc(a.eq)}</b></div>` : '';
     return `<div class="acc-item${a.id === selIbsId ? ' ibs-sel' : ''}" style="padding:9px 11px;margin-bottom:7px;border-left:4px solid ${st[1]}"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap${multi ? ';cursor:pointer' : ''}"${multi ? ` data-act="ibstoggle" data-a="${a.id}"` : ''}>${multi ? `<span class="caret" style="font-size:10px;color:var(--mut)">${isOpen ? '▼' : '▶'}</span>` : ''}${isSt ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Störung öffnen">Störung</span>` : ''}${catBadge(a)}<b ${(isSt || a.nr) ? '' : `style="cursor:pointer" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" `}title="${esc(a.title)}">${esc(isSt ? shortTitle(a.title) : a.title)}</b>${(!isSt && a.nr) ? `<span class="pr nr-lnk" data-act="ibsopen" data-o="${o.id}" data-a="${a.id}" title="Auftrag öffnen">${esc(a.nr)}</span>` : ''}${(a.prio && a.prio !== 'normal') ? `<span class="badge-over" style="${a.prio === 'notfall' ? 'background:#7f1d1d;color:#fff' : ''}">${a.prio === 'notfall' ? 'NOTFALL' : 'dringend'}</span>` : ''}${wipEnt.length ? `<span class="badge-wip">${wipEnt.length}× i.B.</span>` : ''}${overb ? `<span class="badge-over">überbucht</span>` : ''}<span style="margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;${ibsBadgeStyle(st[1])}">${esc(st[0])}</span></div>
 ${isOpen ? `${timeLine}${a.abn ? `<div class="sub">Abnahme-Termin: <b>${fdate(a.abn)}</b>${a.back ? ' · beim Mitarbeiter' : ''}</div>` : ''}
-${memChips}${eqLine}${(!isSt && (a.bevoll || a.projekt || a.aussteller)) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
+${sigBadge(a.id)}${memChips}${eqLine}${(!isSt && (a.bevoll || a.projekt || a.aussteller)) ? `<div class="kv" style="margin-top:5px;font-size:12px">${a.projekt ? `<span>Projekt:</span> <b>${esc(a.projekt)}</b>` : ''}${a.bevoll ? `${a.projekt ? ' · ' : ''}<span>Bevollmächtigter:</span> <b>${esc(a.bevoll)}</b>` : ''}${a.aussteller ? `${(a.projekt || a.bevoll) ? ' · ' : ''}<span>Aussteller:</span> <b>${esc(a.aussteller)}</b>` : ''}</div>` : ''}${linkHtml}${a.info ? `<div class="ibs-clamp" style="margin-top:5px;white-space:pre-line;font-size:12px">${esc(a.info)}</div>` : ''}${a.kommentar ? `<div style="margin-top:5px;padding:5px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-line;font-size:12px" class="ibs-clamp"><b>Kommentar:</b> ${esc(a.kommentar)}</div>` : ''}
 <div style="margin-top:6px"><button type="button" class="btn ghost sm" data-docs="${a.id}">📁 Dateien (${docsOf(a).length})</button></div>
 ${hoursHtml}${wipHTML}
 <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center"><button class="btn sm ok" data-act="ibsh" data-a="${a.id}">Stunden buchen</button>${(!isSt && (canMgr || isAssigned)) ? `<button class="btn sm" data-act="ibssz" data-a="${a.id}">📝 Stundenzettel erstellen</button>` : ''}<button class="btn sm" data-act="ibschat" data-o="${o.id}" data-a="${a.id}">💬 Chat${chatCnt ? ' (' + chatCnt + ')' : ''}</button>${(canMgr || isAssigned) ? `<button class="btn sm ghost" data-act="pinset" data-k="ibs" data-id="${a.id}" title="${isSt ? 'Störung auf der Karte platzieren' : 'Auftrag auf der Karte platzieren'}">📍 ${a.pos ? 'Position ändern' : 'Auf Karte setzen'}</button>${a.pos ? `<button class="btn sm ghost" data-act="pinclear" data-k="ibs" data-id="${a.id}" title="Position entfernen">✕</button>` : ''}` : ''}${acts}</div>${(statusSel || canDel) ? `<div style="display:flex;gap:6px;margin-top:7px;align-items:center;justify-content:space-between">${statusSel || '<span></span>'}${canDel ? `<button class="btn ghost sm" style="color:var(--red)" data-act="ibsdel" data-a="${a.id}">Löschen</button>` : ''}</div>` : ''}` : ''}</div>`;
