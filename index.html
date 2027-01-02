@@ -149,6 +149,7 @@ header .sp{flex:1}#syncdot::after{content:'';position:absolute;inset:-12px}#sync
 .badge-over{font-size:11.5px;font-weight:700;padding:1px 5px;border-radius:99px;background:#fee2e2;color:var(--red);border:1px solid #fecaca;flex-shrink:0}
 #mapwrap{flex:1;position:relative;min-width:0;background:var(--land)}#map,#lmap{position:absolute;inset:0;overflow:hidden;z-index:0}
 .leaflet-container{font:inherit;background:#eef1f3}
+@keyframes clblink{50%{opacity:.35}}.cl-blink{animation:clblink 1s infinite}
 .dot{--c:#94a3b8;width:18px;height:18px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.45);position:relative;cursor:pointer;transition:transform .15s}
 .dot:hover{transform:scale(1.18)}.dot.dim{--c:#9ca3af;opacity:.55}.dot.faded{opacity:.52;border-color:rgba(255,255,255,.65)}.dot.sel{outline:2.5px solid #13222b;outline-offset:2px}
 .dot.blink::after,.dot.blink-slow::after,.dot.blink-2s::after{content:'';position:absolute;inset:-2px;border-radius:50%;background:var(--c);z-index:-1;opacity:0;will-change:transform,opacity;animation:ring 1.3s ease-out infinite}
@@ -1803,15 +1804,16 @@ function drawMap() {
 }
 // Clustering (unter Zoom 12 ab 2, Zoom 12–14 ab 5 Punkten), gezeichnet wird nur der sichtbare Ausschnitt; Namen ab Zoom 12
 const clusterLayer = L.layerGroup().addTo(lmap);
+const onStoerTab = () => mode === 'war' && ((tab === 'cus' && !!me && isTechRole(me.role) && techCusTab === 'stoerung') || (tab === 'kun' && kunSub === 'stoerung') || (sel != null && warDetailTab === 'stoerung'));
 function arrangeMap() {
   if (!lmap._loaded) return;
   const z = lmap.getZoom(), area = lmap.getBounds().pad(0.2), cells = new Map(), single = new Set();
   clusterLayer.clearLayers();
   const minSize = z < 12 ? 2 : z < 15 ? 5 : Infinity;
   markers.forEach((r, id) => {
-    // offene Störungen und der geöffnete Kunde bleiben immer einzeln sichtbar
+    // einzeln bleiben der geöffnete Kunde und, nur im Störung-Tab, offene Störungen; sonst für alle Rollen gleich gruppiert
     if (sel !== id && !area.contains(r.m.getLatLng())) { layer.removeLayer(r.m); return; }
-    if (z >= 15 || r.stoer || sel === id) { single.add(r); return; }
+    if (z >= 15 || sel === id || (r.stoer && onStoerTab())) { single.add(r); return; }
     const pt = lmap.project(r.m.getLatLng(), z), key = Math.floor(pt.x / 48) + ':' + Math.floor(pt.y / 48);
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key).push(r);
@@ -1822,7 +1824,7 @@ function arrangeMap() {
     const rank = r => !r.st ? 0 : r.st.blink === 'blink' ? 3 : r.st.blink ? 2 : r.st.color !== '#9ca3af' ? 1 : 0;
     const top = list.reduce((a, b) => rank(b) > rank(a) || (rank(b) === rank(a) && b.v > a.v) ? b : a);
     const pts = list.map(r => r.m.getLatLng()), bounds = L.latLngBounds(pts);
-    const html = `<div style="width:30px;height:30px;border-radius:50%;background:${top.st ? top.st.color : '#9ca3af'};border:3px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.45);color:#fff;font:700 12px/24px sans-serif;text-align:center;box-sizing:border-box;text-shadow:0 0 3px #000">${list.length}</div>`;
+    const html = `<div class="${top.st && top.st.blink ? 'cl-blink' : ''}" style="width:30px;height:30px;border-radius:50%;background:${top.st ? top.st.color : '#9ca3af'};border:3px solid #fff;box-shadow:0 1px 5px rgba(15,23,42,.45);color:#fff;font:700 12px/24px sans-serif;text-align:center;box-sizing:border-box;text-shadow:0 0 3px #000">${list.length}</div>`;
     L.marker(bounds.getCenter(), { icon: L.divIcon({ className: '', html, iconSize: [30, 30], iconAnchor: [15, 15] }), opacity: Math.max(...list.map(r => r.v)), keyboard: false })
       .on('click', () => lmap.fitBounds(bounds, { maxZoom: 14, padding: [40, 40] })).addTo(clusterLayer);
   });
@@ -3092,7 +3094,7 @@ $('#mptelsave').onclick = () => { if (!me) return; S.userMeta = S.userMeta || {}
 $('#calbtn').onclick = () => { renderCalModal(); renderMyProfile(); $('#calmodal').hidden = false; }; $('#calx').onclick = () => { $('#calmodal').hidden = true; };
 // jede Unteransicht (Mitarbeiter/Kunden, Wartung/Störung) hat ihr eigenes Suchfeld
 function qKey() { return tab !== 'cus' || !me ? tab : 'cus:' + (isTechRole(me.role) ? techCusTab : teamViewMode); }
-function switchTab(next) { tab = next; $('#q').value = tabSearch[qKey()] || ''; renderSide(); }
+function switchTab(next) { tab = next; $('#q').value = tabSearch[qKey()] || ''; renderSide(); drawMap(); }
 $('#tWar').onclick = () => switchTab('war'); $('#tCus').onclick = () => switchTab('cus'); $('#tKun').onclick = () => switchTab('kun');
 $('#techSubTabs').addEventListener('click', e => { const b = e.target.closest('[data-act="kunsub"]'); if (b) { kunSub = b.dataset.t; if (mode === 'war') warDetailTab = kunSub; refresh(); } }); $('#tTeam').onclick = () => switchTab('team'); $('#tHeu').onclick = () => switchTab('heu'); $('#tChat').onclick = () => switchTab('chat');
 $('#modebar').onclick = e => { const b = e.target.closest('button[data-mode]'); if (!b || b.dataset.mode === mode) return; if (typeof stopPlacing === 'function') stopPlacing(); mode = b.dataset.mode; warDetailTab = 'war'; techCusTab = mode === 'war' ? 'war' : 'ibs'; ibsSubTab = 'list'; refresh(); };
