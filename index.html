@@ -3682,11 +3682,15 @@ function wpPolish(doc) {
 // Auswahl der letzten 8 Quartale; vorgewählt ist das Quartal aus dem Vertragsdialog
 const wpSel = () => Array.from(document.querySelectorAll('#wpQs input:checked')).map(i => ({ q: +i.dataset.q, y: +i.dataset.y })).sort((a, b) => a.y - b.y || a.q - b.q);
 function wpQLabel() { $('#wpQuartal').value = wpSel().map(k => `${WP_R[k.q - 1]}. Quartal ${k.y}`).join(', '); }
-function wpQInit(sel) {
-  const t = new Date(), nq = Math.floor(t.getMonth() / 3) + 1, want = sel || nq;
+function wpQInit(x, due) {
+  const t = new Date(), nq = Math.floor(t.getMonth() / 3) + 1, d = new Date(due && due < t.getTime() ? due : t.getTime());
+  // offenes (fälliges) Quartal, unabhängig vom Datum der Ausführung; vorhandene Protokolle werden übersprungen
+  let wq = Math.floor(d.getMonth() / 3) + 1, wy = d.getFullYear();
+  const have = (S.fdocs || {})['it' + x.id] || [];
+  while (have.some(f => f.y === wy && f.q === wq) && (wy < t.getFullYear() || (wy === t.getFullYear() && wq < nq))) { if (++wq > 4) { wq = 1; wy++; } }
   let q = nq, y = t.getFullYear(), html = '';
   for (let i = 0; i < 8; i++) {
-    const on = q === want && (i < 4);
+    const on = q === wq && y === wy;
     html += `<label style="display:flex;gap:5px;align-items:center;margin:0"><input type="checkbox" style="width:auto" data-q="${q}" data-y="${y}"${on ? ' checked' : ''}> ${WP_R[q - 1]}. ${y}</label>`;
     if (--q < 1) { q = 4; y--; }
   }
@@ -3729,7 +3733,7 @@ function openWpModal(x) {
   $('#wpVertrag').value = o.vnr || x.contractNo || ''; $('#wpVon').value = von; $('#wpBis').value = bis; $('#wpQuartal').value = w.quartal ? ROM[w.quartal] + '. Quartal ' + (w.quartalYear || (bis || today).slice(0, 4)) : wpQuartal(bis);
   $('#wpTech').value = me ? tnm(me.u) : ''; $('#wpAnsp').value = o.kontakt || ((x.ord || {}).kontakt) || '';
   $('#wpOrt').value = (REGIONS[o.region] && REGIONS[o.region].name) || ''; $('#wpDat').value = today; $('#wpName').value = me ? tnm(me.u) : '';
-  wpQInit(+$('#vq').value); wpSigClear(); $('#wpSigName').value = '';
+  wpQInit(x, w.due); wpSigClear(); $('#wpSigName').value = '';
   $('#wpMail').checked = false; $('#wpMailTo').value = ''; $('#wpMailList').innerHTML = ''; splitMails(o.email + ',' + x.email).forEach(wpMailRow); wpMailToggle();
   $('#wpmodal').hidden = false;
 }
