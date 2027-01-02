@@ -3968,6 +3968,7 @@ function sigRender() {
   }).join('')).join('') || '<div class="hint">Keine Einträge.</div>');
 }
 async function sigLoad() {
+  sigRender();
   if (!me || !USE_SUPABASE || !sb || !navigator.onLine) return sigRender();
   const { data, error } = await sb.rpc('sig_open');
   if (error) { console.warn(error); return; }
@@ -3991,11 +3992,13 @@ $('#sigbtn').onclick = () => {
     }
     const t = r.target || {}, a = t.kind === 'stz' ? ibsById(t.ibsId) : null, x = a ? null : ALLI.find(v => v.id === t.itemId);
     box.remove();
-    if (a) focus(a.o, null, kindOf(a) === 'stoerung' ? 'stoerung' : 'ibs'); else if (x) focus(x.o, x.id); else toast('Auftrag nicht gefunden.');
+    if (a) focusIbsOrder(a.o, a.id); else if (x) focus(x.o, x.id); else toast('Auftrag nicht gefunden.');
   };
   sigRender(); sigLoad();
 };
-setTimeout(sigLoad, 6000); setInterval(sigLoad, 60000);
+// Symbol sofort nach der Anmeldung zeigen, nicht erst nach einigen Sekunden
+const sigStart = setInterval(() => { if (me) { clearInterval(sigStart); sigLoad(); } }, 200);
+setInterval(sigLoad, 60000);
 // Alle Buchungen eines IBS-Auftrags unterschrieben und hochgeladen -> Projektleiter informieren
 function szAllSigned() {
   if (!me) return; let changed = false;
