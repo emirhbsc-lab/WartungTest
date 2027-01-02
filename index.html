@@ -3962,7 +3962,7 @@ function sigRender() {
   $('#sigbtn').hidden = !me; $('#sigcnt').hidden = !open.length; $('#sigcnt').textContent = open.length;
   const box = $('#sigmodal'); if (!box) return;
   const groups = new Map(); list.forEach(r => groups.set(r.by, (groups.get(r.by) || []).concat(r)));
-  box.querySelector('#siglist').innerHTML = `<div style="margin:6px 0">${['Offen', 'Erledigt'].map((l, i) => `<button type="button" class="btn sm${sigTab === i ? '' : ' ghost'}" data-stab="${i}">${l}</button>`).join(' ')}</div>` + (Array.from(groups, ([u, rs]) => `<div style="font-weight:700;margin:10px 0 4px">${esc(tnm(u))} (${rs.length})</div>` + rs.map(r => {
+  box.querySelector('#siglist').innerHTML = `<div style="margin:6px 0">${['Offen', 'Erledigt'].map((l, i) => `<button type="button" class="btn sm${sigTab === i ? '' : ' ghost'}" data-sigtab="${i}">${l}</button>`).join(' ')}</div>` + (Array.from(groups, ([u, rs]) => `<div style="font-weight:700;margin:10px 0 4px">${esc(tnm(u))} (${rs.length})</div>` + rs.map(r => {
     const days = r.at ? Math.max(0, Math.floor((Date.now() - Date.parse(r.at)) / 864e5)) : null;
     return `<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px"><b style="overflow-wrap:anywhere">${esc(r.name)}</b><div>An: ${esc(r.to)}${days === null ? '' : ` · gesendet am ${fdate(Date.parse(r.at))} ${sigTab ? '' : ` · wartet ${days} Tg.`}`}${sigTab ? `<br>${r.signed ? 'Unterschrieben am ' + fdate(Date.parse(r.signed)) + ' · PDF unter „Dateien“ im Auftrag' : r.closed ? 'Manuell erledigt am ' + fdate(Date.parse(r.closed)) : 'Dokument hochgeladen'}` : ''}</div><button type="button" class="btn ghost xs" data-sgo="${esc(r.id)}">Auftrag öffnen</button> ${sigTab ? '' : `<button type="button" class="btn ghost xs" data-sclose="${esc(r.id)}">Manuell erledigen</button>`}</div>`;
   }).join('')).join('') || '<div class="hint">Keine Einträge.</div>');
@@ -3982,7 +3982,7 @@ $('#sigbtn').onclick = () => {
   box.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.classList.contains('x')) return box.remove();
-    if (b.dataset.stab) { sigTab = +b.dataset.stab; return sigRender(); }
+    if (b.dataset.sigtab) { sigTab = +b.dataset.sigtab; return sigRender(); }
     const r = sigOpen.concat(sigDone).find(v => v.id === (b.dataset.sgo || b.dataset.sclose)); if (!r) return;
     if (b.dataset.sclose) {
       if (!confirm('Als erledigt markieren? Der Eintrag verschwindet aus der Liste.')) return;
