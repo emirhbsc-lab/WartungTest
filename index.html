@@ -385,6 +385,9 @@ button.prio::before{content:'⚠ '}
 }
 @media (min-width:701px) and (max-width:1024px){header .slogo span{display:none}}
 </style>
+<style>.leaflet-container .leaflet-control-attribution{display:none;font-size:10px}
+.leaflet-container.attr-open .leaflet-control-attribution{display:block}
+.leaflet-container .attr-btn{width:16px;height:16px;margin:0 3px 3px 0;border:0;border-radius:50%;padding:0;font:italic 700 11px/16px serif;background:rgba(255,255,255,.7);color:#555;cursor:pointer}</style>
 </head>
 <body>
 <style>html.booting #login{display:none!important}html.booting body::after{content:"Wird geladen …";position:fixed;inset:0;display:grid;place-items:center;font:600 15px system-ui}</style>
@@ -1659,6 +1662,10 @@ document.addEventListener('wheel', e => { if (e.ctrlKey && !(e.target.closest &&
 // Mobitel: prst se pri dodiru lako pomakne; do 10 px se i dalje računa kao klik, ne kao povlačenje karte
 if (matchMedia('(pointer:coarse)').matches) L.Draggable.mergeOptions({ clickTolerance: 10 });
 const HQ = [53.55, 10.0], lmap = L.map('lmap', { zoomControl:false, minZoom:6, maxZoom:19, preferCanvas:true, wheelPxPerZoomLevel:90 }).setView(HQ, 8);
+lmap.attributionControl.setPrefix(false); // ohne "Leaflet"-Link; die Kartenquellen bleiben
+const attrBtn = L.control({ position: 'bottomright' });
+attrBtn.onAdd = () => { const b = L.DomUtil.create('button', 'attr-btn leaflet-control'); b.type = 'button'; b.textContent = 'i'; b.title = 'Kartenquellen'; L.DomEvent.disableClickPropagation(b); b.onclick = () => lmap.getContainer().classList.toggle('attr-open'); return b; };
+attrBtn.addTo(lmap);
 lmap.createPane('lblpane'); lmap.getPane('lblpane').style.zIndex = 450; lmap.getPane('lblpane').style.pointerEvents = 'none';
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 const esriTiles = (name, o) => L.tileLayer(ESRI + name + '/MapServer/tile/{z}/{y}/{x}', Object.assign({ maxZoom:19, keepBuffer:3 }, o));
