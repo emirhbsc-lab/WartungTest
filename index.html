@@ -176,7 +176,7 @@ header .sp{flex:1}#syncdot::after{content:'';position:absolute;inset:-12px}#sync
 #ecsigPad{width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:var(--field);touch-action:none;display:block;cursor:crosshair}.abs-row{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0}
 .on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin:0 2px 0 7px;box-shadow:0 0 0 2px rgba(34,197,94,.25);vertical-align:middle}
 .on-dot.off{background:#9ca3af;box-shadow:none}
-.tgl.off{opacity:.45;cursor:not-allowed}
+.tgl.off{opacity:.45;cursor:not-allowed}.tgl[hidden]{display:none}
 .tgl{display:flex;align-items:center;gap:10px;margin:9px 0 3px;cursor:pointer;font-weight:600;font-size:14px}.tgl input{position:absolute;opacity:0;width:0;height:0}.tgl .sl{flex:0 0 42px;width:42px;height:24px;border-radius:99px;background:#cbd5e1;position:relative;transition:background .15s}.tgl .sl:after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}.tgl input:checked+.sl{background:#16a34a}.tgl input:checked+.sl:after{left:21px}.tgl input:focus-visible+.sl{outline:2px solid #007f86;outline-offset:2px}
 .lbl-inv{filter:invert(1) brightness(1.3) contrast(1.1)}
 #mapwrap.map-dark .lbl{background:rgba(19,34,43,.92);color:#e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.6)}
@@ -643,6 +643,8 @@ try { if (Object.keys(localStorage).some(k => /auth-token|_offline$/.test(k))) {
 <div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">
 <label class="tgl"><input type="checkbox" id="szkon"><span class="sl"></span><span>Kunde unterschreibt</span></label>
 <div id="szkbox" hidden><input type="text" id="szkname" placeholder="Name des Kunden hier eintragen" style="background:#fff;color:#111;border:2px solid var(--acc);padding:10px 12px;margin-bottom:8px"><canvas id="szkpad" style="width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair"></canvas><button type="button" class="btn ghost xs" id="szkclr">Unterschrift löschen</button></div>
+<label class="tgl"><input type="checkbox" id="szMail"><span class="sl"></span><span>E-Mail an Kunde senden (Kunde unterschreibt per Link)</span></label>
+<div id="szMailBox" hidden><label>Empfänger *</label><div id="szMailList"></div><label for="szMailTo">Weitere E-Mail-Adresse</label><div style="display:flex;gap:8px"><input type="email" id="szMailTo" style="flex:1;min-width:0"><button type="button" class="btn ghost sm" id="szMailAdd">Hinzufügen</button></div></div>
 <label style="margin:10px 0 4px;font-weight:700;color:var(--ink)">Unterschrift Techniker *</label>
 <div id="sztbox"><canvas id="sztpad" style="width:100%;height:130px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;display:block;cursor:crosshair"></canvas><button type="button" class="btn ghost xs" id="szTclr">Unterschrift löschen</button></div>
 <div class="hint" style="border:0;padding:0;margin:4px 0 0">Mit Kundenunterschrift: PDF wird direkt in „Dateien“ gespeichert. Nur Techniker: PDF wird heruntergeladen (an den Kunden senden und unterschrieben in „Dateien“ hochladen).</div></div>
@@ -3734,7 +3736,7 @@ function openWpModal(x) {
   $('#wpTech').value = me ? tnm(me.u) : ''; $('#wpAnsp').value = o.kontakt || ((x.ord || {}).kontakt) || '';
   $('#wpOrt').value = (REGIONS[o.region] && REGIONS[o.region].name) || ''; $('#wpDat').value = today; $('#wpName').value = me ? tnm(me.u) : '';
   wpQInit(x, w.due); wpSigClear(); $('#wpSigName').value = '';
-  $('#wpMail').checked = false; $('#wpMailTo').value = ''; $('#wpMailList').innerHTML = ''; splitMails(o.email + ',' + x.email).forEach(wpMailRow); wpMailToggle();
+  $('#wpMail').checked = false; $('#wpMailTo').value = ''; $('#wpMailList').innerHTML = ''; splitMails(o.email + ',' + x.email).forEach(m => mailRow('wp', m)); wpMailToggle();
   $('#wpmodal').hidden = false;
 }
 $('#vprotbtn').onclick = () => { const x = ALLI.find(v => v.id === vCtx); if (x) openWpModal(x); };
@@ -3862,32 +3864,40 @@ function wpMailToggle() { const on = $('#wpMail').checked; $('#wpMailBox').hidde
 $('#wpMail').onchange = wpMailToggle;
 const MAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 const splitMails = v => [...new Set(String(v || '').split(/[\s,;]+/).filter(m => MAIL_RE.test(m)))];
-function wpMailRow(mail) {
-  const have = Array.from($$('#wpMailList input')).find(c => c.value.toLowerCase() === mail.toLowerCase());
+function mailRow(p, mail) {
+  const have = Array.from($$(`#${p}MailList input`)).find(c => c.value.toLowerCase() === mail.toLowerCase());
   if (have) { have.checked = true; return; }
-  $('#wpMailList').insertAdjacentHTML('beforeend', `<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" checked value="${esc(mail)}" style="width:auto;margin:0"><span>${esc(mail)}</span></label>`);
+  $(`#${p}MailList`).insertAdjacentHTML('beforeend', `<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" checked value="${esc(mail)}" style="width:auto;margin:0"><span>${esc(mail)}</span></label>`);
 }
-function wpMailAddTyped() {
-  const v = $('#wpMailTo').value.trim(); if (!v) return true;
-  if (!MAIL_RE.test(v)) { $('#wperr').textContent = 'Bitte eine gültige E-Mail-Adresse eingeben.'; return false; }
-  wpMailRow(v); $('#wpMailTo').value = ''; $('#wperr').textContent = ''; return true;
+function mailAddTyped(p) {
+  const v = $(`#${p}MailTo`).value.trim(), err = $(`#${p}err`); if (!v) return true;
+  if (!MAIL_RE.test(v)) { err.textContent = 'Bitte eine gültige E-Mail-Adresse eingeben.'; return false; }
+  mailRow(p, v); $(`#${p}MailTo`).value = ''; err.textContent = ''; return true;
 }
-$('#wpMailAdd').onclick = wpMailAddTyped;
-const hex = bytes => Array.from(new Uint8Array(bytes)).map(v => v.toString(16).padStart(2, '0')).join('');
-async function wpSendToCustomer(x, docx, fname, d) {
-  if (!wpMailAddTyped()) throw new Error('Bitte eine gültige E-Mail-Adresse eingeben.');
-  const to = Array.from($$('#wpMailList input:checked')).map(c => c.value).join(',');
-  if (!wpSigned.wpSigT) throw new Error('Bitte zuerst als Techniker unterschreiben.');
+function mailSelected(p) {
+  if (!mailAddTyped(p)) throw new Error('Bitte eine gültige E-Mail-Adresse eingeben.');
+  const to = Array.from($$(`#${p}MailList input:checked`)).map(c => c.value).join(',');
   if (!to) throw new Error('Bitte mindestens einen Empfänger auswählen.');
   if (!USE_SUPABASE || !sb || !navigator.onLine) throw new Error('Zum Senden wird eine Internetverbindung benötigt.');
+  return to;
+}
+$('#wpMailAdd').onclick = () => mailAddTyped('wp');
+$('#szMailAdd').onclick = () => mailAddTyped('sz');
+const hex = bytes => Array.from(new Uint8Array(bytes)).map(v => v.toString(16).padStart(2, '0')).join('');
+async function wpSendToCustomer(x, docx, fname, d) {
+  if (!wpSigned.wpSigT) throw new Error('Bitte zuerst als Techniker unterschreiben.');
+  const to = mailSelected('wp');
   const tech = $('#wpName').value.trim() || $('#wpTech').value.trim() || me.name;
   const pdf = await wpDocxToPdf(docx, [{ img: $('#wpSigT').toDataURL('image/png'), line: `${d.ort || ''}, ${new Date().toLocaleDateString('de-DE')}, ${tech}` }, { img: null, line: d.ort || '' }], d.tag);
   if (!pdf.sigBox) throw new Error('In der Vorlage wurde kein Unterschriftsfeld für den Kunden gefunden.');
+  await sendForSignature(pdf, fname, pdf.sigBox, { kind: 'wartung', itemId: x.id, quarters: wpSel().map(k => ({ y: k.y, q: k.q })) }, to);
+}
+async function sendForSignature(pdf, fname, sigBox, target, to) {
   const path = `${new Date().getFullYear()}/${Date.now()}_${fname.replace(/[^\w.\-]+/g, '_')}`;
   const up = await sb.storage.from(FILE_BUCKET).upload(path, pdf, { contentType: 'application/pdf', upsert: false });
   if (up.error) throw new Error('PDF konnte nicht hochgeladen werden: ' + up.error.message);
   const token = hex(crypto.getRandomValues(new Uint8Array(32))), token_hash = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
-  const ins = await sb.from('sig_requests').insert({ token_hash, kunde_email: to, doc_name: fname, pdf_path: path, sig_box: pdf.sigBox, target: { kind: 'wartung', itemId: x.id, quarters: wpSel().map(k => ({ y: k.y, q: k.q })) } }).select('id').single();
+  const ins = await sb.from('sig_requests').insert({ token_hash, kunde_email: to, doc_name: fname, pdf_path: path, sig_box: sigBox, target }).select('id').single();
   if (ins.error) throw new Error('Anfrage konnte nicht gespeichert werden: ' + ins.error.message);
   const sent = await sb.functions.invoke('send', { body: { requestId: ins.data.id, token } });
   if (sent.error) throw new Error('E-Mail konnte nicht gesendet werden. Bitte die Funktion „send“ und die Brevo-Einstellungen prüfen.');
@@ -3901,12 +3911,19 @@ async function sigPickup() {
   try {
     const { data } = await sb.from('sig_requests').select('id,doc_name,signed_path,target').eq('created_by', me.u).eq('status', 'signed').is('attached_at', null);
     for (const r of data || []) {
-      if (!r.target || r.target.kind !== 'wartung') continue;
+      const t = r.target || {}, ord = t.kind === 'stz' ? ibsById(t.ibsId) : null;
+      if (t.kind !== 'wartung' && !ord) continue;
       const claim = await sb.from('sig_requests').update({ attached_at: new Date().toISOString() }).eq('id', r.id).is('attached_at', null).select('id');
       if (claim.error || !claim.data.length) continue;
-      const key = 'it' + r.target.itemId, list = (S.fdocs = S.fdocs || {})[key] || [];
-      if (list.some(f => f.path === r.signed_path)) continue;
-      S.fdocs[key] = list.concat(r.target.quarters.map(k => ({ name: r.doc_name, type: 'application/pdf', path: r.signed_path, src: 'Unterschrieben', by: me.u, at: Date.now(), y: k.y, q: k.q })));
+      const file = { name: r.doc_name, type: 'application/pdf', path: r.signed_path, by: me.u, at: Date.now() };
+      if (ord) {
+        if ((ord.docs || []).some(f => f.path === r.signed_path)) continue;
+        ord.docs = (ord.docs || []).concat(Object.assign(file, { szIds: t.entIds }));
+      } else {
+        const key = 'it' + t.itemId, list = (S.fdocs = S.fdocs || {})[key] || [];
+        if (list.some(f => f.path === r.signed_path)) continue;
+        S.fdocs[key] = list.concat(t.quarters.map(k => Object.assign({}, file, { src: 'Unterschrieben', y: k.y, q: k.q })));
+      }
       save(); refresh(); toast('Vom Kunden unterschrieben und gespeichert: ' + r.doc_name, true);
     }
   } catch (e) { console.warn(e); } finally { sigBusy = false; }
@@ -4837,6 +4854,7 @@ function openStundenzettelModal(aid) {
   const a = ibsById(aid), o = a && byId(a.o); if (!a || !o) return;
   const ents = szEnts(a).slice().sort((p, q) => p.d - q.d);
   szCtx = aid; szExtras = []; $('#szerr').textContent = ''; $('#szkon').checked = false; $('#szkbox').hidden = true; $('#szkname').value = '';
+  $('#szMail').checked = false; $('#szMailTo').value = ''; $('#szMailList').innerHTML = ''; splitMails([o.email].concat(itemsOf(o).map(x => x.email)).join(',')).forEach(m => mailRow('sz', m)); szMailToggle();
   $('#szsub').textContent = o.n + ' · ' + a.title + (a.nr ? ' (' + a.nr + ')' : '');
   const used = a.szDone || {};
   // Status je Buchung: PDF liegt in „Dateien“ (gelb) oder wurde nur heruntergeladen (blau)
@@ -5016,6 +5034,7 @@ $('#szcreate').onclick = () => {
   const selIds = new Set(Array.from($$('#szlist .sz-cb:checked')).map(c => +c.value));
   const rows = szEnts(a).filter(e => selIds.has(e.id)).sort((p, q) => p.d - q.d);
   if (!rows.length) { $('#szerr').textContent = 'Bitte mindestens eine Buchung auswählen.'; return; }
+  if ($('#szMail').checked) { szSendToCustomer(a, o, rows); return; }
   const kon = $('#szkon').checked, kname = $('#szkname').value.trim();
   if (kon && (!szPadK.ink || !kname)) { $('#szerr').textContent = 'Bitte Name und Unterschrift des Kunden eintragen.'; return; }
   if (!szPadT.ink) { $('#szerr').textContent = 'Bitte Unterschrift des Technikers einholen.'; return; }
@@ -5031,6 +5050,32 @@ $('#szcreate').onclick = () => {
   $('#szerr').textContent = ''; $('#szmodal').hidden = true; generateStundenzettelPDF(a, o, rows, szExtras, sign);
   a.szDone = Object.assign({}, a.szDone, Object.fromEntries(rows.map(e => [e.id, Date.now()]))); a.szName = Object.assign({}, a.szName, Object.fromEntries(rows.map(e => [e.id, sign.name]))); a.szCode = Object.assign({}, a.szCode, Object.fromEntries(rows.map(e => [e.id, sign.code]))); a.szBy = Object.assign({}, a.szBy, Object.fromEntries(rows.map(e => [e.id, me.u]))); save(); refresh();
 };
+function szMailToggle() {
+  const on = $('#szMail').checked, btn = $('#szcreate');
+  if (on) { $('#szkon').checked = false; $('#szkbox').hidden = true; }
+  $('#szMailBox').hidden = !on; $('#szkon').closest('.tgl').hidden = on;
+  btn.dataset.label = btn.dataset.label || btn.textContent; btn.textContent = on ? '✉ An Kunden senden' : btn.dataset.label;
+}
+$('#szMail').onchange = szMailToggle;
+async function szSendToCustomer(a, o, rows) {
+  const btn = $('#szcreate'), err = $('#szerr'); err.textContent = ''; btn.disabled = true;
+  try {
+    if (!szPadT.ink) throw new Error('Bitte Unterschrift des Technikers einholen.');
+    const to = mailSelected('sz'), name = szName(a, o);
+    let pdf = null;
+    const sign = { kunde: null, tech: { png: szPadT.png(), name: tnm(me.u) }, mail: true, noDownload: true, name, code: 'SZ-' + String(Math.floor(100000 + Math.random() * 900000)), onDoc: b => { pdf = b; } };
+    generateStundenzettelPDF(a, o, rows, szExtras, sign);
+    if (!pdf || !sign.box) throw new Error('PDF konnte nicht erstellt werden.');
+    await sendForSignature(pdf, name + '.pdf', sign.box, { kind: 'stz', ibsId: a.id, entIds: rows.map(e => e.id) }, to);
+    const cur = ibsById(a.id);
+    if (cur) {
+      const mark = (key, v) => { cur[key] = Object.assign({}, cur[key], Object.fromEntries(rows.map(e => [e.id, v]))); };
+      mark('szDone', Date.now()); mark('szName', name); mark('szCode', sign.code); mark('szBy', me.u); save(); refresh();
+    }
+    $('#szmodal').hidden = true;
+  } catch (e) { err.textContent = 'Fehler: ' + (e && e.message || e); }
+  finally { btn.disabled = false; }
+}
 function szPad(sel) {
   const c = $(sel); let down = false, last = null;
   const api = { ink:false, clear() { const d = Math.min(2, window.devicePixelRatio || 1), w = Math.max(240, c.clientWidth || 300); c.width = Math.round(w * d); c.height = Math.round(130 * d); const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.lineWidth = 2.2; x.lineCap = 'round'; x.strokeStyle = '#111'; api.ink = false; },
@@ -5098,6 +5143,7 @@ function generateStundenzettelPDF(a, o, rows, extra, sign) {
       doc.setFontSize(8.5); doc.text(fmt2(l.h), 370, y, { align:'center' });
     });
   }
+  if (sign && sign.mail) sign.box = { page: 0, pages, x: 392, y: 437, w: 103, h: 28, date: [321, 486], name: [407, 486] };
   const code = (sign && sign.code) || '';
   if (code) { doc.setProperties({ keywords: code }); doc.setFontSize(7); doc.text(code, 565, 832, { align:'right' }); }
   if (!(sign && sign.noDownload)) { doc.save(((sign && sign.name) || 'Stundenzettel_' + String(o.n || 'Kunde').replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_') + (a.nr ? '_' + a.nr : '')) + '.pdf'); toast('Stundenzettel als PDF gespeichert.', true); }
