@@ -3776,7 +3776,7 @@ async function wpRun(preview) {
     const techOnly = !signed && !!wpSigned.wpSigT;
     if (preview) {
       const tech = $('#wpName').value.trim() || $('#wpTech').value.trim() || me.name;
-      const pdf = await wpDocxToPdf(blob, [wpSigned.wpSigT ? { img: $('#wpSigT').toDataURL('image/png'), line: `${d.ort || ''}, ${new Date().toLocaleDateString('de-DE')}, ${tech}` } : { img: null, line: d.ort || '' }, { img: null, line: d.ort || '' }], d.tag);
+      const pdf = await wpDocxToPdf(blob, [wpSigned.wpSigT ? { img: $('#wpSigT').toDataURL('image/png'), line: `${d.ort || ''}, ${new Date().toLocaleDateString('de-DE')}, ${tech}` } : { img: null, line: d.ort || '' }, { img: null, line: '' }], d.tag);
       const url = URL.createObjectURL(pdf);
       if (tab && !tab.closed) tab.location.href = url; else { const l = document.createElement('a'); l.href = url; l.download = name.replace(/\.docx$/, '_Vorschau.pdf'); document.body.appendChild(l); l.click(); l.remove(); }
       shown = true; setTimeout(() => URL.revokeObjectURL(url), 60000); return;
@@ -3901,7 +3901,7 @@ async function wpSendToCustomer(x, docx, fname, d) {
   if (!wpSigned.wpSigT) throw new Error('Bitte zuerst als Techniker unterschreiben.');
   const to = mailSelected('wp');
   const tech = $('#wpName').value.trim() || $('#wpTech').value.trim() || me.name;
-  const pdf = await wpDocxToPdf(docx, [{ img: $('#wpSigT').toDataURL('image/png'), line: `${d.ort || ''}, ${new Date().toLocaleDateString('de-DE')}, ${tech}` }, { img: null, line: d.ort || '' }], d.tag);
+  const pdf = await wpDocxToPdf(docx, [{ img: $('#wpSigT').toDataURL('image/png'), line: `${d.ort || ''}, ${new Date().toLocaleDateString('de-DE')}, ${tech}` }, { img: null, line: '' }], d.tag);
   if (!pdf.sigBox) throw new Error('In der Vorlage wurde kein Unterschriftsfeld für den Kunden gefunden.');
   await sendForSignature(pdf, fname, pdf.sigBox, { kind: 'wartung', itemId: x.id, quarters: wpSel().map(k => ({ y: k.y, q: k.q })) }, to);
 }
@@ -3943,7 +3943,7 @@ async function sigPickup() {
 }
 setTimeout(sigPickup, 8000); setInterval(sigPickup, 30000);
 // Offene Unterschriften: eigene; Leitung zusätzlich die des Teams
-let sigOpen = [], sigSeen = '';
+let sigOpen = [], sigDone = [], sigSeen = '', sigTab = 0;
 const sigLead = () => me && ['lead', 'projektleiter', 'bauleiter', 'admin'].includes(me.role);
 function sigUploaded(r) { // unterschriebenes Dokument manuell hochgeladen?
   const t = r.target || {};
@@ -3951,27 +3951,27 @@ function sigUploaded(r) { // unterschriebenes Dokument manuell hochgeladen?
   const list = (S.fdocs || {})['it' + t.itemId] || [], since = Date.parse(r.at) || Infinity;
   return (t.quarters || []).length > 0 && t.quarters.every(q => list.some(f => f.y === q.y && f.q === q.q && f.at > since));
 }
-function sigVisible() {
+function sigVisible(done) {
   if (!me) return [];
   const mine = new Set(myTeams());
-  return sigOpen.filter(r => (r.by === me.u || (sigLead() && (me.role === 'admin' || userOwnTeams(r.by).some(t => mine.has(t))))) && !sigUploaded(r));
+  return sigOpen.concat(sigDone).filter(r => (r.by === me.u || (sigLead() && (me.role === 'admin' || userOwnTeams(r.by).some(t => mine.has(t))))) && !!(r.done || sigUploaded(r)) === !!done);
 }
 function sigBadge(aid) { return sigVisible().some(r => (r.target || {}).ibsId === aid) ? '<div style="margin-top:4px;font-size:12px;font-weight:700;color:#b45309">✍ Unterschrift offen</div>' : ''; }
 function sigRender() {
-  const list = sigVisible().sort((a, b) => String(a.at).localeCompare(String(b.at)));
-  $('#sigbtn').hidden = !me; $('#sigcnt').hidden = !list.length; $('#sigcnt').textContent = list.length;
+  const open = sigVisible(), list = sigTab ? sigVisible(true).sort((a, b) => String(b.at).localeCompare(String(a.at))) : open.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  $('#sigbtn').hidden = !me; $('#sigcnt').hidden = !open.length; $('#sigcnt').textContent = open.length;
   const box = $('#sigmodal'); if (!box) return;
   const groups = new Map(); list.forEach(r => groups.set(r.by, (groups.get(r.by) || []).concat(r)));
-  box.querySelector('#siglist').innerHTML = Array.from(groups, ([u, rs]) => `<div style="font-weight:700;margin:10px 0 4px">${esc(tnm(u))} (${rs.length})</div>` + rs.map(r => {
+  box.querySelector('#siglist').innerHTML = `<div style="margin:6px 0">${['Offen', 'Erledigt'].map((l, i) => `<button type="button" class="btn sm${sigTab === i ? '' : ' ghost'}" data-stab="${i}">${l}</button>`).join(' ')}</div>` + (Array.from(groups, ([u, rs]) => `<div style="font-weight:700;margin:10px 0 4px">${esc(tnm(u))} (${rs.length})</div>` + rs.map(r => {
     const days = r.at ? Math.max(0, Math.floor((Date.now() - Date.parse(r.at)) / 864e5)) : null;
-    return `<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px"><b style="overflow-wrap:anywhere">${esc(r.name)}</b><div>An: ${esc(r.to)}${days === null ? '' : ` · gesendet am ${fdate(Date.parse(r.at))} · wartet ${days} Tg.`}</div><button type="button" class="btn ghost xs" data-sgo="${esc(r.id)}">Auftrag öffnen</button> <button type="button" class="btn ghost xs" data-sclose="${esc(r.id)}">Manuell erledigen</button></div>`;
-  }).join('')).join('') || '<div class="hint">Keine offenen Unterschriften.</div>';
+    return `<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px"><b style="overflow-wrap:anywhere">${esc(r.name)}</b><div>An: ${esc(r.to)}${days === null ? '' : ` · gesendet am ${fdate(Date.parse(r.at))} ${sigTab ? '' : ` · wartet ${days} Tg.`}`}${sigTab ? `<br>${r.signed ? 'Unterschrieben am ' + fdate(Date.parse(r.signed)) + ' · PDF unter „Dateien“ im Auftrag' : r.closed ? 'Manuell erledigt am ' + fdate(Date.parse(r.closed)) : 'Dokument hochgeladen'}` : ''}</div><button type="button" class="btn ghost xs" data-sgo="${esc(r.id)}">Auftrag öffnen</button> ${sigTab ? '' : `<button type="button" class="btn ghost xs" data-sclose="${esc(r.id)}">Manuell erledigen</button>`}</div>`;
+  }).join('')).join('') || '<div class="hint">Keine Einträge.</div>');
 }
 async function sigLoad() {
   if (!me || !USE_SUPABASE || !sb || !navigator.onLine) return sigRender();
   const { data, error } = await sb.rpc('sig_open');
   if (error) { console.warn(error); return; }
-  sigOpen = data || []; sigRender();
+  sigOpen = (data || []).filter(r => !r.done); sigDone = (data || []).filter(r => r.done); sigRender();
   const now = sigVisible().map(r => r.id).join();
   if (now !== sigSeen) { sigSeen = now; refresh(); }
 }
@@ -3981,7 +3981,8 @@ $('#sigbtn').onclick = () => {
   box.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.classList.contains('x')) return box.remove();
-    const r = sigOpen.find(v => v.id === (b.dataset.sgo || b.dataset.sclose)); if (!r) return;
+    if (b.dataset.stab) { sigTab = +b.dataset.stab; return sigRender(); }
+    const r = sigOpen.concat(sigDone).find(v => v.id === (b.dataset.sgo || b.dataset.sclose)); if (!r) return;
     if (b.dataset.sclose) {
       if (!confirm('Als erledigt markieren? Der Eintrag verschwindet aus der Liste.')) return;
       const { error } = await sb.rpc('sig_close', { p_id: r.id });
@@ -3995,6 +3996,23 @@ $('#sigbtn').onclick = () => {
   sigRender(); sigLoad();
 };
 setTimeout(sigLoad, 6000); setInterval(sigLoad, 60000);
+// Alle Buchungen eines IBS-Auftrags unterschrieben und hochgeladen -> Projektleiter informieren
+function szAllSigned() {
+  if (!me) return; let changed = false;
+  (S.ibs || []).forEach(a => {
+    if (kindOf(a) === 'stoerung') return;
+    const ents = szEnts(a), docs = (a.docs || []).filter(f => (f.szIds || []).length), have = new Set(docs.flatMap(f => f.szIds));
+    if (!ents.length || !ents.every(e => have.has(e.id))) return;
+    const key = ents.map(e => e.id).sort().join(), last = docs[docs.length - 1], o = byId(a.o);
+    if (!o || a.szAll === key || last.by !== me.u) return;
+    const mine = new Set(userOwnTeams(me.u));
+    const to = new Set(Object.keys(USERS).filter(u => USERS[u].role === 'projektleiter' && userOwnTeams(u).some(t => mine.has(t))).concat(a.by));
+    a.szAll = key; changed = true;
+    to.forEach(u => pushNotif(u, 'ibs_upd', o.id, null, 'IBS-Auftrag', (a.title || a.nr || '') + ': alle Stunden unterschrieben und hochgeladen', a.id));
+  });
+  if (changed) save();
+}
+setTimeout(szAllSigned, 15000); setInterval(szAllSigned, 30000);
 const fileHash = async f => { const bytes = new Uint8Array(await f.arrayBuffer());
   if (window.crypto && crypto.subtle) return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('');
   let h = 2166136261; for (const v of bytes) h = Math.imul(h ^ v, 16777619) >>> 0; return bytes.length + '-' + h.toString(16); };
@@ -5204,8 +5222,8 @@ function generateStundenzettelPDF(a, o, rows, extra, sign) {
     if (typeof SZ_TPL === 'string' && SZ_TPL.startsWith('data:image/')) doc.addImage(SZ_TPL, 'JPEG', 0, 0, 595.28, 841.89, undefined, 'FAST');
     doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'normal');
     kundeLines.forEach((t, i) => put(t, 59.5, 163 + i * 11, 250, 9.5));
-    put(a.bevoll, 391.5, 252.5, 172, 9); put(a.nr, 59.5, 278, 160, 9); put(a.title, 226, 278, 158, 9);
-    if (kindOf(a) === 'stoerung') { put(a.cat, 391.5, 278, 170, 9); }
+    put(a.bevoll, 391.5, 252.5, 172, 9); put(a.nr, 59.5, 278, 160, 9); put(kindOf(a) === 'stoerung' ? a.title : a.projekt, 226, 278, 158, 9);
+    put(kindOf(a) === 'stoerung' ? a.cat : a.title, 391.5, 278, 170, 9);
     put(a.aussteller, 391.5, 304, 59, 8.5); put(datum, 455, 304, 52, 8.5);
     const txt = (sign && sign.note) || notes.join('\n'); if (txt) { let sz = 9, ls; for (; sz >= 6.5; sz -= 0.5) { doc.setFontSize(sz); ls = doc.splitTextToSize(txt, 502); if (ls.length * (sz + 2) <= 52) break; } doc.setFontSize(sz); ls = doc.splitTextToSize(txt, 502); const maxL = Math.floor(52 / (sz + 2)); if (ls.length > maxL) { ls = ls.slice(0, maxL); ls[maxL - 1] = ls[maxL - 1].replace(/.{0,2}$/, '…'); } doc.text(ls, 59.5, 331, { lineHeightFactor: (sz + 2) / sz }); }
     if (sign) {
