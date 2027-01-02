@@ -572,9 +572,11 @@ try { if (Object.keys(localStorage).some(k => /auth-token|_offline$/.test(k))) {
 <label>Unterschrift Techniker</label>
 <canvas id="wpSigT" width="600" height="160" style="width:100%;border:1px dashed #888;border-radius:8px;background:#fff;touch-action:none"></canvas>
 <button type="button" class="btn ghost sm" id="wpSigTClear">Unterschrift löschen</button>
-<label for="wpSigName">Unterschrift Kunde (optional) – Name</label><input type="text" id="wpSigName" placeholder="Name des Kunden hier eintragen" style="background:#fff;color:#111;border:2px solid var(--acc);padding:10px 12px;margin-bottom:8px">
+<label class="tgl"><input type="checkbox" id="wpMail"><span class="sl"></span><span>E-Mail an Kunde senden (Kunde unterschreibt per Link)</span></label>
+<div id="wpMailBox" hidden><label for="wpMailTo">E-Mail des Kunden *</label><input type="email" id="wpMailTo"></div>
+<div id="wpKBox"><label for="wpSigName">Unterschrift Kunde (optional) – Name</label><input type="text" id="wpSigName" placeholder="Name des Kunden hier eintragen" style="background:#fff;color:#111;border:2px solid var(--acc);padding:10px 12px;margin-bottom:8px">
 <canvas id="wpSig" width="600" height="160" style="width:100%;border:1px dashed #888;border-radius:8px;background:#fff;touch-action:none"></canvas>
-<button type="button" class="btn ghost sm" id="wpSigClear">Unterschrift löschen</button>
+<button type="button" class="btn ghost sm" id="wpSigClear">Unterschrift löschen</button></div>
 <div class="hint">Beide Unterschriften: PDF wird im Quartalsordner gespeichert. Nur Techniker: PDF zum Versenden an den Kunden. Ohne Unterschrift: Word.</div>
 <div class="err" id="wperr"></div><div class="btns"><button type="button" class="btn ghost" id="wpcancel">Abbrechen</button><button type="button" class="btn ok" id="wpcreate">📄 Word-Datei erstellen</button></div>
 </div></div>
@@ -3726,6 +3728,7 @@ function openWpModal(x) {
   $('#wpTech').value = me ? tnm(me.u) : ''; $('#wpAnsp').value = o.kontakt || ((x.ord || {}).kontakt) || '';
   $('#wpOrt').value = (REGIONS[o.region] && REGIONS[o.region].name) || ''; $('#wpDat').value = today; $('#wpName').value = me ? tnm(me.u) : '';
   wpQInit(+$('#vq').value); wpSigClear(); $('#wpSigName').value = '';
+  $('#wpMail').checked = false; $('#wpMailTo').value = o.email || ''; wpMailToggle();
   $('#wpmodal').hidden = false;
 }
 $('#vprotbtn').onclick = () => { const x = ALLI.find(v => v.id === vCtx); if (x) openWpModal(x); };
@@ -3757,6 +3760,8 @@ $('#wpcreate').onclick = async () => {
     let out = blob, fname = name;
     const signed = !!(wpSigned.wpSig && wpSigned.wpSigT);
     const techOnly = !signed && !!wpSigned.wpSigT;
+    const byMail = $('#wpMail').checked;
+    if (byMail) { await wpSendToCustomer(x, blob, name.replace(/\.docx$/, '.pdf'), d); $('#wpmodal').hidden = true; return; }
     if (!signed && wpSigned.wpSig) throw new Error('Es fehlt die Unterschrift des Technikers.');
     if (signed) {
       const who = $('#wpSigName').value.trim(); if (!who) throw new Error('Bitte den Namen zur Kundenunterschrift eintragen.');
@@ -3800,7 +3805,7 @@ async function wpDocxToPdf(blob, sig, tag) {
   const all = (el, n) => Array.from(el.getElementsByTagName('w:' + n)), one = (el, n) => all(el, n)[0], val = (el, n, at = 'val') => { const e = one(el, n); return e ? e.getAttribute('w:' + at) : ''; };
   const clean = t => t.replace(/[☐☒]/g, '[ ]').replace(/[^\x20-\x7e\xa0-\xff–—„“”‚‘’•…€\n]/g, '');
   const text = p => clean(Array.from(p.getElementsByTagName('*')).map(e => e.nodeName === 'w:t' ? e.textContent : e.nodeName === 'w:tab' || e.nodeName === 'w:br' ? ' ' : '').join(''));
-  const pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), L = 17, W = 176, B = 278; let y = 18;
+  const pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), L = 17, W = 176, B = 278; let y = 18, sigBox = null;
   const brk = h => { if (y + h > B) { pdf.addPage(); y = 18; return true; } return false; };
   const font = (bold, size, col) => { pdf.setFont('helvetica', bold ? 'bold' : 'normal'); pdf.setFontSize(size); pdf.setTextColor('#' + (/^[0-9a-f]{6}$/i.test(col) ? col : '111111')); };
   async function para(p) {
@@ -3831,7 +3836,7 @@ async function wpDocxToPdf(blob, sig, tag) {
         font(bold, 8, val(tc, 'color')); return { w, t: pdf.splitTextToSize(t, w - 3), fill, bold, col: val(tc, 'color'), signHere };
       });
       const h = Math.max(6, ...cells.map(c => c.t.length * 3.5 + 2.5));
-      const draw = list => { let x = L; list.forEach(c => { if (/^[0-9a-f]{6}$/i.test(c.fill)) { pdf.setFillColor('#' + c.fill); pdf.rect(x, y, c.w, c.h, 'F'); } pdf.setDrawColor(200); pdf.rect(x, y, c.w, c.h); font(c.bold, 8, c.col); pdf.text(c.t, x + 1.5, y + 4); if (c.signHere) pdf.addImage(c.signHere.img, 'PNG', x + 2, y + 6, 55, 14.7); x += c.w; }); y += list[0].h; };
+      const draw = list => { let x = L; list.forEach(c => { if (/^[0-9a-f]{6}$/i.test(c.fill)) { pdf.setFillColor('#' + c.fill); pdf.rect(x, y, c.w, c.h, 'F'); } pdf.setDrawColor(200); pdf.rect(x, y, c.w, c.h); font(c.bold, 8, c.col); pdf.text(c.t, x + 1.5, y + 4); if (c.signHere && c.signHere.img) pdf.addImage(c.signHere.img, 'PNG', x + 2, y + 6, 55, 14.7); else if (c.signHere) { const pt = v => Math.round(v * 72 / 25.4 * 10) / 10; sigBox = { page: pdf.getNumberOfPages() - 1, x: pt(x + 2), y: pt(y + 1.5), w: pt(Math.min(55, c.w - 4)), h: pt(16) }; } x += c.w; }); y += list[0].h; };
       cells.forEach(c => { c.h = h; });
       if (one(tr, 'tblHeader')) head = cells;
       if (brk(h) && head && head !== cells) draw(head);
@@ -3844,8 +3849,49 @@ async function wpDocxToPdf(blob, sig, tag) {
   const n = pdf.getNumberOfPages();
   for (let i = 1; i <= n; i++) { pdf.setPage(i); font(true, 11, '009999'); pdf.text('SIEMENS', 147, 290); font(false, 8, '777777'); pdf.text(`Seite ${i} von ${n}`, 193, 290, { align: 'right' }); }
   pdf.setProperties({ keywords: tag });
-  return pdf.output('blob');
+  const res = pdf.output('blob'); res.sigBox = sigBox; return res;
 }
+/* Unterschrift per E-Mail-Link */
+function wpMailToggle() { const on = $('#wpMail').checked; $('#wpMailBox').hidden = !on; $('#wpKBox').hidden = on; $('#wpcreate').textContent = on ? '✉ An Kunden senden' : '📄 Word-Datei erstellen'; }
+$('#wpMail').onchange = wpMailToggle;
+const hex = bytes => Array.from(new Uint8Array(bytes)).map(v => v.toString(16).padStart(2, '0')).join('');
+async function wpSendToCustomer(x, docx, fname, d) {
+  const to = $('#wpMailTo').value.trim();
+  if (!wpSigned.wpSigT) throw new Error('Bitte zuerst als Techniker unterschreiben.');
+  if (!/^\S+@\S+\.\S+$/.test(to)) throw new Error('Bitte eine gültige E-Mail-Adresse des Kunden eingeben.');
+  if (!USE_SUPABASE || !sb || !navigator.onLine) throw new Error('Zum Senden wird eine Internetverbindung benötigt.');
+  const tech = $('#wpName').value.trim() || $('#wpTech').value.trim() || me.name;
+  const pdf = await wpDocxToPdf(docx, [{ img: $('#wpSigT').toDataURL('image/png'), line: `${d.ort || ''}, ${new Date().toLocaleDateString('de-DE')}, ${tech}` }, { img: null, line: d.ort || '' }], d.tag);
+  if (!pdf.sigBox) throw new Error('In der Vorlage wurde kein Unterschriftsfeld für den Kunden gefunden.');
+  const path = `${new Date().getFullYear()}/${Date.now()}_${fname.replace(/[^\w.\-]+/g, '_')}`;
+  const up = await sb.storage.from(FILE_BUCKET).upload(path, pdf, { contentType: 'application/pdf', upsert: false });
+  if (up.error) throw new Error('PDF konnte nicht hochgeladen werden: ' + up.error.message);
+  const token = hex(crypto.getRandomValues(new Uint8Array(32))), token_hash = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
+  const ins = await sb.from('sig_requests').insert({ token_hash, kunde_email: to, doc_name: fname, pdf_path: path, sig_box: pdf.sigBox, target: { kind: 'wartung', itemId: x.id, quarters: wpSel().map(k => ({ y: k.y, q: k.q })) } }).select('id').single();
+  if (ins.error) throw new Error('Anfrage konnte nicht gespeichert werden: ' + ins.error.message);
+  const sent = await sb.functions.invoke('send', { body: { requestId: ins.data.id, token } });
+  if (sent.error) throw new Error('E-Mail konnte nicht gesendet werden. Bitte die Funktion „send“ und die Brevo-Einstellungen prüfen.');
+  toast('E-Mail an ' + to + ' gesendet.', true);
+}
+// Unterschriebene Dokumente beim Absender in den Quartalsordner übernehmen
+let sigBusy = false;
+async function sigPickup() {
+  if (sigBusy || !me || !USE_SUPABASE || !sb || !navigator.onLine || _loading) return;
+  sigBusy = true;
+  try {
+    const { data } = await sb.from('sig_requests').select('id,doc_name,signed_path,target').eq('created_by', me.u).eq('status', 'signed').is('attached_at', null);
+    for (const r of data || []) {
+      if (!r.target || r.target.kind !== 'wartung') continue;
+      const claim = await sb.from('sig_requests').update({ attached_at: new Date().toISOString() }).eq('id', r.id).is('attached_at', null).select('id');
+      if (claim.error || !claim.data.length) continue;
+      const key = 'it' + r.target.itemId, list = (S.fdocs = S.fdocs || {})[key] || [];
+      if (list.some(f => f.path === r.signed_path)) continue;
+      S.fdocs[key] = list.concat(r.target.quarters.map(k => ({ name: r.doc_name, type: 'application/pdf', path: r.signed_path, src: 'Unterschrieben', by: me.u, at: Date.now(), y: k.y, q: k.q })));
+      save(); refresh(); toast('Vom Kunden unterschrieben und gespeichert: ' + r.doc_name, true);
+    }
+  } catch (e) { console.warn(e); } finally { sigBusy = false; }
+}
+setTimeout(sigPickup, 8000); setInterval(sigPickup, 30000);
 const fileHash = async f => { const bytes = new Uint8Array(await f.arrayBuffer());
   if (window.crypto && crypto.subtle) return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('');
   let h = 2166136261; for (const v of bytes) h = Math.imul(h ^ v, 16777619) >>> 0; return bytes.length + '-' + h.toString(16); };
